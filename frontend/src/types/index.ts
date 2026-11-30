@@ -24,6 +24,15 @@ export interface ManagerPublicOption {
   branch_code: string;
 }
 
+export interface HrPublicOption {
+  id: number;
+  full_name: string;
+  username: string;
+  email?: string;
+  branch_id: number;
+  branch_code: string;
+}
+
 export interface EmployeePublicOption {
   id: number;
   full_name: string;

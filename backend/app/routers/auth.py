@@ -17,6 +17,7 @@ from backend.app.schemas.auth import (
     BranchPublicResponse,
     ManagerPublicOption,
     EmployeePublicOption,
+    HrPublicOption,
 )
 from backend.app.services.auth_service import AuthService, sync_managers_from_env, get_live_env_settings
 from backend.app.dependencies.auth import get_current_manager, get_current_employee, get_current_manager_or_hr
@@ -285,6 +286,65 @@ def get_employee_me(current_employee: Employee = Depends(get_current_employee), 
         branch_id=current_employee.branch_id,
         branch_code=branch.code if branch else "SHOWROOM",
     )
+
+
+@router.get("/hr-accounts", response_model=List[HrPublicOption], summary="List active HR accounts configured from .env and database")
+def get_hr_accounts(db: Session = Depends(get_db)):
+    """Return all active HR administrator accounts from live .env and DB."""
+    settings = get_live_env_settings()
+    env_username = (settings.HR_USERNAME or "hr_admin").strip().strip('"').strip("'") or "hr_admin"
+    env_name = (settings.HR_NAME or "HR Manager").strip().strip('"').strip("'") or "HR Manager"
+    env_email = f"{env_username.lower()}@sirisamruddhigold.com"
+
+    options: List[HrPublicOption] = []
+    seen = set()
+
+    try:
+        db_hrs = (
+            db.query(User)
+            .filter(func.upper(User.role) == "HR", User.is_active == True)
+            .order_by(User.id.asc())
+            .all()
+        )
+        for u in db_hrs:
+            uname = (u.username or "").strip()
+            if not uname or uname.lower() in seen:
+                continue
+            seen.add(uname.lower())
+            options.append(
+                HrPublicOption(
+                    id=u.id,
+                    full_name=u.full_name or uname,
+                    username=uname,
+                    email=u.email or f"{uname.lower()}@sirisamruddhigold.com",
+                    branch_id=u.branch_id or 1,
+                    branch_code="ALL",
+                )
+            )
+    except Exception:
+        pass
+
+    if env_username.lower() not in seen:
+        options.insert(
+            0,
+            HrPublicOption(
+                id=0,
+                full_name=env_name,
+                username=env_username,
+                email=env_email,
+                branch_id=1,
+                branch_code="ALL",
+            ),
+        )
+
+    return options
+
+
+@router.post("/hr/login", response_model=TokenResponse, summary="Authenticate HR administrator via credentials configured in .env or database")
+def hr_login(login_data: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    auth_service = AuthService(db)
+    client_ip = request.client.host if request.client else None
+    return auth_service.authenticate_manager(login_data, ip_address=client_ip)
 
 
 @router.post("/login", response_model=TokenResponse, summary="Authenticate manager via username and password with security protection")

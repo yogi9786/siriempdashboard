@@ -290,9 +290,9 @@ def sync_managers_from_env(db: Session):
 
     # 3. Sync Human Resources (HR) Account from .env
     try:
-        hr_user_clean = (settings.HR_USERNAME or "hr_admin").strip()
-        hr_pwd = (settings.HR_PASSWORD or "hr_siri_2026").strip()
-        hr_name_clean = (settings.HR_NAME or "HR Manager").strip()
+        hr_user_clean = (settings.HR_USERNAME or "hr_admin").strip().strip('"').strip("'") or "hr_admin"
+        hr_pwd = (settings.HR_PASSWORD or "hr_siri_2026").strip().strip('"').strip("'") or "hr_siri_2026"
+        hr_name_clean = (settings.HR_NAME or "HR Manager").strip().strip('"').strip("'") or "HR Manager"
         hr_email_val = f"{hr_user_clean.lower()}@sirisamruddhigold.com"
 
         default_branch = db.query(Branch).filter(Branch.code == "YELAHANKA").first()
@@ -389,13 +389,18 @@ class AuthService:
         email_val = f"{username_cleaned.lower()}@sirisamruddhigold.com"
 
         # Check for HR Login (from .env or User DB record)
-        hr_env_user = (live_settings.HR_USERNAME or "hr_admin").strip().lower()
-        hr_env_pwd = (live_settings.HR_PASSWORD or "hr_siri_2026").strip()
-        if username_cleaned.lower() == hr_env_user or (db_user and db_user.role == "HR"):
+        hr_env_user = ((live_settings.HR_USERNAME or "hr_admin").strip().strip('"').strip("'") or "hr_admin").lower()
+        hr_env_pwd = (live_settings.HR_PASSWORD or "hr_siri_2026").strip().strip('"').strip("'") or "hr_siri_2026"
+        hr_env_name = (live_settings.HR_NAME or "HR Manager").strip().strip('"').strip("'") or "HR Manager"
+        hr_env_email = f"{hr_env_user}@sirisamruddhigold.com"
+        if (
+            username_cleaned.lower() in {hr_env_user, hr_env_email}
+            or (db_user and (db_user.role or "").upper() == "HR")
+        ):
             is_hr_login = True
             target_role = "HR"
-            full_name = db_user.full_name if db_user else (live_settings.HR_NAME or "HR Manager")
-            email_val = (db_user.email if db_user else None) or f"{hr_env_user}@sirisamruddhigold.com"
+            full_name = db_user.full_name if db_user else hr_env_name
+            email_val = (db_user.email if db_user else None) or hr_env_email
             if hmac.compare_digest(password_cleaned.encode("utf-8"), hr_env_pwd.encode("utf-8")):
                 is_valid = True
             elif db_user and db_user.hashed_password and verify_password(password_cleaned, db_user.hashed_password):

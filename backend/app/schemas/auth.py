@@ -76,6 +76,17 @@ class ManagerPublicOption(BaseModel):
     branch_code: str
 
 
+class HrPublicOption(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    username: str
+    email: Optional[str] = None
+    branch_id: int
+    branch_code: str
+
+
 class BranchPublicResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

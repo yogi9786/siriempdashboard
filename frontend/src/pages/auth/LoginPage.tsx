@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { Branch, ManagerPublicOption, EmployeePublicOption } from '../../types';
+import { Branch, ManagerPublicOption, EmployeePublicOption, HrPublicOption } from '../../types';
 import api from '../../api/client';
 import logoImg from '../../assets/siri samruddhi logo.png';
 
@@ -101,8 +101,9 @@ export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  // Portal Mode: 'manager' vs 'employee'
+  // Portal Mode: 'manager' vs 'employee' vs 'hr'
   const [portalMode, setPortalMode] = useState<'manager' | 'employee' | 'hr'>('manager');
+  const [hrAccounts, setHrAccounts] = useState<HrPublicOption[]>([]);
   const [hrUsername, setHrUsername] = useState<string>('hr_admin');
 
   // Branch, Manager, and Employee states from Backend
@@ -220,8 +221,24 @@ export const LoginPage: React.FC = () => {
       }
     }
   };
+  const fetchHrAccounts = async () => {
+    try {
+      const res = await api.get<HrPublicOption[]>('/api/v1/auth/hr-accounts');
+      if (res.data && res.data.length > 0) {
+        setHrAccounts(res.data);
+        setHrUsername((curr) => {
+          const exists = res.data.some((h) => h.username.toLowerCase() === curr.toLowerCase());
+          return exists ? curr : res.data[0].username;
+        });
+      }
+    } catch {
+      // Fallback keeps default hr_admin if backend directory is temporarily unreachable
+    }
+  };
+
   useEffect(() => {
     fetchBranches();
+    fetchHrAccounts();
   }, []);
 
   const handleBranchSelect = (branchCode: string) => {
@@ -574,21 +591,43 @@ export const LoginPage: React.FC = () => {
           </label>
 
           {portalMode === 'hr' ? (
-            /* HR Username Field */
+            /* HR Account Selector (Fetched from Backend) */
             <div>
               <label className="text-xs font-medium text-[#5E5A52] block mb-1.5">
-                HR Username *
+                Select HR Account *
               </label>
               <div className="relative flex items-center">
                 <UserIcon className="absolute left-3.5 w-4 h-4 text-[#21845F] pointer-events-none" />
-                <input
-                  type="text"
-                  required
-                  value={hrUsername}
-                  onChange={(e) => setHrUsername(e.target.value)}
-                  placeholder="hr_admin"
-                  className="w-full rounded-2xl pl-9 pr-4 py-2.5 bg-white border border-[#C5E3D5] text-xs sm:text-sm font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#21845F]"
-                />
+                {hrAccounts.length > 0 ? (
+                  <>
+                    <select
+                      value={hrUsername}
+                      onChange={(e) => {
+                        setHrUsername(e.target.value);
+                        setPassword('');
+                        setErrorMessage('');
+                      }}
+                      className="w-full rounded-2xl pl-9 pr-9 py-2.5 bg-white border border-[#C5E3D5] text-xs sm:text-sm appearance-none font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#21845F] cursor-pointer shadow-2xs"
+                      required
+                    >
+                      {hrAccounts.map((hr) => (
+                        <option key={hr.username} value={hr.username}>
+                          {hr.full_name} ({hr.username})
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-3.5 w-4 h-4 text-[#8A8479] pointer-events-none" />
+                  </>
+                ) : (
+                  <input
+                    type="text"
+                    required
+                    value={hrUsername}
+                    onChange={(e) => setHrUsername(e.target.value)}
+                    placeholder="hr_admin"
+                    className="w-full rounded-2xl pl-9 pr-4 py-2.5 bg-white border border-[#C5E3D5] text-xs sm:text-sm font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#21845F]"
+                  />
+                )}
               </div>
             </div>
           ) : portalMode === 'manager' ? (

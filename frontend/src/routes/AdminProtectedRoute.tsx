@@ -10,13 +10,8 @@ export const AdminProtectedRoute: React.FC = () => {
     return <LoadingSpinner fullPage message="Authenticating Enterprise Super Admin session..." />;
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !isSuperAdmin) {
     return <Navigate to="/admin/login" replace />;
-  }
-
-  if (!isSuperAdmin) {
-    // If manager tries to access admin area, redirect to showroom manager portal
-    return <Navigate to="/dashboard" replace />;
   }
 
   return <Outlet />;

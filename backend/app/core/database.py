@@ -179,7 +179,7 @@ def auto_migrate_db_schema():
         try:
             conn.execute(text(
                 "UPDATE employees SET full_name = 'GAGAN', status = 'active' "
-                "WHERE id = 214 OR employee_code = 'EMP-YEL-214' OR full_name = 'THAGGELLAPPA'"
+                "WHERE id = 214 OR employee_code = 'EMP-YEL-214'"
             ))
             yel_row = conn.execute(text("SELECT id FROM branches WHERE UPPER(code) = 'YELAHANKA' LIMIT 1")).fetchone()
             if yel_row:

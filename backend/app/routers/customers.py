@@ -3,6 +3,7 @@ import os
 import uuid
 import json
 import calendar
+import logging
 from typing import List, Optional, Dict, Any
 from datetime import date, datetime, timezone
 from pydantic import BaseModel
@@ -31,6 +32,7 @@ class SendWhatsAppRequest(BaseModel):
 
 
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/customers", tags=["Customer Activity"])
 
 
@@ -858,6 +860,8 @@ def delete_customer_activity(
         logger.warning(f"Cleaning subrecords for activity #{record.id}: {cleanup_err}")
 
     try:
+        from backend.app.services.stock_service import StockService
+        StockService.clear_activity_sold_products(db, record.id)
         db.delete(record)
         db.commit()
         return {"message": "Customer activity record deleted successfully."}

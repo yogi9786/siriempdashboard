@@ -398,6 +398,8 @@ class AdminEmployeeDetailResponse(BaseModel):
     calls: List[Dict[str, Any]] = []
     calls_done_count: int = 0
     calls_pending_count: int = 0
+    leave_requests: List[Dict[str, Any]] = []
+    payslips: List[Dict[str, Any]] = []
     performance: Optional[AdminEmployeePerformance] = None
 
 

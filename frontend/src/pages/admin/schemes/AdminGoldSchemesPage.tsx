@@ -8,6 +8,9 @@ import {
   IndianRupee,
   Sparkles,
   TrendingUp,
+  Eye,
+  X,
+  CheckCircle2,
 } from 'lucide-react';
 import { SchemeRecord } from '../../../types';
 import { AdminKPICard } from '../../../components/admin/ui/AdminKPICard';
@@ -29,6 +32,7 @@ export const AdminGoldSchemesPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [branchFilter, setBranchFilter] = useState<string>(selectedBranchId?.toString() || 'all');
   const [schemeFilter, setSchemeFilter] = useState<string>('all');
+  const [viewingScheme, setViewingScheme] = useState<any | null>(null);
 
   const fetchSchemes = async () => {
     try {
@@ -177,11 +181,12 @@ export const AdminGoldSchemesPage: React.FC = () => {
                   <th className="px-4 py-3">Origin Showroom</th>
                   <th className="px-4 py-3">Attending Staff</th>
                   <th className="px-4 py-3">Enrollment Date</th>
-                  <th className="px-4 py-3">Notes</th>
+                  <th className="px-4 py-3">Approved By</th>
+                  <th className="px-4 py-3 text-right">View Full</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EBE6DC] font-medium">
-                {schemes.map((s) => (
+                {schemes.map((s: any) => (
                   <tr key={s.id} className="hover:bg-[#FAF5FF] transition-colors">
                     <td className="px-4 py-3.5 font-bold text-[#1D1D1B]">{s.customer_name}</td>
                     <td className="px-4 py-3.5">
@@ -192,13 +197,29 @@ export const AdminGoldSchemesPage: React.FC = () => {
                       ₹{s.amount.toLocaleString('en-IN')}
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className="px-2.5 py-1 rounded-full bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] font-bold text-[10px]">
+                      <span className="whitespace-nowrap inline-flex items-center shrink-0 px-2.5 py-1 rounded-full bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] font-bold text-[10px]">
                         {s.branch_name}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-[#5E5A52] font-semibold">{s.employee_name || 'Staff'}</td>
                     <td className="px-4 py-3.5 text-[#8A8479] font-mono">{s.record_date}</td>
-                    <td className="px-4 py-3.5 text-[#5E5A52] max-w-xs truncate">{s.notes || '—'}</td>
+                    <td className="px-4 py-3.5">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5] text-[10px] font-bold">
+                        <CheckCircle2 className="w-3 h-3" />
+                        {s.reviewed_by_name || s.approval_status || 'Approved'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setViewingScheme(s)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] hover:border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold cursor-pointer transition-colors"
+                        title="View full scheme & customer details"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>View Full</span>
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -206,6 +227,52 @@ export const AdminGoldSchemesPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* View Full Scheme Modal */}
+      {viewingScheme && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setViewingScheme(null)}>
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-[#E4DFD4]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-[#EBE6DC] pb-3">
+              <h3 className="text-base font-extrabold text-[#1D1D1B]">Gold Scheme Full Details</h3>
+              <button type="button" onClick={() => setViewingScheme(null)} className="p-1.5 rounded-xl hover:bg-[#FAF8F3] text-[#5E5A52] cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4]">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Customer</span>
+                <span className="font-bold text-[#1D1D1B]">{viewingScheme.customer_name}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4]">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Attending Staff</span>
+                <span className="font-bold text-[#1D1D1B]">{viewingScheme.employee_name || 'Staff'}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4]">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Branch</span>
+                <span className="font-bold text-[#1D1D1B]">{viewingScheme.branch_name}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4]">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Scheme Plan</span>
+                <span className="font-bold text-[#7E22CE]">{viewingScheme.scheme_name}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4]">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Booking Amount</span>
+                <span className="font-bold font-mono text-[#21845F]">₹{Number(viewingScheme.amount || 0).toLocaleString('en-IN')}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4]">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Approved By</span>
+                <span className="font-bold text-[#21845F]">{viewingScheme.reviewed_by_name || viewingScheme.approval_status || 'Approved'}</span>
+              </div>
+            </div>
+            {viewingScheme.notes && (
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block mb-1">Employee Notes</span>
+                <p className="text-[#1D1D1B] whitespace-pre-wrap">{viewingScheme.notes}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

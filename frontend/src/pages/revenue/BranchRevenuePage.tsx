@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import {
   TrendingUp,
   IndianRupee,
@@ -26,8 +26,12 @@ import { CustomerActivity, CustomerDetailItem, Employee } from '../../types';
 import { parseCustomerBreakdown } from '../../utils/customerUtils';
 import { getMediaUrl } from '../../utils/media';
 import { fetchProductMetaBatch, ProductMeta, formatProductLabel } from '../../utils/productLookup';
-import { CustomerActivityViewModal } from '../../components/customers/CustomerActivityViewModal';
-import { SoldStockInventoryTable } from '../../components/revenue/SoldStockInventoryTable';
+const CustomerActivityViewModal = lazy(() =>
+  import('../../components/customers/CustomerActivityViewModal').then((m) => ({ default: m.CustomerActivityViewModal }))
+);
+const SoldStockInventoryTable = lazy(() =>
+  import('../../components/revenue/SoldStockInventoryTable').then((m) => ({ default: m.SoldStockInventoryTable }))
+);
 
 export const BranchRevenuePage: React.FC = () => {
   const { user, selectedBranch } = useAuth();
@@ -408,20 +412,20 @@ export const BranchRevenuePage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-3 sm:py-6 lg:py-8 space-y-5 sm:space-y-6 overflow-x-hidden">
       {/* Top Banner */}
-      <div className="bg-white border border-[#E4DFD4] rounded-3xl p-6 sm:p-8 shadow-[0_4px_18px_rgba(40,35,25,0.045)] flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E8F4EE] border border-[#C5E3D5] text-[#21845F] flex items-center gap-1.5">
+      <div className="bg-white border border-[#E4DFD4] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 shadow-[0_4px_18px_rgba(40,35,25,0.045)] flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <span className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full bg-[#E8F4EE] border border-[#C5E3D5] text-[#21845F] flex items-center gap-1.5">
               <IndianRupee className="w-3.5 h-3.5" />
               <span>Showroom Branch Revenue</span>
             </span>
-            <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#FAF8F3] border border-[#E4DFD4] text-[#B45309]">
+            <span className="text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-full bg-[#FAF8F3] border border-[#E4DFD4] text-[#B45309]">
               {selectedBranch?.name || user?.branch_name || 'Showroom'} Branch Only
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#1D1D1B] tracking-tight">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-[#1D1D1B] tracking-tight">
             Revenue & Sales Breakdown
           </h1>
           <p className="text-xs sm:text-sm text-[#5E5A52] font-medium mt-1">
@@ -429,7 +433,7 @@ export const BranchRevenuePage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
           <button
             onClick={handleExportCSV}
             className="px-4 py-2.5 rounded-xl bg-white border border-[#C5E3D5] hover:border-[#21845F] text-[#21845F] hover:bg-[#E8F4EE] text-xs font-bold shadow-2xs flex items-center gap-2 cursor-pointer transition-all"
@@ -615,8 +619,8 @@ export const BranchRevenuePage: React.FC = () => {
       </div>
 
       {/* Main Tab Toggle: Sold Purchases vs Jewellery Schemes */}
-      <div className="bg-white border border-[#E4DFD4] rounded-2xl p-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto">
+      <div className="bg-white border border-[#E4DFD4] rounded-2xl p-2.5 sm:p-3 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
           <button
             onClick={() => setActiveTab('SOLD')}
             className={`flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap ${
@@ -960,21 +964,27 @@ export const BranchRevenuePage: React.FC = () => {
 
       {/* TAB 3: SOLD STOCK INVENTORY TABLE */}
       {activeTab === 'INVENTORY' && (
-        <SoldStockInventoryTable
-          branchCode={selectedBranch?.code || user?.branch_code || ''}
-          dateFilter={dateFilter}
-          fromDate={fromDate}
-          toDate={toDate}
-          initialSearch={search}
-        />
+        <Suspense fallback={<div className="py-12 text-center text-xs font-bold text-[#8A8479]">Loading sold stock inventory...</div>}>
+          <SoldStockInventoryTable
+            branchCode={selectedBranch?.code || user?.branch_code || ''}
+            dateFilter={dateFilter}
+            fromDate={fromDate}
+            toDate={toDate}
+            initialSearch={search}
+          />
+        </Suspense>
       )}
 
       {/* Customer View Modal */}
-      <CustomerActivityViewModal
-        isOpen={!!viewingActivity}
-        onClose={() => setViewingActivity(null)}
-        activity={viewingActivity}
-      />
+      {viewingActivity && (
+        <Suspense fallback={null}>
+          <CustomerActivityViewModal
+            isOpen={!!viewingActivity}
+            onClose={() => setViewingActivity(null)}
+            activity={viewingActivity}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

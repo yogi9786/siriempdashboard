@@ -117,6 +117,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/hr/payslips" element={<HrPaySlipsPage />} />
             <Route path="/hr/customers" element={<HrCustomersPage />} />
             <Route path="/hr/revenue" element={<HrRevenuePage />} />
+            <Route path="/hr/review-points" element={<GoogleReviewsPage />} />
             <Route path="/hr/leaves" element={<HrLeavesPage />} />
           </Route>
         </Route>
@@ -141,10 +142,10 @@ export const AppRoutes: React.FC = () => {
             <Route path="/admin/google-reviews" element={<AdminGoogleReviewsPage />} />
             <Route path="/admin/attire" element={<AdminAttirePage />} />
             <Route path="/admin/gallery" element={<AdminGalleryPage />} />
-            <Route path="/admin/reports" element={<AdminReportsPage />} />
+            <Route path="/admin/reports" element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="/admin/whatsapp" element={<WhatsAppTemplatesPage />} />
             <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />
-            <Route path="/admin/settings" element={<AdminSettingsPage />} />
+            <Route path="/admin/settings" element={<Navigate to="/admin/dashboard" replace />} />
           </Route>
         </Route>
 

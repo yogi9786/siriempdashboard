@@ -223,7 +223,7 @@ export const AdminEmployeeListPage: React.FC = () => {
                           setSelectedBranchId(emp.branch_id);
                           navigate(`/admin/branches/${emp.branch_id}`);
                         }}
-                        className="px-2.5 py-1 rounded-full bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#D8B4FE] text-[#7E22CE] font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
+                        className="whitespace-nowrap shrink-0 px-2.5 py-1 rounded-full bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#D8B4FE] text-[#7E22CE] font-bold text-[10px] inline-flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
                         title="View Showroom Command Profile"
                       >
                         <Building2 className="w-3 h-3 text-[#7E22CE]" />

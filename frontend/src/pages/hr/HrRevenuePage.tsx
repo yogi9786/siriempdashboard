@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   TrendingUp,
@@ -27,8 +27,12 @@ import { useToast } from '../../context/ToastContext';
 import { CustomerActivity, CustomerDetailItem, Employee } from '../../types';
 import { parseCustomerBreakdown } from '../../utils/customerUtils';
 import { fetchProductMetaBatch, ProductMeta, formatProductLabel } from '../../utils/productLookup';
-import { CustomerActivityViewModal } from '../../components/customers/CustomerActivityViewModal';
-import { SoldStockInventoryTable } from '../../components/revenue/SoldStockInventoryTable';
+const CustomerActivityViewModal = lazy(() =>
+  import('../../components/customers/CustomerActivityViewModal').then((m) => ({ default: m.CustomerActivityViewModal }))
+);
+const SoldStockInventoryTable = lazy(() =>
+  import('../../components/revenue/SoldStockInventoryTable').then((m) => ({ default: m.SoldStockInventoryTable }))
+);
 
 export const HrRevenuePage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -517,7 +521,7 @@ export const HrRevenuePage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-3.5 sm:p-6 lg:p-8 space-y-5 sm:space-y-6">
+    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-8 space-y-5 sm:space-y-6 overflow-x-hidden">
       {/* Top Banner Header */}
       <div className="bg-white border border-[#E4DFD4] rounded-2xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 shadow-[0_4px_18px_rgba(40,35,25,0.045)] flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
         <div>
@@ -851,9 +855,9 @@ export const HrRevenuePage: React.FC = () => {
         )}
 
         {/* Search Bar & Tabs Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#F0ECE1]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-[#F0ECE1]">
           {/* Main Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none flex-nowrap w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
             <button
               onClick={() => setActiveTab('SOLD')}
               className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0 ${
@@ -892,7 +896,7 @@ export const HrRevenuePage: React.FC = () => {
           </div>
 
           {/* Search Input */}
-          <div className="relative w-full sm:w-72">
+          <div className="relative w-full lg:w-72">
             <Search className="w-3.5 h-3.5 text-[#8A8479] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -1239,11 +1243,15 @@ export const HrRevenuePage: React.FC = () => {
       )}
 
       {/* Customer Activity View Modal */}
-      <CustomerActivityViewModal
-        isOpen={!!viewingActivity}
-        onClose={() => setViewingActivity(null)}
-        activity={viewingActivity}
-      />
+      {viewingActivity && (
+        <Suspense fallback={null}>
+          <CustomerActivityViewModal
+            isOpen={!!viewingActivity}
+            onClose={() => setViewingActivity(null)}
+            activity={viewingActivity}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

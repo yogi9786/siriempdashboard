@@ -111,7 +111,7 @@ export const HrLayout: React.FC = () => {
         </header>
 
         {/* Scrollable View Area */}
-        <main className="flex-1 overflow-y-auto bg-[#FAF8F3]">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden bg-[#FAF8F3]">
           <Outlet />
         </main>
       </div>

@@ -32,8 +32,8 @@ export const AdminLayout: React.FC = () => {
         <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
           <AdminHeader onToggleMobile={() => setMobileMenuOpen(!mobileMenuOpen)} />
 
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 custom-scrollbar">
-            <div className="max-w-7xl mx-auto">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden px-3.5 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-8 custom-scrollbar">
+            <div className="max-w-[1600px] mx-auto w-full min-w-0">
               <Outlet />
             </div>
           </main>

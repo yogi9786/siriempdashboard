@@ -116,6 +116,13 @@ const getSubrecordDetails = (breakdownStr?: string | null) => {
 
         if (item.photo_url) addPhoto(item.photo_url);
         if (item.image_url) addPhoto(item.image_url);
+        if (item.bill_photo_url) addPhoto(item.bill_photo_url);
+        if (item.visit_photo_url) addPhoto(item.visit_photo_url);
+        if (item.proof_url) addPhoto(item.proof_url);
+        if (item.customer_feedback_proof) addPhoto(item.customer_feedback_proof);
+        if (Array.isArray(item.photo_urls)) {
+          item.photo_urls.forEach((u: string) => addPhoto(u));
+        }
 
         if (!exchangeType && item.exchange_type) exchangeType = item.exchange_type;
         if (!noteNotificationDate && item.note_notification_date) noteNotificationDate = item.note_notification_date;
@@ -1009,11 +1016,16 @@ export const PendingCustomerActivityPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setViewProofUrl(getMediaUrl(subrecords.primaryPhoto))}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#E8F4EE] text-[#166534] border border-[#A7F3D0] text-[10px] font-bold cursor-pointer hover:bg-[#D1FAE5]"
+                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#E8F4EE] text-[#166534] border border-[#A7F3D0] text-[10px] font-bold cursor-pointer hover:bg-[#D1FAE5]"
                             title="Click to view attached photo proof"
                           >
-                            <FileImage className="w-2.5 h-2.5 text-[#21845F]" />
-                            <span>Photo Proof</span>
+                            <img
+                              src={getMediaUrl(subrecords.primaryPhoto)}
+                              alt="Proof"
+                              loading="lazy"
+                              className="w-4 h-4 rounded object-cover border border-[#86EFAC]"
+                            />
+                            <span>Photo{subrecords.allPhotos.length > 1 ? ` (${subrecords.allPhotos.length})` : ' Proof'}</span>
                           </button>
                         )}
                         {subrecords.hasFeedback && (
@@ -1299,11 +1311,16 @@ export const PendingCustomerActivityPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setViewProofUrl(getMediaUrl(subrecords.primaryPhoto))}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#E8F4EE] text-[#166534] border border-[#A7F3D0] text-[9.5px] font-bold cursor-pointer hover:bg-[#D1FAE5] shadow-2xs"
+                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#E8F4EE] text-[#166534] border border-[#A7F3D0] text-[9.5px] font-bold cursor-pointer hover:bg-[#D1FAE5] shadow-2xs"
                               title="Click to view attached photo proof"
                             >
-                              <FileImage className="w-2.5 h-2.5 text-[#21845F]" />
-                              <span>Photo</span>
+                              <img
+                                src={getMediaUrl(subrecords.primaryPhoto)}
+                                alt="Proof"
+                                loading="lazy"
+                                className="w-4 h-4 rounded object-cover border border-[#86EFAC]"
+                              />
+                              <span>Photo{subrecords.allPhotos.length > 1 ? ` (${subrecords.allPhotos.length})` : ''}</span>
                             </button>
                           )}
 
@@ -1927,6 +1944,36 @@ export const PendingCustomerActivityPage: React.FC = () => {
                         )}
                       </div>
                     )}
+
+                    {/* Any Other Attached Employee Photos / Proofs */}
+                    {(() => {
+                      const shown = new Set(
+                        [b.soldImageUrl, b.fieldPhotoUrl, b.videoScreenshot, b.reviewScreenshot].filter(Boolean)
+                      );
+                      const extraPhotos = b.allPhotos.filter((u) => !shown.has(u));
+                      if (extraPhotos.length === 0) return null;
+                      return (
+                        <div className="p-3.5 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4] space-y-2">
+                          <span className="text-xs font-bold text-[#1D1D1B] flex items-center gap-1.5">
+                            <FileImage className="w-4 h-4 text-[#21845F]" />
+                            <span>Attached Employee Photo Proof ({extraPhotos.length})</span>
+                          </span>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                            {extraPhotos.map((photoUrl, pIdx) => (
+                              <div key={pIdx} className="rounded-xl overflow-hidden border border-[#E4DFD4] bg-white p-1">
+                                <img
+                                  src={getMediaUrl(photoUrl)}
+                                  alt={`Employee Proof ${pIdx + 1}`}
+                                  onClick={() => setViewProofUrl(getMediaUrl(photoUrl))}
+                                  className="w-full h-32 object-contain rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+                                  title="Click to view full image"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })()}

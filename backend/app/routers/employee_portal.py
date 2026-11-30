@@ -1,5 +1,7 @@
 import os
+import re
 import uuid
+import logging
 from typing import List, Optional
 from datetime import date, datetime, timezone
 from pydantic import BaseModel
@@ -37,6 +39,7 @@ from backend.app.dependencies.auth import get_current_employee
 from backend.app.routers.customers import _sync_activity_subrecords, SendWhatsAppRequest
 from backend.app.services.aisensy_service import AiSensyService
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/employee", tags=["Employee Portal"])
 
 ALLOWED_IMAGE_MIMES = {
@@ -508,6 +511,9 @@ def delete_employee_customer_activity(
         ).delete(synchronize_session=False)
     except Exception as cleanup_err:
         logger.warning(f"Cleaning subrecords for activity #{record.id}: {cleanup_err}")
+
+    from backend.app.services.stock_service import StockService
+    StockService.clear_activity_sold_products(db, record.id)
 
     db.delete(record)
     db.commit()

@@ -31,14 +31,19 @@ import {
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 import { GoogleReview, VideoReview, Employee } from '../../types';
 import { getMediaUrl } from '../../utils/media';
 import api from '../../api/client';
 
 export const GoogleReviewsPage: React.FC = () => {
+  const { user } = useAuth();
+  const isHr = (user?.role || '').toUpperCase() === 'HR';
   const { success, error: toastError } = useToast();
 
   // Data State
+  const [branches, setBranches] = useState<{ id: number; name: string; code: string }[]>([]);
+  const [selectedBranchId, setSelectedBranchId] = useState<string>('ALL');
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [reviews, setReviews] = useState<GoogleReview[]>([]);
   const [videoReviews, setVideoReviews] = useState<VideoReview[]>([]);
@@ -94,8 +99,11 @@ export const GoogleReviewsPage: React.FC = () => {
   // Helper: Strictly Exclude Managers (Managers are not employees & don't have points)
   // -------------------------------------------------------------------------
   const isManagerEmployee = (emp: Employee) => {
+    const code = (emp.employee_code || '').toUpperCase();
+    if (code === 'EMP-YEL-214') return false;
     const desig = (emp.designation || '').toLowerCase();
     if (desig.includes('manager')) return true;
+    if (code.includes('MGR') || code.includes('MANAGER')) return true;
     const name = (emp.full_name || '').trim().toUpperCase();
     const knownManagers = [
       'GAGAN', 'ADARSHA', 'DILEEP H E', 'BASAVARAJ BARADDI', 'MANJUNATH P S',
@@ -103,8 +111,6 @@ export const GoogleReviewsPage: React.FC = () => {
       'SANDEEPA', 'PRITHVIRAJ', 'PRITHVIRAJU B V', 'SHIVAKUMAR M K', 'SHIVAKUMAR'
     ];
     if (knownManagers.some((m) => name === m || name.startsWith(m) || name.includes(m))) return true;
-    const code = (emp.employee_code || '').toUpperCase();
-    if (code.includes('MGR') || code.includes('MANAGER')) return true;
     return false;
   };
 
@@ -114,6 +120,21 @@ export const GoogleReviewsPage: React.FC = () => {
   const fetchData = async () => {
     try {
       setIsLoading(true);
+      if (isHr) {
+        const params: Record<string, any> = {};
+        if (selectedBranchId !== 'ALL') {
+          params.branch_id = parseInt(selectedBranchId, 10);
+        }
+        const res = await api.get('/api/v1/hr/review-points', { params });
+        setBranches(res.data?.branches || []);
+        const validEmployees: Employee[] = (res.data?.employees || []).filter((e: Employee) => !isManagerEmployee(e));
+        setEmployees(validEmployees);
+        const validEmpIds = new Set(validEmployees.map((e) => e.id));
+        setReviews((res.data?.google_reviews || []).filter((r: GoogleReview) => r.employee_id && validEmpIds.has(r.employee_id)));
+        setVideoReviews((res.data?.video_reviews || []).filter((v: VideoReview) => v.employee_id && validEmpIds.has(v.employee_id)));
+        return;
+      }
+
       const [empRes, revRes, vidRes] = await Promise.all([
         api.get<Employee[]>('/api/v1/employees'),
         api.get<GoogleReview[]>('/api/v1/google-reviews'),
@@ -141,7 +162,7 @@ export const GoogleReviewsPage: React.FC = () => {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [isHr, selectedBranchId]);
 
   // -------------------------------------------------------------------------
   // Helper calculations for points
@@ -239,7 +260,11 @@ export const GoogleReviewsPage: React.FC = () => {
   // -------------------------------------------------------------------------
   const handleApproveGoogleReview = async (id: number) => {
     try {
-      await api.patch(`/api/v1/google-reviews/${id}/status`, { status: 'APPROVED' });
+      if (isHr) {
+        await api.post(`/api/v1/hr/google-reviews/${id}/review`, { action: 'APPROVE' });
+      } else {
+        await api.patch(`/api/v1/google-reviews/${id}/status`, { status: 'APPROVED' });
+      }
       success('Google Review verified & approved! +1 point credited.');
       fetchData();
     } catch (err: any) {
@@ -249,7 +274,11 @@ export const GoogleReviewsPage: React.FC = () => {
 
   const handleApproveVideoReview = async (id: number) => {
     try {
-      await api.patch(`/api/v1/video-reviews/${id}/status`, { status: 'APPROVED' });
+      if (isHr) {
+        await api.post(`/api/v1/hr/video-reviews/${id}/review`, { action: 'APPROVE' });
+      } else {
+        await api.patch(`/api/v1/video-reviews/${id}/status`, { status: 'APPROVED' });
+      }
       success('Video Review verified & approved! +5 points credited.');
       fetchData();
     } catch (err: any) {
@@ -267,16 +296,30 @@ export const GoogleReviewsPage: React.FC = () => {
     try {
       setIsSubmittingReject(true);
       if (rejectTarget.type === 'GOOGLE') {
-        await api.patch(`/api/v1/google-reviews/${rejectTarget.id}/status`, {
-          status: 'REJECTED',
-          rejection_reason: rejectionReason.trim(),
-        });
+        if (isHr) {
+          await api.post(`/api/v1/hr/google-reviews/${rejectTarget.id}/review`, {
+            action: 'REJECT',
+            rejection_reason: rejectionReason.trim(),
+          });
+        } else {
+          await api.patch(`/api/v1/google-reviews/${rejectTarget.id}/status`, {
+            status: 'REJECTED',
+            rejection_reason: rejectionReason.trim(),
+          });
+        }
         success('Google Review marked as rejected.');
       } else {
-        await api.patch(`/api/v1/video-reviews/${rejectTarget.id}/status`, {
-          status: 'REJECTED',
-          rejection_reason: rejectionReason.trim(),
-        });
+        if (isHr) {
+          await api.post(`/api/v1/hr/video-reviews/${rejectTarget.id}/review`, {
+            action: 'REJECT',
+            rejection_reason: rejectionReason.trim(),
+          });
+        } else {
+          await api.patch(`/api/v1/video-reviews/${rejectTarget.id}/status`, {
+            status: 'REJECTED',
+            rejection_reason: rejectionReason.trim(),
+          });
+        }
         success('Video Review marked as rejected.');
       }
       setRejectTarget(null);
@@ -442,7 +485,7 @@ export const GoogleReviewsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-16 animate-in fade-in duration-200">
+    <div className={`space-y-6 pb-16 animate-in fade-in duration-200 ${isHr ? 'max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-8' : ''}`}>
       {/* 1. Hero Banner */}
       <div className="relative bg-linear-to-br from-[#18181B] via-[#222226] to-[#27272A] border border-[#3F3F46] rounded-3xl p-6 sm:p-8 shadow-sm text-white overflow-hidden">
         <div className="absolute top-0 left-0 right-0 h-0.5 bg-linear-to-r from-transparent via-[#F59E0B] to-transparent opacity-80 animate-pulse" />
@@ -540,7 +583,37 @@ export const GoogleReviewsPage: React.FC = () => {
       </div>
 
       {/* 3. Filter & Search Toolbar */}
-      <div className="bg-white border border-[#E4DFD4] rounded-2xl p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-2xs">
+      <div className="bg-white border border-[#E4DFD4] rounded-2xl p-3.5 flex flex-col gap-3 shadow-2xs">
+        {isHr && branches.length > 0 && (
+          <div className="flex items-center gap-1.5 flex-wrap pb-2 border-b border-[#F0ECE1]">
+            <button
+              type="button"
+              onClick={() => setSelectedBranchId('ALL')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
+                selectedBranchId === 'ALL'
+                  ? 'bg-[#18181B] text-[#E5C378] border-[#18181B] shadow-xs'
+                  : 'bg-[#FAF8F5] text-[#6B6559] border-[#E6E1D6] hover:bg-[#F0EDE6]'
+              }`}
+            >
+              All Branches
+            </button>
+            {branches.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => setSelectedBranchId(String(b.id))}
+                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
+                  selectedBranchId === String(b.id)
+                    ? 'bg-[#18181B] text-[#E5C378] border-[#18181B] shadow-xs'
+                    : 'bg-[#FAF8F5] text-[#6B6559] border-[#E6E1D6] hover:bg-[#F0EDE6]'
+                }`}
+              >
+                {b.name}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         {/* Search */}
         <div className="w-full sm:w-80 relative flex items-center">
           <Search className="absolute left-3.5 w-4 h-4 text-[#8A8479]" />
@@ -584,6 +657,7 @@ export const GoogleReviewsPage: React.FC = () => {
           >
             <RotateCcw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
+        </div>
         </div>
       </div>
 

@@ -6,7 +6,7 @@ from datetime import datetime, date, timezone
 import xml.etree.ElementTree as ET
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
-from sqlalchemy import or_, desc
+from sqlalchemy import or_, desc, func
 
 from backend.app.models.product import StockProduct
 from backend.app.models.activity import CustomerActivity
@@ -164,13 +164,34 @@ class StockService:
             logger.error(f"Failed to load stock Excel: {str(e)}", exc_info=True)
             return existing_count
 
+    @staticmethod
+    def _clear_sold_product_fields(p: StockProduct) -> None:
+        p.is_sold = False
+        p.sold_date = None
+        p.sold_customer_name = None
+        p.sold_phone = None
+        p.sold_value = None
+        p.sold_branch_code = None
+        p.sold_employee_name = None
+        p.sold_activity_id = None
+
     @classmethod
     def sync_all_existing_sold_activities(cls, db: Session):
         """
-        Scans all CustomerActivities and marks corresponding StockProducts as sold.
+        Scans manager-approved CustomerActivities and marks corresponding StockProducts as sold.
+        Any StockProduct linked to an unapproved/rejected/deleted activity is unmarked.
         """
         try:
-            activities = db.query(CustomerActivity).all()
+            # Clear activity-linked sold flags first so unapproved/rejected/edited activities are unmarked
+            linked_sold = db.query(StockProduct).filter(StockProduct.sold_activity_id.isnot(None)).all()
+            for sp in linked_sold:
+                cls._clear_sold_product_fields(sp)
+
+            activities = (
+                db.query(CustomerActivity)
+                .filter(func.upper(CustomerActivity.approval_status) == "APPROVED")
+                .all()
+            )
             branches = {b.id: b.code for b in db.query(Branch).all()}
             employees = {e.id: e.full_name for e in db.query(Employee).all()}
 
@@ -207,7 +228,7 @@ class StockService:
                                     st = it.get("status") or act.status
                                     val = _safe_float(it.get("product_value")) or (act.product_value or 0.0)
                                     tag = (it.get("product_id") or "").strip()
-                                    if tag and (st in ["Sold", "Exchange"] or val > 0):
+                                    if tag and st in ["Sold", "Exchange"]:
                                         sold_tags_map[tag] = {
                                             "date": s_date,
                                             "customer": it.get("name") or cust_name,
@@ -232,8 +253,8 @@ class StockService:
                         p.sold_branch_code = info["branch"]
                         p.sold_employee_name = info["emp_name"]
                         p.sold_activity_id = info["act_id"]
-                db.commit()
-                logger.info(f"Synchronized {len(sold_tags_map)} sold items to stock catalog.")
+            db.commit()
+            logger.info(f"Synchronized {len(sold_tags_map)} approved sold items to stock catalog.")
         except Exception as e:
             db.rollback()
             logger.error(f"Error syncing existing sold activities: {e}")
@@ -339,12 +360,36 @@ class StockService:
         return changed
 
     @classmethod
+    def clear_activity_sold_products(cls, db: Session, activity_id: int) -> None:
+        """Unmark any StockProduct records linked to a deleted or unapproved CustomerActivity."""
+        try:
+            linked = db.query(StockProduct).filter(StockProduct.sold_activity_id == activity_id).all()
+            for p in linked:
+                cls._clear_sold_product_fields(p)
+        except Exception as e:
+            logger.error(f"Error clearing sold products for activity #{activity_id}: {e}")
+
+    @classmethod
     def sync_activity_sold_products(cls, db: Session, activity: CustomerActivity):
         """
-        Triggered when a CustomerActivity is created or updated.
-        Updates stock_products so sold tag numbers are automatically flagged as is_sold=True.
+        Triggered when a CustomerActivity is created, updated, or reviewed.
+        Only marks stock_products as is_sold=True when manager approval_status is APPROVED.
+        Unmarks any previously linked products if the activity is PENDING, REJECTED, or no longer Sold/Exchange.
         """
         try:
+            is_approved = (getattr(activity, "approval_status", "") or "").strip().upper() == "APPROVED"
+            previously_linked = (
+                db.query(StockProduct)
+                .filter(StockProduct.sold_activity_id == activity.id)
+                .all()
+            )
+
+            if not is_approved:
+                for p in previously_linked:
+                    cls._clear_sold_product_fields(p)
+                db.commit()
+                return
+
             branch = db.query(Branch).filter(Branch.id == activity.branch_id).first()
             emp = db.query(Employee).filter(Employee.id == activity.employee_id).first()
             branch_code = branch.code if branch else "YELAHANKA"
@@ -373,7 +418,7 @@ class StockService:
                                 st = it.get("status") or activity.status
                                 val = _safe_float(it.get("product_value")) or (activity.product_value or 0.0)
                                 tag = (it.get("product_id") or "").strip()
-                                if tag and (st in ["Sold", "Exchange"] or val > 0):
+                                if tag and st in ["Sold", "Exchange"]:
                                     tags_in_this_activity.append({
                                         "tag": tag,
                                         "customer": it.get("name") or activity.customer_name or "Customer",
@@ -382,6 +427,11 @@ class StockService:
                                     })
                 except Exception:
                     pass
+
+            current_sold_tags = {item["tag"].upper() for item in tags_in_this_activity if item.get("tag")}
+            for p in previously_linked:
+                if (p.tag_no or "").strip().upper() not in current_sold_tags:
+                    cls._clear_sold_product_fields(p)
 
             # Mark products as sold
             for item in tags_in_this_activity:

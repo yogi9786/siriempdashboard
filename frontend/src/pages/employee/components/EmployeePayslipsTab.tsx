@@ -25,6 +25,13 @@ export const EmployeePayslipsTab: React.FC<EmployeePayslipsTabProps> = ({
   employeeCode = 'Staff',
 }) => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<boolean>(false);
+
+  const openPreview = (url?: string | null) => {
+    if (!url) return;
+    setPreviewError(false);
+    setPreviewUrl(url);
+  };
 
   return (
     <div className="space-y-6">
@@ -79,7 +86,7 @@ export const EmployeePayslipsTab: React.FC<EmployeePayslipsTabProps> = ({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {payslips.map((slip) => {
-            const isPdf = slip.file_url?.toLowerCase().endsWith('.pdf');
+            const isPdf = Boolean(slip.file_url?.toLowerCase().split('?')[0].endsWith('.pdf'));
             const fullUrl = getMediaUrl(slip.file_url);
 
             return (
@@ -107,12 +114,13 @@ export const EmployeePayslipsTab: React.FC<EmployeePayslipsTabProps> = ({
                   {/* File preview thumbnail if image */}
                   {slip.file_url && !isPdf && (
                     <div
-                      onClick={() => setPreviewUrl(slip.file_url)}
+                      onClick={() => openPreview(slip.file_url)}
                       className="h-36 rounded-xl border border-[#E6E1D6] overflow-hidden bg-[#FAF8F3] relative group cursor-pointer"
                     >
                       <img
                         src={fullUrl}
                         alt={`Payslip ${slip.month} ${slip.year}`}
+                        loading="lazy"
                         className="w-full h-full object-cover object-top transition-transform group-hover:scale-105 duration-200"
                       />
                       <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-1">
@@ -124,7 +132,7 @@ export const EmployeePayslipsTab: React.FC<EmployeePayslipsTabProps> = ({
 
                   {slip.file_url && isPdf && (
                     <div
-                      onClick={() => setPreviewUrl(slip.file_url)}
+                      onClick={() => openPreview(slip.file_url)}
                       className="p-4 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] flex items-center gap-3 cursor-pointer hover:border-[#21845F] transition-all"
                     >
                       <div className="w-10 h-10 rounded-lg bg-red-100 text-red-600 font-bold flex items-center justify-center text-xs">
@@ -140,6 +148,13 @@ export const EmployeePayslipsTab: React.FC<EmployeePayslipsTabProps> = ({
                     </div>
                   )}
 
+                  {!slip.file_url && (
+                    <div className="p-3 rounded-xl border border-dashed border-[#E4DFD4] bg-[#FAF8F3] flex items-center gap-2 text-xs text-[#8A8479]">
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                      <span>No document file attached to this pay slip.</span>
+                    </div>
+                  )}
+
                   {slip.notes && (
                     <p className="text-xs text-[#5E5A52] bg-[#FAF8F3] p-2.5 rounded-xl border border-[#EBE6DC] leading-relaxed">
                       {slip.notes}
@@ -152,20 +167,33 @@ export const EmployeePayslipsTab: React.FC<EmployeePayslipsTabProps> = ({
                   </div>
                 </div>
 
-                {/* Download Action */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    triggerFileDownload(
-                      slip.file_url,
-                      `Payslip_${employeeCode}_${slip.month}_${slip.year}`
-                    )
-                  }
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#21845F] hover:bg-[#1A6B4C] text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Download Pay Slip</span>
-                </button>
+                {/* Preview & Download Actions */}
+                <div className="flex items-center gap-2">
+                  {slip.file_url && (
+                    <button
+                      type="button"
+                      onClick={() => openPreview(slip.file_url)}
+                      className="flex-1 py-2.5 px-3 rounded-xl bg-[#FAF8F3] hover:bg-[#F2EDE4] border border-[#E4DFD4] text-[#1D1D1B] text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.99]"
+                    >
+                      <Eye className="w-4 h-4 text-[#21845F]" />
+                      <span>Preview</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!slip.file_url}
+                    onClick={() =>
+                      triggerFileDownload(
+                        slip.file_url,
+                        `Payslip_${employeeCode}_${slip.month}_${slip.year}`
+                      )
+                    }
+                    className="flex-1 py-2.5 px-3 rounded-xl bg-[#21845F] hover:bg-[#1A6B4C] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.99]"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Download</span>
+                  </button>
+                </div>
               </div>
             );
           })}
@@ -182,9 +210,18 @@ export const EmployeePayslipsTab: React.FC<EmployeePayslipsTabProps> = ({
             className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 bg-[#FAF8F3] border-b border-[#EBE6DC] flex items-center justify-between">
+            <div className="px-4 sm:px-6 py-4 bg-[#FAF8F3] border-b border-[#EBE6DC] flex items-center justify-between gap-2">
               <h3 className="text-sm font-extrabold text-[#1D1D1B]">Salary Slip Document</h3>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <a
+                  href={getMediaUrl(previewUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-xl bg-white border border-[#E4DFD4] hover:bg-[#F2EDE4] text-[#1D1D1B] text-xs font-bold flex items-center gap-1.5 shadow-2xs"
+                >
+                  <FileText className="w-3.5 h-3.5 text-[#536B8A]" />
+                  <span className="hidden sm:inline">Open Tab</span>
+                </a>
                 <button
                   type="button"
                   onClick={() =>
@@ -209,15 +246,40 @@ export const EmployeePayslipsTab: React.FC<EmployeePayslipsTabProps> = ({
             </div>
             <div className="p-4 flex-1 overflow-auto flex items-center justify-center bg-[#18181B]">
               {previewUrl.toLowerCase().split('?')[0].endsWith('.pdf') || previewUrl.toLowerCase().includes('.pdf') ? (
-                <iframe
-                  src={getMediaUrl(previewUrl)}
-                  className="w-full h-[70vh] rounded-xl bg-white"
-                  title="Payslip PDF"
-                />
+                <div className="w-full flex flex-col items-center gap-3">
+                  <object
+                    data={getMediaUrl(previewUrl)}
+                    type="application/pdf"
+                    className="w-full h-[68vh] rounded-xl bg-white"
+                  >
+                    <iframe
+                      src={getMediaUrl(previewUrl)}
+                      className="w-full h-[68vh] rounded-xl bg-white"
+                      title="Payslip PDF"
+                    />
+                  </object>
+                  <p className="text-[11px] text-[#D4D4D8] text-center">
+                    If the PDF does not render inline on your mobile browser, tap <strong>Open Tab</strong> or <strong>Download</strong> above.
+                  </p>
+                </div>
+              ) : previewError ? (
+                <div className="text-center text-white space-y-3 py-12">
+                  <AlertCircle className="w-8 h-8 text-amber-400 mx-auto" />
+                  <p className="text-xs font-semibold text-[#E4E4E7]">Unable to load payslip image preview.</p>
+                  <a
+                    href={getMediaUrl(previewUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-[#1D1D1B] text-xs font-bold"
+                  >
+                    Open in New Tab
+                  </a>
+                </div>
               ) : (
                 <img
                   src={getMediaUrl(previewUrl)}
                   alt="Payslip Preview"
+                  onError={() => setPreviewError(true)}
                   className="max-h-[75vh] object-contain rounded-xl shadow-lg bg-white"
                 />
               )}

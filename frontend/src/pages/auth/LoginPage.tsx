@@ -53,6 +53,9 @@ const SHOWROOM_EMPLOYEES_FALLBACK: Record<string, EmployeePublicOption[]> = {
     { id: 204, employee_code: 'EMP-YEL-204', full_name: 'NAGINDRAPPA', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
     { id: 211, employee_code: 'EMP-YEL-211', full_name: 'MADHU', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
     { id: 213, employee_code: 'EMP-YEL-213', full_name: 'MAHESWHARI', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
+    { id: 215, employee_code: 'EMP-YEL-215', full_name: 'SUCHITHRA', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
+    { id: 216, employee_code: 'EMP-YEL-216', full_name: 'SANGEETHA M', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
+    { id: 219, employee_code: 'EMP-YEL-219', full_name: 'THAGGELLAPPA', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
   ],
   KOLAR: [
     { id: 82, employee_code: 'EMP-KOL-082', full_name: 'DIVAKARA N', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },
@@ -93,7 +96,7 @@ const SHOWROOM_EMPLOYEES_FALLBACK: Record<string, EmployeePublicOption[]> = {
 };
 
 export const LoginPage: React.FC = () => {
-  const { login, loginEmployee, isAuthenticated, isEmployee, isHR } = useAuth();
+  const { login, loginEmployee, isAuthenticated, isEmployee, isHR, isSuperAdmin } = useAuth();
   const { success, error: toastError } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -133,7 +136,9 @@ export const LoginPage: React.FC = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      if (isEmployee) {
+      if (isSuperAdmin) {
+        navigate('/admin/dashboard');
+      } else if (isEmployee) {
         navigate('/employee/activity');
       } else if (isHR) {
         navigate('/hr/dashboard');
@@ -141,7 +146,7 @@ export const LoginPage: React.FC = () => {
         navigate('/dashboard');
       }
     }
-  }, [isAuthenticated, isEmployee, isHR, navigate]);
+  }, [isAuthenticated, isEmployee, isHR, isSuperAdmin, navigate]);
 
   // Fetch branches and autofetch managers & employees directly from backend API
   const fetchBranches = async () => {

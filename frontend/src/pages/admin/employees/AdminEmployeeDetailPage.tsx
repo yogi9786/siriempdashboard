@@ -25,13 +25,17 @@ import {
   PhoneCall,
   Clock,
   Search,
+  Receipt,
+  CalendarDays,
+  Download,
+  X,
 } from 'lucide-react';
 import { AdminEmployeeDetail } from '../../../types';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { EmptyState } from '../../../components/ui/EmptyState';
+import { CustomerActivityViewModal } from '../../../components/customers/CustomerActivityViewModal';
 import { useToast } from '../../../context/ToastContext';
-import { formatCleanBreakdownText } from '../../../utils/customerUtils';
-import { getMediaUrl } from '../../../utils/media';
+import { getMediaUrl, triggerFileDownload } from '../../../utils/media';
 import api from '../../../api/client';
 
 export const AdminEmployeeDetailPage: React.FC = () => {
@@ -41,9 +45,12 @@ export const AdminEmployeeDetailPage: React.FC = () => {
 
   const [data, setData] = useState<AdminEmployeeDetail | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<'customers' | 'calls' | 'schemes' | 'reviews' | 'attire' | 'outdoor' | 'gallery'>('customers');
+  const [activeTab, setActiveTab] = useState<'customers' | 'calls' | 'schemes' | 'reviews' | 'attire' | 'outdoor' | 'gallery' | 'leaves' | 'payslips'>('customers');
   const [callSearchTerm, setCallSearchTerm] = useState<string>('');
   const [callStatusFilter, setCallStatusFilter] = useState<string>('all');
+  const [viewingActivity, setViewingActivity] = useState<any | null>(null);
+  const [viewingScheme, setViewingScheme] = useState<any | null>(null);
+  const [payslipPreviewUrl, setPayslipPreviewUrl] = useState<string | null>(null);
 
   const fetchEmployeeDetail = async () => {
     if (!id) return;
@@ -424,6 +431,30 @@ export const AdminEmployeeDetailPage: React.FC = () => {
             <FileText className="w-3.5 h-3.5" />
             <span>Closing Sheets & Gallery ({gallery_media.length})</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab('leaves')}
+            className={`px-4 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
+              activeTab === 'leaves'
+                ? 'bg-[#7E22CE] text-white shadow-xs'
+                : 'bg-[#FAF8F3] text-[#5E5A52] hover:bg-[#FAF5FF] hover:text-[#7E22CE]'
+            }`}
+          >
+            <CalendarDays className="w-3.5 h-3.5" />
+            <span>Leave Requests ({((data as any).leave_requests || []).length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('payslips')}
+            className={`px-4 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap flex items-center gap-2 ${
+              activeTab === 'payslips'
+                ? 'bg-[#7E22CE] text-white shadow-xs'
+                : 'bg-[#FAF8F3] text-[#5E5A52] hover:bg-[#FAF5FF] hover:text-[#7E22CE]'
+            }`}
+          >
+            <Receipt className="w-3.5 h-3.5" />
+            <span>Pay Slips ({((data as any).payslips || []).length})</span>
+          </button>
         </div>
 
         {/* ---------------- TAB 1: CUSTOMERS ---------------- */}
@@ -442,11 +473,12 @@ export const AdminEmployeeDetailPage: React.FC = () => {
                       <th className="px-4 py-3">Phone</th>
                       <th className="px-4 py-3">Count</th>
                       <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Breakdown / Notes</th>
+                      <th className="px-4 py-3">Approved By</th>
+                      <th className="px-4 py-3 text-right">View Full</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EBE6DC] font-medium">
-                    {customer_activities.map((c) => (
+                    {customer_activities.map((c: any) => (
                       <tr key={c.id} className="hover:bg-[#FAF5FF] transition-colors">
                         <td className="px-4 py-3 font-mono text-[#5E5A52]">{c.activity_date}</td>
                         <td className="px-4 py-3 font-bold text-[#1D1D1B]">{c.customer_name || 'Walk-in Customer'}</td>
@@ -455,9 +487,9 @@ export const AdminEmployeeDetailPage: React.FC = () => {
                         <td className="px-4 py-3">
                           <span
                             className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
-                              c.status === 'Closed'
+                              c.status === 'Closed' || c.status === 'Sold'
                                 ? 'bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]'
-                                : c.status === 'In Hold Jewellery'
+                                : c.status === 'In Hold Jewellery' || c.status === 'In Hold'
                                 ? 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]'
                                 : 'bg-[#EFF6FF] text-[#3B82F6] border border-[#BFDBFE]'
                             }`}
@@ -465,8 +497,34 @@ export const AdminEmployeeDetailPage: React.FC = () => {
                             {c.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-[#5E5A52] max-w-xs truncate">
-                          {formatCleanBreakdownText(c.breakdown || c.notes, c.status)}
+                        <td className="px-4 py-3">
+                          {c.approval_status === 'APPROVED' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5] text-[10px] font-bold">
+                              <CheckCircle2 className="w-3 h-3" />
+                              {c.reviewed_by_name || 'Showroom Manager'}
+                            </span>
+                          ) : c.approval_status === 'REJECTED' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] text-[10px] font-bold">
+                              <XCircle className="w-3 h-3" />
+                              Rejected ({c.reviewed_by_name || 'Manager'})
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FEFCE8] text-[#854D0E] border border-[#FEF08A] text-[10px] font-bold">
+                              <Clock className="w-3 h-3" />
+                              Pending
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setViewingActivity(c)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] hover:border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold cursor-pointer transition-colors"
+                            title="View full employee & customer details"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View Full</span>
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -672,11 +730,11 @@ export const AdminEmployeeDetailPage: React.FC = () => {
                       <th className="px-4 py-3">Scheme Name</th>
                       <th className="px-4 py-3">Amount (₹)</th>
                       <th className="px-4 py-3">Enrolled Count</th>
-                      <th className="px-4 py-3">Notes</th>
+                      <th className="px-4 py-3 text-right">View Full</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EBE6DC] font-medium">
-                    {schemes.map((s) => (
+                    {schemes.map((s: any) => (
                       <tr key={s.id} className="hover:bg-[#FAF5FF] transition-colors">
                         <td className="px-4 py-3 font-mono text-[#5E5A52]">{s.record_date}</td>
                         <td className="px-4 py-3 font-bold text-[#1D1D1B]">{s.customer_name || 'Enrolled Member'}</td>
@@ -687,7 +745,16 @@ export const AdminEmployeeDetailPage: React.FC = () => {
                         </td>
                         <td className="px-4 py-3 font-bold text-[#21845F]">₹{(s.amount || 0).toLocaleString('en-IN')}</td>
                         <td className="px-4 py-3 font-bold text-[#1D1D1B]">{s.customers_count}</td>
-                        <td className="px-4 py-3 text-[#5E5A52] max-w-xs truncate">{s.notes || '—'}</td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setViewingScheme(s)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] hover:border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold cursor-pointer transition-colors"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View Full</span>
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -906,7 +973,195 @@ export const AdminEmployeeDetailPage: React.FC = () => {
             )}
           </div>
         )}
+        {/* ---------------- TAB 7: LEAVE REQUESTS ---------------- */}
+        {activeTab === 'leaves' && (
+          <div className="space-y-4">
+            <h3 className="text-sm font-bold text-[#1D1D1B]">Employee Leave Requests & Approval History</h3>
+            {(((data as any).leave_requests || []).length === 0) ? (
+              <EmptyState title="No leave requests" description="This employee has not submitted any leave requests yet." />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#5E5A52] uppercase font-bold text-[11px]">
+                    <tr>
+                      <th className="px-4 py-3">Leave Type</th>
+                      <th className="px-4 py-3">Subject & Reason</th>
+                      <th className="px-4 py-3">Dates</th>
+                      <th className="px-4 py-3">Days</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Approved / Rejected By</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EBE6DC] font-medium">
+                    {((data as any).leave_requests || []).map((lv: any) => (
+                      <tr key={lv.id} className="hover:bg-[#FAF5FF] transition-colors">
+                        <td className="px-4 py-3 font-bold text-[#1D1D1B]">{lv.leave_type}</td>
+                        <td className="px-4 py-3">
+                          <div className="font-bold text-[#1D1D1B]">{lv.subject}</div>
+                          {lv.message && <div className="text-[11px] text-[#5E5A52] mt-0.5">{lv.message}</div>}
+                          {lv.rejection_reason && (
+                            <div className="text-[10px] text-[#B91C1C] mt-0.5 italic">Reason: {lv.rejection_reason}</div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[#5E5A52] whitespace-nowrap">
+                          {lv.from_date} → {lv.to_date}
+                        </td>
+                        <td className="px-4 py-3 font-bold text-[#1D1D1B]">{lv.days_count}</td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                              lv.status === 'APPROVED'
+                                ? 'bg-[#E8F4EE] text-[#21845F] border-[#C5E3D5]'
+                                : lv.status === 'REJECTED'
+                                ? 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]'
+                                : 'bg-[#FEFCE8] text-[#854D0E] border-[#FEF08A]'
+                            }`}
+                          >
+                            {lv.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs font-semibold text-[#1D1D1B]">
+                          {lv.reviewed_by_name || (lv.status === 'PENDING' ? 'Awaiting Review' : 'HR / Manager')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ---------------- TAB 8: PAY SLIPS ---------------- */}
+        {activeTab === 'payslips' && (
+          <div className="space-y-4">
+            <h3 className="text-sm font-bold text-[#1D1D1B]">Issued Salary Pay Slips</h3>
+            {(((data as any).payslips || []).length === 0) ? (
+              <EmptyState title="No pay slips issued" description="No salary pay slips have been issued for this employee yet." />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {((data as any).payslips || []).map((ps: any) => (
+                  <div key={ps.id} className="p-4 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4] space-y-3 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2.5 py-1 rounded-full bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5] text-[11px] font-extrabold">
+                          {ps.month} {ps.year}
+                        </span>
+                        <span className="text-xs font-mono text-[#8A8479]">{ps.issued_date}</span>
+                      </div>
+                      <div className="text-lg font-black font-mono text-[#1D1D1B] mt-2">
+                        ₹{Number(ps.amount || 0).toLocaleString('en-IN')}
+                      </div>
+                      {ps.notes && <p className="text-xs text-[#5E5A52] mt-1">{ps.notes}</p>}
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-2 border-t border-[#E4DFD4]">
+                      {ps.file_url && (
+                        <button
+                          type="button"
+                          onClick={() => setPayslipPreviewUrl(ps.file_url)}
+                          className="flex-1 py-2 px-3 rounded-xl bg-white border border-[#E4DFD4] hover:bg-[#F2EDE4] text-xs font-bold text-[#1D1D1B] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-[#7E22CE]" />
+                          <span>Preview</span>
+                        </button>
+                      )}
+                      {ps.file_url && (
+                        <button
+                          type="button"
+                          onClick={() => triggerFileDownload(ps.file_url, `Payslip_${employee.employee_code}_${ps.month}_${ps.year}`)}
+                          className="flex-1 py-2 px-3 rounded-xl bg-[#21845F] hover:bg-[#1A6B4C] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Download</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
+
+      {/* View Full Customer Activity Modal */}
+      {viewingActivity && (
+        <CustomerActivityViewModal
+          isOpen={Boolean(viewingActivity)}
+          onClose={() => setViewingActivity(null)}
+          activity={viewingActivity}
+        />
+      )}
+
+      {/* View Full Scheme Modal */}
+      {viewingScheme && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setViewingScheme(null)}>
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-[#E4DFD4]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-[#EBE6DC] pb-3">
+              <h3 className="text-base font-extrabold text-[#1D1D1B]">Gold Scheme Full Details</h3>
+              <button type="button" onClick={() => setViewingScheme(null)} className="p-1.5 rounded-xl hover:bg-[#FAF8F3] text-[#5E5A52] cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4]">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Customer</span>
+                <span className="font-bold text-[#1D1D1B]">{viewingScheme.customer_name}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4]">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Employee</span>
+                <span className="font-bold text-[#1D1D1B]">{viewingScheme.employee_name || employee.full_name}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4]">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Scheme Plan</span>
+                <span className="font-bold text-[#7E22CE]">{viewingScheme.scheme_name}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4]">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Monthly Amount</span>
+                <span className="font-bold font-mono text-[#21845F]">₹{Number(viewingScheme.amount || 0).toLocaleString('en-IN')}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4]">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Date</span>
+                <span className="font-mono font-bold text-[#1D1D1B]">{viewingScheme.record_date}</span>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4]">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Approved By</span>
+                <span className="font-bold text-[#21845F]">{viewingScheme.reviewed_by_name || viewingScheme.approval_status || 'Approved'}</span>
+              </div>
+            </div>
+            {viewingScheme.notes && (
+              <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs">
+                <span className="text-[10px] uppercase font-bold text-[#8A8479] block mb-1">Notes</span>
+                <p className="text-[#1D1D1B] whitespace-pre-wrap">{viewingScheme.notes}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Pay Slip Preview Modal */}
+      {payslipPreviewUrl && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setPayslipPreviewUrl(null)}>
+          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="px-5 py-3.5 bg-[#FAF8F3] border-b border-[#EBE6DC] flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-[#1D1D1B]">Pay Slip Document Preview</h3>
+              <button type="button" onClick={() => setPayslipPreviewUrl(null)} className="p-1.5 rounded-xl hover:bg-[#E4DFD4]/40 cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 flex-1 overflow-auto flex items-center justify-center bg-[#18181B]">
+              {payslipPreviewUrl.toLowerCase().split('?')[0].endsWith('.pdf') ? (
+                <object data={getMediaUrl(payslipPreviewUrl)} type="application/pdf" className="w-full h-[70vh] rounded-xl bg-white">
+                  <iframe src={getMediaUrl(payslipPreviewUrl)} className="w-full h-[70vh] rounded-xl bg-white" title="Payslip PDF" />
+                </object>
+              ) : (
+                <img src={getMediaUrl(payslipPreviewUrl)} alt="Pay Slip" className="max-h-[75vh] object-contain rounded-xl bg-white" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

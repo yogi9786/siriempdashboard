@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 
 export const EmployeeProtectedRoute: React.FC = () => {
-  const { isAuthenticated, isLoading, isEmployee } = useAuth();
+  const { isAuthenticated, isLoading, isEmployee, isSuperAdmin, isHR } = useAuth();
 
   if (isLoading) {
     return <LoadingSpinner fullPage message="Authenticating employee session..." />;
@@ -14,8 +14,10 @@ export const EmployeeProtectedRoute: React.FC = () => {
     return <Navigate to="/login" replace />;
   }
 
-  // If a manager or admin attempts to access employee-only activity page, route them to dashboard
+  // If a manager, HR, or admin attempts to access employee-only activity page, route them to their own portal
   if (!isEmployee) {
+    if (isSuperAdmin) return <Navigate to="/admin/dashboard" replace />;
+    if (isHR) return <Navigate to="/hr/dashboard" replace />;
     return <Navigate to="/dashboard" replace />;
   }
 

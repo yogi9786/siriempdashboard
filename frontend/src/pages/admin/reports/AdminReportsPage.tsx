@@ -24,14 +24,14 @@ import api from '../../../api/client';
 import logoImg from '../../../assets/siri samruddhi logo.png';
 
 const reportTypes = [
-  { id: 'executive_summary', label: 'Executive Enterprise Summary', desc: 'Holistic multi-branch performance overview' },
-  { id: 'branch_performance', label: 'Branch Comparison Report', desc: 'Yelahanka, Kolar, and Udupi operational metrics' },
-  { id: 'employee_performance', label: 'Staff Performance Leaderboard', desc: '5-Dimension evaluation rankings for all staff' },
-  { id: 'gold_schemes', label: 'Gold Savings Schemes Report', desc: 'Enrollment ledger and scheme revenue breakdown' },
-  { id: 'customer_crm', label: 'Customer Walk-ins & Footfall', desc: 'Inquiries, floor attendance, and conversion deals' },
-  { id: 'outdoor_marketing', label: 'Outdoor Marketing Field Drives', desc: 'Territory campaigns, outreach leads, and conversions' },
-  { id: 'google_reviews', label: 'Google Reviews Reputation Report', desc: 'Ratings, customer reviews, and credited staff' },
-  { id: 'attire_compliance', label: 'Attire & Grooming Compliance', desc: 'Showroom staff uniform audits and standard adherence' },
+  { id: 'executive_summary', label: 'Overall Business Summary', desc: 'Simple overview of sales, schemes, and staff across all branches' },
+  { id: 'branch_performance', label: 'Branch Comparison', desc: 'Compare Yelahanka, Kolar, and Udupi showroom results' },
+  { id: 'employee_performance', label: 'Staff Points & Ranking', desc: 'Staff ranking by verified review points and work summary' },
+  { id: 'gold_schemes', label: 'Gold Savings Schemes', desc: 'Customer scheme enrollments and monthly collection totals' },
+  { id: 'customer_crm', label: 'Showroom Customer Visits', desc: 'Walk-in customers, follow-ups, and closed sales' },
+  { id: 'outdoor_marketing', label: 'Outdoor Marketing Leads', desc: 'Field visits, customer leads, and conversions' },
+  { id: 'google_reviews', label: 'Google Reviews & Ratings', desc: 'Customer star ratings, reviews, and staff credits' },
+  { id: 'attire_compliance', label: 'Staff Uniform Check', desc: 'Daily staff uniform and grooming check records' },
 ];
 
 export const AdminReportsPage: React.FC = () => {
@@ -117,12 +117,12 @@ export const AdminReportsPage: React.FC = () => {
                 Siri Samruddhi Gold Palace Private Limited
               </h1>
               <p className="text-xs text-gray-700 font-semibold">
-                Executive Management Intelligence & Performance Audit Report
+                Business Summary & Showroom Report
               </p>
             </div>
           </div>
           <div className="text-right text-xs text-gray-800">
-            <p className="font-bold">Confidential Enterprise Document</p>
+            <p className="font-bold">Company Report</p>
             <p className="text-[11px] text-gray-600">Generated: {new Date().toLocaleString('en-IN')}</p>
           </div>
         </div>
@@ -133,9 +133,9 @@ export const AdminReportsPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-[#3B82F6] bg-[#EFF6FF] px-2.5 py-1 rounded-full border border-[#BFDBFE]">
-              Executive Business Intelligence
+              Simple Business Reports
             </span>
-            <span className="text-xs text-[#8A8479] font-medium">8 Report Formats Available</span>
+            <span className="text-xs text-[#8A8479] font-medium">8 Easy Report Types</span>
           </div>
           <h1 className="text-2xl font-extrabold text-[#1D1D1B] tracking-tight mt-1">
             Executive Intelligence & Reports Center

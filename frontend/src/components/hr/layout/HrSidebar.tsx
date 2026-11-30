@@ -15,6 +15,7 @@ import {
   Clock,
   Sparkles,
   TrendingUp,
+  Trophy,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { SignOutConfirmModal } from '../../auth/SignOutConfirmModal';
@@ -367,6 +368,40 @@ export const HrSidebar: React.FC<HrSidebarProps> = ({ onCloseMobile }) => {
                 </span>
               </div>
               {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] ml-1 shrink-0" />}
+            </>
+          )}
+        </NavLink>
+
+        {/* 6b. Review Points Across Branches */}
+        <NavLink
+          to="/hr/review-points"
+          onClick={onCloseMobile}
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 relative group ${
+              isActive
+                ? 'bg-[#3F3114]/80 text-[#F6E3B4] font-bold border-l-[3px] border-l-[#E5C378] border border-[#E5C378]/40 shadow-xs pl-2.5'
+                : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <div
+                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  isActive
+                    ? 'bg-[#57431A] text-[#F6E3B4] border border-[#E5C378]/50 shadow-2xs'
+                    : 'bg-[#27272A] text-[#E5C378] group-hover:bg-[#3F3F46]'
+                }`}
+              >
+                <Trophy className="w-3.5 h-3.5" />
+              </div>
+              <div className="flex-1 flex items-center justify-between min-w-0">
+                <span className="truncate">Review Points</span>
+                <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-[#E5C378]/20 text-[#E5C378] border border-[#E5C378]/30 font-bold uppercase tracking-wider ml-1 shrink-0">
+                  Pts
+                </span>
+              </div>
+              {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#E5C378] ml-1 shrink-0" />}
             </>
           )}
         </NavLink>

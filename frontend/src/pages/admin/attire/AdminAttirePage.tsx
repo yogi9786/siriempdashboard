@@ -183,7 +183,7 @@ export const AdminAttirePage: React.FC = () => {
                   <tr key={r.id} className="hover:bg-[#FAF5FF] transition-colors">
                     <td className="px-4 py-3.5 font-bold text-[#1D1D1B]">{r.employee_name || 'Staff Member'}</td>
                     <td className="px-4 py-3.5">
-                      <span className="px-2.5 py-1 rounded-full bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] font-bold text-[10px]">
+                      <span className="whitespace-nowrap inline-flex items-center shrink-0 px-2.5 py-1 rounded-full bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] font-bold text-[10px]">
                         {r.branch_name}
                       </span>
                     </td>

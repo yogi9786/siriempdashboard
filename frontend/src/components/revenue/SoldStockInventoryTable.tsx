@@ -12,9 +12,14 @@ import {
   Sparkles,
   ShoppingBag,
   Building2,
+  Download,
+  CheckSquare,
+  Square,
+  X,
 } from 'lucide-react';
 import api from '../../api/client';
 import { StockProductCatalogItem } from '../../types';
+import { useToast } from '../../context/ToastContext';
 
 interface SoldStockInventoryTableProps {
   branchCode?: string;
@@ -38,7 +43,148 @@ export const SoldStockInventoryTable: React.FC<SoldStockInventoryTableProps> = (
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [page, setPage] = useState<number>(1);
   const [search, setSearch] = useState<string>(initialSearch);
+  const [selectedMap, setSelectedMap] = useState<Record<number, StockProductCatalogItem>>({});
+  const [isExporting, setIsExporting] = useState<boolean>(false);
+  const { success, error: toastError } = useToast();
   const limit = 25;
+
+  const selectedItems = Object.values(selectedMap);
+  const selectedCount = selectedItems.length;
+  const allCurrentSelected = items.length > 0 && items.every((it) => Boolean(selectedMap[it.id]));
+
+  const toggleSelectAllOnPage = () => {
+    setSelectedMap((prev) => {
+      const next = { ...prev };
+      if (allCurrentSelected) {
+        items.forEach((it) => {
+          delete next[it.id];
+        });
+      } else {
+        items.forEach((it) => {
+          next[it.id] = it;
+        });
+      }
+      return next;
+    });
+  };
+
+  const toggleSelectItem = (prod: StockProductCatalogItem) => {
+    setSelectedMap((prev) => {
+      const next = { ...prev };
+      if (next[prod.id]) {
+        delete next[prod.id];
+      } else {
+        next[prod.id] = prod;
+      }
+      return next;
+    });
+  };
+
+  const handleExportCsv = async () => {
+    try {
+      setIsExporting(true);
+      let rowsToExport: StockProductCatalogItem[] = selectedItems;
+
+      if (rowsToExport.length === 0) {
+        const allRows: StockProductCatalogItem[] = [];
+        let curPage = 1;
+        let hasMore = true;
+        while (hasMore) {
+          const params: Record<string, any> = { page: curPage, limit: 200 };
+          if (branchCode && branchCode.toUpperCase() !== 'ALL') {
+            params.branch_code = branchCode;
+          }
+          if (dateFilter && dateFilter !== 'all' && dateFilter !== 'custom') {
+            params.date_filter = dateFilter;
+          }
+          if (fromDate) params.from_date = fromDate;
+          if (toDate) params.to_date = toDate;
+          if (search.trim()) params.search = search.trim();
+
+          const res = await api.get('/api/v1/products/sold/catalog', { params });
+          const batch: StockProductCatalogItem[] = res.data?.items || [];
+          allRows.push(...batch);
+          const total = res.data?.total_count || 0;
+          if (allRows.length >= total || batch.length < 200) {
+            hasMore = false;
+          } else {
+            curPage += 1;
+          }
+        }
+        rowsToExport = allRows;
+      }
+
+      if (rowsToExport.length === 0) {
+        toastError('No sold stock records to export.');
+        return;
+      }
+
+      const headers = [
+        'Tag No',
+        'Item Name',
+        'Sub Item',
+        'Purity / Type',
+        'Gross Wt (g)',
+        'Net Wt (g)',
+        'Making Charges (INR)',
+        'MC/g (INR)',
+        'Counter',
+        'Sold Date',
+        'Sold Value (INR)',
+        'Customer Name',
+        'Customer Phone',
+        'Branch',
+        'Staff',
+        'Status',
+      ];
+      const csvEscape = (v: any) => {
+        const s = String(v ?? '');
+        return `"${s.replace(/"/g, '""')}"`;
+      };
+      const lines = [
+        headers.map(csvEscape).join(','),
+        ...rowsToExport.map((p) =>
+          [
+            p.tag_no,
+            p.item_name,
+            p.sub_item || '',
+            p.item_type || '916',
+            p.gross_weight ? p.gross_weight.toFixed(3) : '0',
+            p.net_weight ? p.net_weight.toFixed(3) : '0',
+            p.making_charges ? Math.round(p.making_charges) : 0,
+            p.mc_per_gram || 0,
+            p.counter || '',
+            p.sold_date || '',
+            p.sold_value ? Math.round(p.sold_value) : 0,
+            p.sold_customer_name || '',
+            p.sold_phone || '',
+            p.sold_branch_code || '',
+            p.sold_employee_name || '',
+            'SOLD',
+          ]
+            .map(csvEscape)
+            .join(',')
+        ),
+      ];
+
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      const dateStr = new Date().toISOString().slice(0, 10);
+      link.download = `sold_stock_inventory_${selectedCount > 0 ? 'selected_' : ''}${dateStr}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => window.URL.revokeObjectURL(url), 2000);
+      success(`Exported ${rowsToExport.length} sold stock item(s) to CSV.`);
+    } catch (err) {
+      console.error('Failed to export sold stock inventory:', err);
+      toastError('Failed to export sold stock inventory.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   const fetchInventory = async () => {
     try {
@@ -80,7 +226,7 @@ export const SoldStockInventoryTable: React.FC<SoldStockInventoryTableProps> = (
   const totalPages = Math.max(1, Math.ceil(totalCount / limit));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 w-full min-w-0">
       {/* Top Inventory Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="p-3.5 rounded-2xl bg-white border border-[#E4DFD4] shadow-xs flex items-center gap-3">
@@ -139,7 +285,38 @@ export const SoldStockInventoryTable: React.FC<SoldStockInventoryTableProps> = (
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
+          {selectedCount > 0 && (
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#F4EEDC] border border-[#DFCFA6] text-[#9A782F] text-xs font-bold">
+              <span>{selectedCount} selected</span>
+              <button
+                type="button"
+                onClick={() => setSelectedMap({})}
+                className="p-0.5 rounded hover:bg-[#DFCFA6]/40 text-[#6B6559] cursor-pointer"
+                title="Clear selection"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            disabled={isExporting || (selectedCount === 0 && totalCount === 0)}
+            onClick={handleExportCsv}
+            className="px-3 py-1.5 rounded-xl bg-[#18181B] hover:bg-[#27272A] disabled:opacity-40 disabled:cursor-not-allowed text-[#E5C378] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
+            title={selectedCount > 0 ? 'Export selected rows to CSV' : 'Export all filtered sold stock to CSV'}
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>
+              {isExporting
+                ? 'Exporting...'
+                : selectedCount > 0
+                ? `Export Selected (${selectedCount})`
+                : 'Export CSV'}
+            </span>
+          </button>
+
           <span className="text-xs text-[#8A8479] font-medium whitespace-nowrap">
             Showing {totalCount === 0 ? 0 : (page - 1) * limit + 1} -{' '}
             {Math.min(page * limit, totalCount)} of {totalCount}
@@ -160,6 +337,20 @@ export const SoldStockInventoryTable: React.FC<SoldStockInventoryTableProps> = (
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-[#FAF8F3] border-b border-[#EBE6DC] text-[#6B6559] uppercase font-bold text-[10px] tracking-wider whitespace-nowrap">
+                <th className="px-3 py-3.5 w-10 text-center">
+                  <button
+                    type="button"
+                    onClick={toggleSelectAllOnPage}
+                    className="inline-flex items-center justify-center text-[#5E5A52] hover:text-[#1D1D1B] cursor-pointer"
+                    title={allCurrentSelected ? 'Deselect all on page' : 'Select all on page'}
+                  >
+                    {allCurrentSelected ? (
+                      <CheckSquare className="w-4 h-4 text-[#21845F]" />
+                    ) : (
+                      <Square className="w-4 h-4" />
+                    )}
+                  </button>
+                </th>
                 <th className="px-4 py-3.5">Product ID (Tag)</th>
                 <th className="px-4 py-3.5">Item Name & Specs</th>
                 <th className="px-4 py-3.5">Purity / Type</th>
@@ -177,14 +368,14 @@ export const SoldStockInventoryTable: React.FC<SoldStockInventoryTableProps> = (
             <tbody className="divide-y divide-[#F0ECE1]">
               {isLoading ? (
                 <tr>
-                  <td colSpan={12} className="px-5 py-12 text-center text-[#8A8479]">
+                  <td colSpan={13} className="px-5 py-12 text-center text-[#8A8479]">
                     <RefreshCw className="w-5 h-5 animate-spin mx-auto text-[#21845F]" />
                     <span className="block mt-2 font-semibold">Loading sold stock catalog...</span>
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={12} className="px-5 py-12 text-center text-[#8A8479]">
+                  <td colSpan={13} className="px-5 py-12 text-center text-[#8A8479]">
                     <p className="font-bold text-sm text-[#1D1D1B]">No sold stock records found.</p>
                     <p className="text-xs mt-1">
                       Try clearing search keywords or selecting a broader date filter.
@@ -192,8 +383,30 @@ export const SoldStockInventoryTable: React.FC<SoldStockInventoryTableProps> = (
                   </td>
                 </tr>
               ) : (
-                items.map((prod) => (
-                  <tr key={prod.id} className="hover:bg-[#FAF9F5] transition-colors">
+                items.map((prod) => {
+                  const isSelected = Boolean(selectedMap[prod.id]);
+                  return (
+                  <tr
+                    key={prod.id}
+                    className={`transition-colors ${
+                      isSelected ? 'bg-[#F4EEDC]/45 hover:bg-[#F4EEDC]/70' : 'hover:bg-[#FAF9F5]'
+                    }`}
+                  >
+                    {/* Select Checkbox */}
+                    <td className="px-3 py-3 text-center whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => toggleSelectItem(prod)}
+                        className="inline-flex items-center justify-center text-[#5E5A52] hover:text-[#1D1D1B] cursor-pointer"
+                        title={isSelected ? 'Deselect item' : 'Select item'}
+                      >
+                        {isSelected ? (
+                          <CheckSquare className="w-4 h-4 text-[#21845F]" />
+                        ) : (
+                          <Square className="w-4 h-4" />
+                        )}
+                      </button>
+                    </td>
                     {/* Tag Number */}
                     <td className="px-4 py-3 whitespace-nowrap">
                       <div className="font-mono font-bold text-xs text-[#1D1D1B] flex items-center gap-1">
@@ -287,7 +500,8 @@ export const SoldStockInventoryTable: React.FC<SoldStockInventoryTableProps> = (
                       </span>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

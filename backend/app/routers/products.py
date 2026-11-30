@@ -145,7 +145,18 @@ def get_sold_products_catalog(
     Populates the dedicated 'Sold Products Inventory' section in Manager and HR revenue dashboards.
     Displays all sold items with full technical specifications from stock full.xlsx.
     """
-    query = db.query(StockProduct).filter(StockProduct.is_sold == True)
+    from backend.app.models.activity import CustomerActivity
+    query = (
+        db.query(StockProduct)
+        .outerjoin(CustomerActivity, StockProduct.sold_activity_id == CustomerActivity.id)
+        .filter(
+            StockProduct.is_sold == True,
+            or_(
+                StockProduct.sold_activity_id.is_(None),
+                func.upper(CustomerActivity.approval_status) == "APPROVED",
+            ),
+        )
+    )
 
     if branch_code and branch_code.upper() != "ALL":
         query = query.filter(StockProduct.sold_branch_code.ilike(branch_code.strip()))
@@ -380,7 +391,18 @@ def list_all_sold_products_public(
     """
     Enables sirisamruddhigold.com to synchronize out-of-stock items.
     """
-    query = db.query(StockProduct).filter(StockProduct.is_sold == True)
+    from backend.app.models.activity import CustomerActivity
+    query = (
+        db.query(StockProduct)
+        .outerjoin(CustomerActivity, StockProduct.sold_activity_id == CustomerActivity.id)
+        .filter(
+            StockProduct.is_sold == True,
+            or_(
+                StockProduct.sold_activity_id.is_(None),
+                func.upper(CustomerActivity.approval_status) == "APPROVED",
+            ),
+        )
+    )
     total_sold = query.count()
     records = query.order_by(desc(StockProduct.sold_date)).offset(offset).limit(limit).all()
 

@@ -767,7 +767,6 @@ class AuthService:
 
         # STRICT VERIFICATION: ONLY designated employee passwords allowed, Siri@Emp2026! is explicitly rejected
         logger.info(f"[AUTH_EMP] Login attempt for username='{username_cleaned}' (emp: {emp.full_name if emp else 'None'}, id: {emp.id if emp else 'None'})")
-        logger.info(f"[AUTH_EMP] Valid candidate count: {len(valid_passwords)}, candidate samples: {list(valid_passwords)[:3]}")
 
         pwd_match = False
         if password_cleaned.lower() != "siri@emp2026!":
@@ -777,7 +776,7 @@ class AuthService:
                     break
 
         if not pwd_match:
-            logger.warning(f"[AUTH_EMP] Password mismatch for '{username_cleaned}' (emp: {emp.full_name if emp else 'None'}). Input: '{password_cleaned[:2]}***'. Valid: {list(valid_passwords)}")
+            logger.warning(f"[AUTH_EMP] Password mismatch for '{username_cleaned}' (emp: {emp.full_name if emp else 'None'}).")
             record_failed_login(client_key)
             record_failed_login(user_key)
             raise HTTPException(

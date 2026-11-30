@@ -280,3 +280,73 @@ def test_stock_product_lookup_slash_tags_and_auto_enrichment(client, manager_aut
     assert saved_breakdown[0]["product_name"] == "STUDS"
     assert saved_breakdown[0]["product_category"] == "STUDS"
     assert saved_breakdown[0]["product_type"] == "916"
+
+
+def test_sold_stock_inventory_requires_manager_approval(client, manager_auth_headers, employee_auth_headers):
+    """Sold products must only appear in /products/sold/catalog after manager approval, and disappear if rejected/deleted."""
+    with _test_db_session() as db:
+        if not db.query(StockProduct).filter(StockProduct.tag_no == "APR-TAG-1").first():
+            db.add(StockProduct(
+                tag_no="APR-TAG-1",
+                item_id="10",
+                item_name="NECKLACE",
+                sub_item="GOLD",
+                item_type="916",
+                counter="NECKLACE",
+                gross_weight=24.0,
+                net_weight=23.5,
+                pcs=1,
+                is_sold=False,
+            ))
+        db.commit()
+
+    breakdown = json.dumps([
+        {"id": 1, "name": "Approval Cust", "phone": "9900112233", "status": "Sold", "product_id": "APR-TAG-1", "product_value": 150000}
+    ])
+    act_res = client.post(
+        "/api/v1/employee/customers",
+        json={
+            "customer_name": "Approval Cust",
+            "phone_number": "9900112233",
+            "customers_count": 1,
+            "product_value": 150000,
+            "breakdown": breakdown,
+            "activity_date": str(date.today()),
+            "status": "Sold",
+        },
+        headers=employee_auth_headers,
+    )
+    assert act_res.status_code in (200, 201), act_res.text
+    act_id = act_res.json()["id"]
+    assert act_res.json()["approval_status"] == "PENDING"
+
+    # Must NOT appear in sold catalog while PENDING
+    cat_pending = client.get("/api/v1/products/sold/catalog", params={"search": "APR-TAG-1"})
+    assert cat_pending.status_code == 200
+    assert not any(it["tag_no"] == "APR-TAG-1" for it in cat_pending.json()["items"])
+
+    # Manager approves -> MUST appear in sold catalog
+    rev_ok = client.post(
+        f"/api/v1/customers/{act_id}/review",
+        json={"action": "APPROVE"},
+        headers=manager_auth_headers,
+    )
+    assert rev_ok.status_code == 200, rev_ok.text
+    assert rev_ok.json()["approval_status"] == "APPROVED"
+
+    cat_approved = client.get("/api/v1/products/sold/catalog", params={"search": "APR-TAG-1"})
+    assert cat_approved.status_code == 200
+    assert any(it["tag_no"] == "APR-TAG-1" for it in cat_approved.json()["items"])
+
+    # Manager rejects -> MUST be removed from sold catalog
+    rev_rej = client.post(
+        f"/api/v1/customers/{act_id}/review",
+        json={"action": "REJECT", "rejection_reason": "Incorrect tag"},
+        headers=manager_auth_headers,
+    )
+    assert rev_rej.status_code == 200, rev_rej.text
+    assert rev_rej.json()["approval_status"] == "REJECTED"
+
+    cat_rejected = client.get("/api/v1/products/sold/catalog", params={"search": "APR-TAG-1"})
+    assert cat_rejected.status_code == 200
+    assert not any(it["tag_no"] == "APR-TAG-1" for it in cat_rejected.json()["items"])

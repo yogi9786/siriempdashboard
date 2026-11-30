@@ -99,7 +99,7 @@ export const AdminDashboardPage: React.FC = () => {
   const branchScopeName = selectedBranch ? `${selectedBranch.name} Showroom` : 'All Branches (Enterprise HQ)';
 
   if (isLoading && !overview) {
-    return <LoadingSpinner fullPage message="Loading Enterprise Command Center metrics..." />;
+    return <LoadingSpinner fullPage message="Loading Admin Dashboard metrics..." />;
   }
 
   return (
@@ -141,7 +141,7 @@ export const AdminDashboardPage: React.FC = () => {
             {/* Title */}
             <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1D1D1B] tracking-tight">
-                Enterprise Command Center, <span className="text-[#7E22CE] font-extrabold">{user?.full_name || 'Super Admin'}</span>
+                Admin Dashboard, <span className="text-[#7E22CE] font-extrabold">{user?.full_name || 'Super Admin'}</span>
               </h1>
               <p className="text-xs sm:text-sm text-[#5E5A52] font-medium mt-1">
                 Executive intelligence & multi-branch operations control for <span className="font-bold text-[#3B0764]">Yelahanka, Kolar, and Udupi</span>
@@ -525,14 +525,16 @@ export const AdminDashboardPage: React.FC = () => {
 
         {/* Top 3 Podium Highlights & Ranking Table */}
         {(() => {
-          const filtered = pointsRanking.filter((item) => {
-            if (rankingBranchFilter !== 'all' && item.branch_id.toString() !== rankingBranchFilter) return false;
-            if (rankingSearch.trim()) {
-              const q = rankingSearch.trim().toLowerCase();
-              return item.full_name.toLowerCase().includes(q) || item.employee_code.toLowerCase().includes(q);
-            }
-            return true;
-          });
+          const filtered = pointsRanking
+            .filter((item) => {
+              if (rankingBranchFilter !== 'all' && item.branch_id.toString() !== rankingBranchFilter) return false;
+              if (rankingSearch.trim()) {
+                const q = rankingSearch.trim().toLowerCase();
+                return item.full_name.toLowerCase().includes(q) || item.employee_code.toLowerCase().includes(q);
+              }
+              return true;
+            })
+            .slice(0, 5);
 
           const top1 = filtered[0];
           const top2 = filtered[1];
@@ -821,115 +823,6 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
           );
         })()}
-      </div>
-
-      {/* -------------------------------------------------------------
-          4. MIDDLE SECTION: CUSTOMER FUNNEL (2 COLS) + LIVE ACTIVITY FEED (1 COL)
-      ------------------------------------------------------------- */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Cols: Customer Pipeline & 7-Day Sparkline */}
-        <div className="lg:col-span-2 bg-white border border-[#E4DFD4] rounded-3xl p-6 sm:p-7 shadow-[0_4px_18px_rgba(40,35,25,0.045)] flex flex-col justify-between space-y-6">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-[#1D1D1B] tracking-tight">
-                  Customer Conversion Pipeline
-                </h3>
-                <p className="text-xs text-[#8A8479] font-medium mt-0.5">
-                  Walk-ins and field inquiry conversions across all showrooms
-                </p>
-              </div>
-              <button
-                onClick={() => navigate('/admin/customers')}
-                className="text-xs font-bold text-[#7E22CE] hover:text-[#581C87] flex items-center gap-1 cursor-pointer"
-              >
-                <span>Full CRM</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {/* Funnel 3-Stage Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="p-4 rounded-2xl bg-[#F3E8FF] border border-[#D8B4FE] space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold text-[#7E22CE]">
-                  <span>1. Walk-ins</span>
-                  <span className="w-2 h-2 rounded-full bg-[#7E22CE]" />
-                </div>
-                <div className="text-2xl font-bold text-[#1D1D1B]">{overview?.total_footfall ?? 0}</div>
-                <span className="text-[11px] text-[#8A8479] block">Registered Inquiries</span>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#F5EDF1] border border-[#E8D5D2] space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold text-[#765568]">
-                  <span>2. In Follow-up</span>
-                  <span className="w-2 h-2 rounded-full bg-[#765568]" />
-                </div>
-                <div className="text-2xl font-bold text-[#1D1D1B]">
-                  {Math.max(0, (overview?.total_footfall ?? 0) - (overview?.total_customers_closed ?? 0))}
-                </div>
-                <span className="text-[11px] text-[#8A8479] block">Active Follow-ups</span>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-[#E8F4EE] border border-[#C5E3D5] space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold text-[#21845F]">
-                  <span>3. Closed Sales</span>
-                  <span className="w-2 h-2 rounded-full bg-[#21845F]" />
-                </div>
-                <div className="text-2xl font-bold text-[#21845F]">{overview?.total_customers_closed ?? 0}</div>
-                <span className="text-[11px] text-[#21845F] font-semibold block">
-                  {overview?.conversion_percentage ?? 100}% Conversion
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* 7-Day Activity Sparkline */}
-          <div className="pt-4 border-t border-[#EBE6DC] space-y-2">
-            <div className="flex items-center justify-between text-xs font-bold text-[#1D1D1B]">
-              <span>7-Day Showroom Footfall Trend</span>
-              <span className="text-[#7E22CE] font-bold text-[11px]">Daily Inquiries</span>
-            </div>
-            <div className="flex items-end justify-between gap-2 h-16 pt-2">
-              {overview?.sparkline_days.map((item) => (
-                <div key={item.day} className="flex-1 flex flex-col items-center gap-1 group">
-                  <div className="w-full bg-[#FAF8F3] border border-[#E4DFD4] rounded-md h-12 flex items-end p-0.5">
-                    <div
-                      className="w-full bg-linear-to-t from-[#7E22CE] to-[#A855F7] rounded-sm transition-all duration-300 group-hover:from-[#6B21A8] group-hover:to-[#7E22CE]"
-                      style={{
-                        height: `${Math.max(15, Math.min(100, item.footfall * 25))}%`,
-                      }}
-                    />
-                  </div>
-                  <span className="text-[10px] text-[#8A8479] font-bold">{item.day}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Right 1 Col: Live Enterprise Activity Feed */}
-        <div className="bg-white border border-[#E4DFD4] rounded-3xl p-6 sm:p-7 shadow-[0_4px_18px_rgba(40,35,25,0.045)] space-y-4 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-[#EBE6DC] pb-3 mb-4">
-              <h2 className="text-base font-bold text-[#1D1D1B] tracking-tight">
-                Enterprise Activity Feed
-              </h2>
-              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#F3E8FF] text-[#7E22CE] border border-[#D8B4FE] font-bold">
-                Live
-              </span>
-            </div>
-
-            <ActivityTimeline items={overview?.recent_activity ?? []} />
-          </div>
-
-          <button
-            onClick={() => navigate('/admin/audit-logs')}
-            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#FAF5FF] border border-[#D8B4FE] text-[#7E22CE] text-xs font-bold shadow-2xs transition-all cursor-pointer mt-4"
-          >
-            <span>View Complete Audit Log</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
       </div>
     </div>
   );

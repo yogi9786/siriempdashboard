@@ -115,7 +115,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
                 >
                   <LayoutDashboard className="w-3.5 h-3.5" />
                 </div>
-                <span>Command Center</span>
+                <span>Dashboard</span>
                 {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#C084FC] ml-auto" />}
               </>
             )}
@@ -319,106 +319,21 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
                 <Compass className="w-3.5 h-3.5" />
                 <span>Outdoor Customer Leads</span>
               </NavLink>
+
+              <NavLink
+                to="/admin/google-reviews"
+                onClick={onCloseMobile}
+                className={({ isActive }) =>
+                  `flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    isActive ? 'bg-[#D97706] text-white font-semibold' : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
+                  }`
+                }
+              >
+                <Star className="w-3.5 h-3.5" />
+                <span>Google Reviews & Ratings</span>
+              </NavLink>
             </div>
           )}
-        </div>
-
-        {/* ---------------- ANALYTICS & REPORTS ---------------- */}
-        <div className="space-y-1">
-          <div className="px-3 py-1 text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">
-            <span>Intelligence & Reports</span>
-          </div>
-
-          <NavLink
-            to="/admin/reports"
-            onClick={onCloseMobile}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 group ${
-                isActive
-                  ? 'bg-[#1E3A8A]/80 text-[#DBEAFE] font-bold border-l-[3px] border-l-[#3B82F6] border border-[#2563EB]/50 shadow-xs pl-2.5'
-                  : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <div
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                    isActive
-                      ? 'bg-[#1D4ED8] text-white border border-[#3B82F6]/60 shadow-2xs'
-                      : 'bg-[#27272A] text-[#60A5FA] group-hover:bg-[#3F3F46]'
-                  }`}
-                >
-                  <FileSpreadsheet className="w-3.5 h-3.5" />
-                </div>
-                <span>Executive Reports</span>
-                {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#60A5FA] ml-auto" />}
-              </>
-            )}
-          </NavLink>
-
-          <NavLink
-            to="/admin/whatsapp"
-            onClick={onCloseMobile}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 group ${
-                isActive
-                  ? 'bg-[#064E3B]/80 text-[#D1FAE5] font-bold border-l-[3px] border-l-[#10B981] border border-[#059669]/50 shadow-xs pl-2.5'
-                  : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <div
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                    isActive
-                      ? 'bg-[#065F46] text-[#A7F3D0] border border-[#10B981]/60 shadow-2xs'
-                      : 'bg-[#27272A] text-[#34D399] group-hover:bg-[#3F3F46]'
-                  }`}
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                </div>
-                <span>WhatsApp Logs & Outreach</span>
-                {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#10B981] ml-auto" />}
-              </>
-            )}
-          </NavLink>
-        </div>
-
-        {/* ---------------- SYSTEM SECTION ---------------- */}
-        <div className="space-y-1">
-          <div className="px-3 py-1 text-[10px] font-bold text-[#A1A1AA] uppercase tracking-wider">
-            <span>System Administration</span>
-          </div>
-
-          <NavLink
-            to="/admin/settings"
-            onClick={onCloseMobile}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 group ${
-                isActive
-                  ? 'bg-[#374151]/80 text-white font-bold border-l-[3px] border-l-[#9CA3AF] border border-[#4B5563]/50 shadow-xs pl-2.5'
-                  : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <div
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                    isActive
-                      ? 'bg-[#4B5563] text-white border border-[#6B7280]/60 shadow-2xs'
-                      : 'bg-[#27272A] text-[#9CA3AF] group-hover:bg-[#3F3F46]'
-                  }`}
-                >
-                  <Settings className="w-3.5 h-3.5" />
-                </div>
-                <span>System Settings</span>
-                {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#9CA3AF] ml-auto" />}
-              </>
-            )}
-          </NavLink>
         </div>
       </nav>
 

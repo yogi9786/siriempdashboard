@@ -79,7 +79,8 @@ export interface FlattenedCustomerRow {
 }
 
 export const ShowroomCustomerLogPage: React.FC = () => {
-  const { selectedBranch } = useAuth();
+  const { user, selectedBranch } = useAuth();
+  const isAdmin = (user?.role || '').toUpperCase() === 'SUPER_ADMIN';
   const { success, error: toastError } = useToast();
 
   const [activities, setActivities] = useState<CustomerActivity[]>([]);
@@ -114,8 +115,8 @@ export const ShowroomCustomerLogPage: React.FC = () => {
       if (toDate) params.to_date = toDate;
 
       const [actRes, empRes] = await Promise.all([
-        api.get<CustomerActivity[]>('/api/v1/customers', { params }),
-        api.get<Employee[]>('/api/v1/employees'),
+        api.get<CustomerActivity[]>(isAdmin ? '/api/v1/admin/customer-activities' : '/api/v1/customers', { params }),
+        api.get<Employee[]>(isAdmin ? '/api/v1/admin/employees' : '/api/v1/employees'),
       ]);
       setActivities(actRes.data || []);
       setEmployees(empRes.data || []);

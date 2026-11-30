@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 
 export const ProtectedRoute: React.FC = () => {
-  const { isAuthenticated, isLoading, isEmployee } = useAuth();
+  const { isAuthenticated, isLoading, isEmployee, isSuperAdmin, isHR } = useAuth();
 
   if (isLoading) {
     return <LoadingSpinner fullPage message="Authenticating session..." />;
@@ -12,6 +12,14 @@ export const ProtectedRoute: React.FC = () => {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (isSuperAdmin) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
+  if (isHR) {
+    return <Navigate to="/hr/dashboard" replace />;
   }
 
   if (isEmployee) {

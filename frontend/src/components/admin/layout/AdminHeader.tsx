@@ -50,7 +50,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleMobile }) => {
             </span>
           </div>
           <h2 className="text-xs sm:text-sm font-extrabold text-[#1D1D1B] tracking-tight hidden lg:block">
-            Siri Samruddhi Gold Palace — Enterprise Command Center
+            Siri Samruddhi Gold Palace — Admin Dashboard
           </h2>
         </div>
       </div>

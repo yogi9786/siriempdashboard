@@ -57,13 +57,15 @@ async def upload_payslip_file(
     else:
         ext = allowed_mimes[content_type]
 
-    os.makedirs(settings.MEDIA_DIR, exist_ok=True)
+    from backend.app.utils.media_storage import get_canonical_media_dir
+    media_dir = get_canonical_media_dir()
+    os.makedirs(media_dir, exist_ok=True)
     contents = await file.read()
     if len(contents) > 10 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="File size exceeds 10MB limit.")
 
     filename = f"payslip_{uuid.uuid4().hex[:12]}{ext}"
-    file_path = os.path.join(settings.MEDIA_DIR, filename)
+    file_path = os.path.join(media_dir, filename)
     with open(file_path, "wb") as f:
         f.write(contents)
 
@@ -1083,4 +1085,212 @@ def review_hr_leave(
         "rejection_reason": req.rejection_reason,
         "message": f"Leave request #{req.id} marked as {decision}.",
     }
+
+
+# -------------------------------------------------------------------------
+# Review Points Leaderboard & Verification (HR)
+# -------------------------------------------------------------------------
+@router.get("/review-points", summary="Get employee review points leaderboard and review submissions across branches")
+def get_hr_review_points(
+    branch_id: Optional[int] = Query(None, description="Filter by branch ID"),
+    db: Session = Depends(get_db),
+    current_hr: User = Depends(get_current_hr),
+):
+    from backend.app.models.activity import GoogleReview, VideoReview
+
+    branches = db.query(Branch).filter(Branch.is_active == True).order_by(Branch.id.asc()).all()
+    branches_map = {b.id: b for b in branches}
+
+    emp_query = db.query(Employee).filter(Employee.status == "active")
+    if branch_id:
+        emp_query = emp_query.filter(Employee.branch_id == branch_id)
+    all_emps = emp_query.order_by(Employee.full_name.asc()).all()
+
+    known_managers = {
+        "GAGAN", "ADARSHA", "DILEEP H E", "BASAVARAJ BARADDI", "MANJUNATH P S",
+        "VIJAY SARATHY", "PRADEEP KUMAR B N", "ASLAM PASHA A", "SIVA R",
+        "SANDEEPA", "PRITHVIRAJ", "PRITHVIRAJU B V", "SHIVAKUMAR M K", "SHIVAKUMAR",
+    }
+    # Keep Sales Executive EMP-YEL-214 GAGAN while excluding manager-role rows
+    def _is_manager_row(emp: Employee) -> bool:
+        desig = (emp.designation or "").lower()
+        if "manager" in desig:
+            return True
+        code = (emp.employee_code or "").upper()
+        if "MGR" in code or "MANAGER" in code:
+            return True
+        name = (emp.full_name or "").strip().upper()
+        if name in known_managers and code != "EMP-YEL-214":
+            return True
+        return False
+
+    valid_emps = [e for e in all_emps if not _is_manager_row(e)]
+    emp_map = {e.id: e for e in valid_emps}
+
+    g_query = db.query(GoogleReview)
+    v_query = db.query(VideoReview)
+    if branch_id:
+        g_query = g_query.filter(GoogleReview.branch_id == branch_id)
+        v_query = v_query.filter(VideoReview.branch_id == branch_id)
+
+    g_reviews = g_query.order_by(GoogleReview.review_date.desc(), GoogleReview.id.desc()).all()
+    v_reviews = v_query.order_by(VideoReview.review_date.desc(), VideoReview.id.desc()).all()
+
+    approved_statuses = {"APPROVED", "VERIFIED", "PUBLISHED"}
+
+    g_pts_map: dict[int, int] = {}
+    v_pts_map: dict[int, int] = {}
+    g_cnt_map: dict[int, int] = {}
+    v_cnt_map: dict[int, int] = {}
+    pending_cnt_map: dict[int, int] = {}
+
+    google_items = []
+    for r in g_reviews:
+        if r.employee_id not in emp_map:
+            continue
+        emp = emp_map[r.employee_id]
+        br = branches_map.get(r.branch_id)
+        st = (r.status or "PENDING").upper()
+        pts = r.points if r.points is not None else (r.customers_count or 1)
+        g_cnt_map[r.employee_id] = g_cnt_map.get(r.employee_id, 0) + 1
+        if st in approved_statuses:
+            g_pts_map[r.employee_id] = g_pts_map.get(r.employee_id, 0) + pts
+        elif st == "PENDING":
+            pending_cnt_map[r.employee_id] = pending_cnt_map.get(r.employee_id, 0) + 1
+        google_items.append({
+            "id": r.id,
+            "branch_id": r.branch_id,
+            "branch_name": br.name if br else "Showroom",
+            "employee_id": r.employee_id,
+            "employee_name": emp.full_name,
+            "customers_count": getattr(r, "customers_count", 1) or 1,
+            "customer_name": r.customer_name or "Google Customer",
+            "review_date": r.review_date.isoformat() if r.review_date else "",
+            "rating": r.rating,
+            "review_text": r.review_text,
+            "notes": r.notes,
+            "screenshot_url": r.screenshot_url,
+            "status": r.status,
+            "rejection_reason": getattr(r, "rejection_reason", None),
+            "points": pts,
+        })
+
+    video_items = []
+    for v in v_reviews:
+        if v.employee_id not in emp_map:
+            continue
+        emp = emp_map[v.employee_id]
+        br = branches_map.get(v.branch_id)
+        st = (v.status or "PENDING").upper()
+        pts = v.points if v.points is not None else ((v.videos_count or 1) * 5)
+        v_cnt_map[v.employee_id] = v_cnt_map.get(v.employee_id, 0) + 1
+        if st in approved_statuses:
+            v_pts_map[v.employee_id] = v_pts_map.get(v.employee_id, 0) + pts
+        elif st == "PENDING":
+            pending_cnt_map[v.employee_id] = pending_cnt_map.get(v.employee_id, 0) + 1
+        video_items.append({
+            "id": v.id,
+            "branch_id": v.branch_id,
+            "branch_name": br.name if br else "Showroom",
+            "employee_id": v.employee_id,
+            "employee_name": emp.full_name,
+            "videos_count": getattr(v, "videos_count", 1) or 1,
+            "customer_name": v.customer_name or "Customer",
+            "video_title": getattr(v, "video_title", None),
+            "video_url": getattr(v, "video_url", None),
+            "review_date": v.review_date.isoformat() if v.review_date else "",
+            "notes": v.notes,
+            "screenshot_url": v.screenshot_url,
+            "status": v.status,
+            "rejection_reason": getattr(v, "rejection_reason", None),
+            "points": pts,
+        })
+
+    employee_items = []
+    for emp in valid_emps:
+        br = branches_map.get(emp.branch_id)
+        gp = g_pts_map.get(emp.id, 0)
+        vp = v_pts_map.get(emp.id, 0)
+        employee_items.append({
+            "id": emp.id,
+            "branch_id": emp.branch_id,
+            "branch_name": br.name if br else "Showroom",
+            "branch_code": br.code if br else "SHOWROOM",
+            "employee_code": emp.employee_code,
+            "full_name": emp.full_name,
+            "designation": emp.designation or "Sales Executive",
+            "google_points": gp,
+            "video_points": vp,
+            "total_points": gp + vp,
+            "google_count": g_cnt_map.get(emp.id, 0),
+            "video_count": v_cnt_map.get(emp.id, 0),
+            "pending_count": pending_cnt_map.get(emp.id, 0),
+        })
+
+    employee_items.sort(key=lambda x: (-x["total_points"], -x["pending_count"], x["full_name"]))
+
+    return {
+        "branches": [{"id": b.id, "name": b.name, "code": b.code} for b in branches],
+        "employees": employee_items,
+        "google_reviews": google_items,
+        "video_reviews": video_items,
+    }
+
+
+@router.post("/google-reviews/{review_id}/review", summary="Approve or reject a Google review by HR")
+def review_hr_google_review(
+    review_id: int,
+    payload: dict = Body(...),
+    db: Session = Depends(get_db),
+    current_hr: User = Depends(get_current_hr),
+):
+    from backend.app.models.activity import GoogleReview
+
+    rev = db.query(GoogleReview).filter(GoogleReview.id == review_id).first()
+    if not rev:
+        raise HTTPException(status_code=404, detail="Google review not found.")
+
+    action = (payload.get("action") or payload.get("status") or "").strip().upper()
+    if action in ("APPROVE", "APPROVED"):
+        rev.status = "APPROVED"
+        rev.rejection_reason = None
+    elif action in ("REJECT", "REJECTED"):
+        rev.status = "REJECTED"
+        rev.rejection_reason = (payload.get("rejection_reason") or "Rejected by HR.").strip()
+    else:
+        raise HTTPException(status_code=400, detail="Action must be APPROVE or REJECT.")
+
+    rev.reviewed_by_id = current_hr.id
+    rev.reviewed_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"id": rev.id, "status": rev.status, "message": f"Google review #{rev.id} marked as {rev.status}."}
+
+
+@router.post("/video-reviews/{review_id}/review", summary="Approve or reject a Video review by HR")
+def review_hr_video_review(
+    review_id: int,
+    payload: dict = Body(...),
+    db: Session = Depends(get_db),
+    current_hr: User = Depends(get_current_hr),
+):
+    from backend.app.models.activity import VideoReview
+
+    vid = db.query(VideoReview).filter(VideoReview.id == review_id).first()
+    if not vid:
+        raise HTTPException(status_code=404, detail="Video review not found.")
+
+    action = (payload.get("action") or payload.get("status") or "").strip().upper()
+    if action in ("APPROVE", "APPROVED"):
+        vid.status = "APPROVED"
+        vid.rejection_reason = None
+    elif action in ("REJECT", "REJECTED"):
+        vid.status = "REJECTED"
+        vid.rejection_reason = (payload.get("rejection_reason") or "Rejected by HR.").strip()
+    else:
+        raise HTTPException(status_code=400, detail="Action must be APPROVE or REJECT.")
+
+    vid.reviewed_by_id = current_hr.id
+    vid.reviewed_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"id": vid.id, "status": vid.status, "message": f"Video review #{vid.id} marked as {vid.status}."}
 

@@ -89,6 +89,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setUser(userProfile);
       setSelectedBranch(branchObj);
 
+      localStorage.removeItem('siri_admin_refresh_token');
       localStorage.setItem('siri_auth_token', data.access_token);
       localStorage.setItem('siri_auth_user', JSON.stringify(userProfile));
       localStorage.setItem('siri_selected_branch', JSON.stringify(branchObj));
@@ -144,6 +145,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setUser(userProfile);
       setSelectedBranch(branchObj);
 
+      localStorage.removeItem('siri_admin_refresh_token');
       localStorage.setItem('siri_auth_token', data.access_token);
       localStorage.setItem('siri_auth_user', JSON.stringify(userProfile));
       localStorage.setItem('siri_selected_branch', JSON.stringify(branchObj));
@@ -198,6 +200,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setUser(userProfile);
       setSelectedBranch(branchObj);
 
+      localStorage.removeItem('siri_admin_refresh_token');
       localStorage.setItem('siri_auth_token', data.access_token);
       if (data.refresh_token) {
         localStorage.setItem('siri_admin_refresh_token', data.refresh_token);
@@ -268,24 +271,37 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
       localStorage.setItem('siri_auth_user', JSON.stringify(userObj));
     } catch (err: any) {
-      // Only force logout on genuine 401 token invalidation, not on temporary network glitch
-      if (err.response?.status === 401) {
+      // Only force logout on genuine 401/403 token invalidation or role mismatch
+      if (err.response?.status === 401 || err.response?.status === 403) {
         logout();
       }
     }
   };
 
   useEffect(() => {
+    const parseJwtPayload = (jwt: string): Record<string, any> | null => {
+      try {
+        const parts = jwt.split('.');
+        if (parts.length !== 3) return null;
+        const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        return JSON.parse(atob(base64));
+      } catch {
+        return null;
+      }
+    };
+
     const verifyInitialAuth = async () => {
       const storedToken = localStorage.getItem('siri_auth_token');
       const savedUser = localStorage.getItem('siri_auth_user');
       const expiresAtRaw = localStorage.getItem('siri_auth_expires_at');
 
       if (storedToken && savedUser) {
-        // Check if cache has expired (default 2 days cache window)
-        const isExpired = expiresAtRaw ? Date.now() > parseInt(expiresAtRaw, 10) : false;
+        // Check if cache or JWT has expired
+        const jwtPayload = parseJwtPayload(storedToken);
+        const jwtExpired = jwtPayload?.exp ? Date.now() > Number(jwtPayload.exp) * 1000 : false;
+        const isExpired = jwtExpired || (expiresAtRaw ? Date.now() > parseInt(expiresAtRaw, 10) : false);
 
-        if (isExpired) {
+        if (!jwtPayload || isExpired) {
           logout();
           setIsLoading(false);
           return;
@@ -293,6 +309,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
         try {
           const parsedUser: User = JSON.parse(savedUser);
+          const tokenRole = (jwtPayload.role || '').toUpperCase();
+          const cachedRole = (parsedUser.role || '').toUpperCase();
+          if (tokenRole && cachedRole && tokenRole !== cachedRole) {
+            logout();
+            setIsLoading(false);
+            return;
+          }
+
           setUser(parsedUser);
           setToken(storedToken);
 
@@ -317,7 +341,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
               }
             })
             .catch((err) => {
-              if (err.response?.status === 401) {
+              if (err.response?.status === 401 || err.response?.status === 403) {
                 logout();
               }
             });

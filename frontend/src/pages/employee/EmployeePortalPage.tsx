@@ -263,7 +263,6 @@ export const EmployeePortalPage: React.FC = () => {
   // Pay Slips State
   const [myPayslips, setMyPayslips] = useState<EmployeePaySlip[]>([]);
   const [isLoadingPayslips, setIsLoadingPayslips] = useState<boolean>(false);
-  const [payslipPreviewUrl, setPayslipPreviewUrl] = useState<string | null>(null);
 
   // Leave Requests State
   const [myLeaves, setMyLeaves] = useState<EmployeeLeaveRequest[]>([]);
@@ -4614,48 +4613,6 @@ export const EmployeePortalPage: React.FC = () => {
           onClose={() => setViewingActivity(null)}
           activity={viewingActivity}
         />
-      )}
-
-      {/* Lightbox Preview Modal for Pay Slips */}
-      {payslipPreviewUrl && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl max-w-3xl w-full p-4 shadow-2xl space-y-3 relative max-h-[90vh] flex flex-col">
-            <div className="flex items-center justify-between border-b border-[#E6E1D6] pb-2">
-              <h4 className="text-xs font-black uppercase text-[#1D1D1B] tracking-wider">Pay Slip Document Preview</h4>
-              <button
-                onClick={() => setPayslipPreviewUrl(null)}
-                className="p-1 rounded-lg hover:bg-gray-100 text-[#5E5A52]"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-auto flex items-center justify-center bg-[#FAF8F3] rounded-2xl p-2">
-              {payslipPreviewUrl.toLowerCase().split('?')[0].endsWith('.pdf') || payslipPreviewUrl.toLowerCase().includes('.pdf') ? (
-                <iframe
-                  src={getMediaUrl(payslipPreviewUrl)}
-                  className="w-full h-[70vh] rounded-xl bg-white"
-                  title="Pay Slip Document"
-                />
-              ) : (
-                <img
-                  src={getMediaUrl(payslipPreviewUrl)}
-                  alt="Pay Slip Document"
-                  className="max-h-[70vh] object-contain rounded-xl"
-                />
-              )}
-            </div>
-            <div className="flex items-center justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => triggerFileDownload(payslipPreviewUrl, 'payslip_document')}
-                className="px-4 py-2 rounded-xl bg-[#21845F] hover:bg-[#1A6B4C] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                <span>Download Document</span>
-              </button>
-            </div>
-          </div>
-        </div>
       )}
 
       {showLogoutModal && (

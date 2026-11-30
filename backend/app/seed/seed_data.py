@@ -95,6 +95,7 @@ BRANCHES_DATA = [
             {"id": 214, "name": "GAGAN", "designation": "Sales Executive", "department": "Sales & Showroom Operations"},
             {"id": 215, "name": "SUCHITHRA", "designation": "Sales Executive", "department": "Sales & Showroom Operations"},
             {"id": 216, "name": "SANGEETHA M", "designation": "Sales Executive", "department": "Sales & Showroom Operations"},
+            {"id": 219, "name": "THAGGELLAPPA", "designation": "Sales Executive", "department": "Sales & Showroom Operations"},
         ],
     },
     {
@@ -337,32 +338,12 @@ def seed_database():
                     db.commit()
                     print(f"    * Created Employee [{employee.id} | {emp_code}]: {emp_name} for {branch.name}")
                 else:
-                    employee.branch_id = branch.id
-                    if not employee.manager_id:
+                    # Preserve Admin/HR/Manager edits on existing employees; only backfill missing manager_id
+                    if not employee.manager_id and first_manager_id:
                         employee.manager_id = first_manager_id
-                    employee.full_name = emp_name
-                    employee.employee_code = emp_code
-                    employee.designation = designation
-                    employee.department = department
-                    employee.status = "active"
-                    db.commit()
-                    print(f"    * Updated Employee [{employee.id} | {emp_code}]: {emp_name} for {branch.name}")
+                        db.commit()
 
-        # Safely retire any legacy employees not in the official roster without breaking historical FK records
-        legacy_employees = db.query(Employee).filter(~Employee.employee_code.in_(all_new_emp_codes)).all()
-        if legacy_employees:
-            for leg in legacy_employees:
-                try:
-                    with db.begin_nested():
-                        db.delete(leg)
-                        db.flush()
-                    print(f"  - Removed legacy employee record: ID {leg.id} - {leg.full_name} ({leg.employee_code})")
-                except Exception:
-                    leg.status = "inactive"
-                    print(f"  - Archived legacy employee record (has history): ID {leg.id} - {leg.full_name} ({leg.employee_code})")
-            db.commit()
-
-        print("[SUCCESS] Database seeding completed successfully for all 3 branches, 9 managers, and 66 employees with verified IDs.")
+        print("[SUCCESS] Database seeding completed successfully (existing employee edits and custom staff preserved).")
 
     except Exception as e:
         print(f"[ERROR] Error during seeding: {e}")

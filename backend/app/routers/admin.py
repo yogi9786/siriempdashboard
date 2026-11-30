@@ -1186,6 +1186,13 @@ def update_admin_employee(
     if not emp:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Employee not found.")
 
+    if getattr(data, "branch_id", None) is not None and data.branch_id != emp.branch_id:
+        target_branch = db.query(Branch).filter(Branch.id == data.branch_id).first()
+        if target_branch:
+            emp.branch_id = target_branch.id
+            first_mgr = db.query(User).filter(User.branch_id == target_branch.id, User.role == "MANAGER", User.is_active == True).first()
+            if first_mgr:
+                emp.manager_id = first_mgr.id
     if data.full_name is not None:
         emp.full_name = data.full_name.strip()
     if data.employee_code is not None:
@@ -1295,22 +1302,29 @@ def get_admin_employee_points_ranking(
 
     employees = q.all()
     results = []
+    approved_statuses = {"APPROVED", "VERIFIED", "PUBLISHED"}
+    known_mgrs = {
+        "ADARSHA", "DILEEP H E", "BASAVARAJ BARADDI", "MANJUNATH P S",
+        "VIJAY SARATHY", "PRADEEP KUMAR B N", "ASLAM PASHA A", "SIVA R",
+        "SANDEEPA", "PRITHVIRAJ", "PRITHVIRAJU B V", "SHIVAKUMAR M K", "SHIVAKUMAR",
+    }
 
     for emp in employees:
-        branch = emp.branch or db.query(Branch).filter(Branch.id == emp.branch_id).first()
-        g_pts = emp.google_review_points
-        v_pts = emp.video_review_points
-        t_pts = emp.total_points
+        desig = (emp.designation or "").lower()
+        code = (emp.employee_code or "").upper()
+        name_u = (emp.full_name or "").strip().upper()
+        if "manager" in desig or "MGR" in code or "MANAGER" in code or (name_u in known_mgrs and code != "EMP-YEL-214"):
+            continue
 
-        # Count pending reviews
-        pending_g = db.query(GoogleReview).filter(
-            GoogleReview.employee_id == emp.id,
-            func.upper(GoogleReview.status) == "PENDING"
-        ).count()
-        pending_v = db.query(VideoReview).filter(
-            VideoReview.employee_id == emp.id,
-            func.upper(VideoReview.status) == "PENDING"
-        ).count()
+        branch = emp.branch or db.query(Branch).filter(Branch.id == emp.branch_id).first()
+        g_revs = db.query(GoogleReview).filter(GoogleReview.employee_id == emp.id).all()
+        v_revs = db.query(VideoReview).filter(VideoReview.employee_id == emp.id).all()
+        g_pts = sum(max(1, r.customers_count or 1) for r in g_revs if (r.status or "").upper() in approved_statuses)
+        v_pts = sum(max(1, v.videos_count or 1) * 5 for v in v_revs if (v.status or "").upper() in approved_statuses)
+        t_pts = g_pts + v_pts
+
+        pending_g = sum(1 for r in g_revs if (r.status or "").upper() == "PENDING")
+        pending_v = sum(1 for v in v_revs if (v.status or "").upper() == "PENDING")
 
         results.append({
             "employee_id": emp.id,
@@ -1405,34 +1419,71 @@ def get_admin_employee_detail(
         created_at=emp.created_at,
     )
 
+    mgr_users = {u.id: u.full_name for u in db.query(User).all()}
+
     cust_list = [
         {
             "id": c.id,
+            "branch_id": c.branch_id,
+            "branch_name": branch.name if branch else "Showroom",
+            "employee_id": c.employee_id,
+            "employee_name": emp.full_name,
+            "employee_code": emp.employee_code,
             "activity_date": c.activity_date.strftime("%Y-%m-%d"),
             "customer_name": c.customer_name,
             "phone_number": c.phone_number,
+            "dob": c.dob.strftime("%Y-%m-%d") if getattr(c, "dob", None) else None,
+            "anniversary": c.anniversary.strftime("%Y-%m-%d") if getattr(c, "anniversary", None) else None,
+            "product_value": getattr(c, "product_value", 0.0) or 0.0,
+            "product_id": getattr(c, "product_id", None),
             "status": c.status,
             "customers_count": c.customers_count or 1,
-            "breakdown": _format_clean_breakdown(c.breakdown, c.status),
+            "breakdown": c.breakdown,
             "notes": _format_clean_breakdown(c.notes, "") if c.notes and ("{" in c.notes or "[" in c.notes) else c.notes,
+            "approval_status": getattr(c, "approval_status", "PENDING") or "PENDING",
+            "reviewed_by_id": getattr(c, "reviewed_by_id", None),
+            "reviewed_by_name": mgr_users.get(getattr(c, "reviewed_by_id", None)) or ("Showroom Manager" if getattr(c, "approval_status", "") in ("APPROVED", "REJECTED") else None),
+            "reviewed_at": c.reviewed_at.isoformat() if getattr(c, "reviewed_at", None) else None,
+            "rejection_reason": getattr(c, "rejection_reason", None),
             "created_at": c.created_at.isoformat() if c.created_at else None,
         }
         for c in cust_acts
     ]
 
-    sch_list = [
-        {
+    import re as _re
+    act_by_id = {c.id: c for c in cust_acts}
+
+    def _scheme_approval(s_obj):
+        st = getattr(s_obj, "status", None)
+        rev_id = getattr(s_obj, "reviewed_by_id", None)
+        rev_name = mgr_users.get(rev_id) if rev_id else None
+        if not rev_name and s_obj.notes:
+            m = _re.search(r"Activity #(\d+)", s_obj.notes)
+            if m:
+                linked = act_by_id.get(int(m.group(1)))
+                if linked:
+                    st = getattr(linked, "approval_status", st)
+                    rev_id = getattr(linked, "reviewed_by_id", None)
+                    rev_name = mgr_users.get(rev_id) or ("Showroom Manager" if st in ("APPROVED", "REJECTED") else None)
+        return st or "APPROVED", rev_name
+
+    sch_list = []
+    for s in schemes:
+        s_status, s_rev_name = _scheme_approval(s)
+        sch_list.append({
             "id": s.id,
             "record_date": s.record_date.strftime("%Y-%m-%d"),
             "customer_name": s.customer_name,
+            "employee_name": emp.full_name,
+            "branch_name": branch.name if branch else "Showroom",
             "scheme_name": s.scheme_name,
             "amount": s.amount,
             "customers_count": s.customers_count or 1,
             "notes": s.notes,
+            "approval_status": s_status,
+            "reviewed_by_name": s_rev_name,
             "created_at": s.created_at.isoformat() if s.created_at else None,
-        }
-        for s in schemes
-    ]
+        })
 
     rev_list = [
         {
@@ -1552,6 +1603,51 @@ def get_admin_employee_detail(
         for c in calls_data
     ]
 
+    from backend.app.models.hr import EmployeeLeaveRequest, EmployeePaySlip
+
+    leaves_data = (
+        db.query(EmployeeLeaveRequest)
+        .filter(EmployeeLeaveRequest.employee_id == emp.id)
+        .order_by(EmployeeLeaveRequest.created_at.desc(), EmployeeLeaveRequest.id.desc())
+        .all()
+    )
+    leave_list = [
+        {
+            "id": lv.id,
+            "leave_type": lv.leave_type,
+            "subject": lv.subject,
+            "message": lv.message,
+            "from_date": lv.from_date.isoformat() if lv.from_date else "",
+            "to_date": lv.to_date.isoformat() if lv.to_date else "",
+            "days_count": lv.days_count,
+            "status": lv.status,
+            "reviewed_by_name": lv.reviewed_by_name or mgr_users.get(lv.reviewed_by_id),
+            "rejection_reason": lv.rejection_reason,
+            "created_at": lv.created_at.isoformat() if lv.created_at else "",
+        }
+        for lv in leaves_data
+    ]
+
+    payslips_data = (
+        db.query(EmployeePaySlip)
+        .filter(EmployeePaySlip.employee_id == emp.id)
+        .order_by(EmployeePaySlip.year.desc(), EmployeePaySlip.id.desc())
+        .all()
+    )
+    payslip_list = [
+        {
+            "id": ps.id,
+            "month": ps.month,
+            "year": ps.year,
+            "pay_period": ps.pay_period or f"{ps.month} {ps.year}",
+            "amount": ps.amount or 0.0,
+            "notes": ps.notes or "",
+            "file_url": ps.file_url,
+            "issued_date": ps.issued_date.isoformat() if ps.issued_date else "",
+        }
+        for ps in payslips_data
+    ]
+
     return AdminEmployeeDetailResponse(
         employee=emp_resp,
         customer_activities=cust_list,
@@ -1566,6 +1662,8 @@ def get_admin_employee_detail(
         calls=calls_list,
         calls_done_count=calls_done,
         calls_pending_count=calls_pending,
+        leave_requests=leave_list,
+        payslips=payslip_list,
     )
 
 
@@ -1621,11 +1719,16 @@ def get_admin_employee_performance(
         # Benchmark: 3 schemes = 100% or amount >= 15000
         scheme_score = min(100.0, round((schemes_count * 30.0) + (schemes_amount / 500.0), 1)) if schemes_count > 0 else 70.0
 
-        # 3. Google Reviews (15% weight)
+        # 3. Verified Review Points (Google = 1 pt, Video = 5 pts)
+        approved_statuses = {"APPROVED", "VERIFIED", "PUBLISHED"}
         reviews = db.query(GoogleReview).filter(GoogleReview.employee_id == emp.id).all()
-        rev_count = sum(r.customers_count or 1 for r in reviews)
+        v_reviews = db.query(VideoReview).filter(VideoReview.employee_id == emp.id).all()
+        g_pts = sum(max(1, r.customers_count or 1) for r in reviews if (r.status or "").upper() in approved_statuses)
+        v_pts = sum(max(1, v.videos_count or 1) * 5 for v in v_reviews if (v.status or "").upper() in approved_statuses)
+        total_review_pts = g_pts + v_pts
+        rev_count = total_review_pts
         avg_rat = round(sum(r.rating for r in reviews) / len(reviews), 1) if len(reviews) > 0 else 5.0
-        rev_score = min(100.0, round((rev_count * 35.0) + ((avg_rat / 5.0) * 30.0), 1)) if rev_count > 0 else 85.0
+        rev_score = min(100.0, float(total_review_pts * 5)) if total_review_pts > 0 else 0.0
 
         # 4. Grooming & Compliance (15% weight)
         attire = db.query(AttireRecord).filter(AttireRecord.employee_id == emp.id).all()
@@ -1681,15 +1784,15 @@ def get_admin_employee_performance(
             )
         )
 
-    # Sort and assign ranks
+    # Sort and assign ranks (default overall ranks by verified review points first, not customer log entries)
     sort_key = {
-        "overall": lambda x: x.overall_score,
+        "overall": lambda x: (x.reviews_count, x.overall_score, x.customers_closed),
         "customer": lambda x: x.customer_engagement_score,
         "schemes": lambda x: x.gold_schemes_score,
-        "reviews": lambda x: x.google_reviews_score,
+        "reviews": lambda x: x.reviews_count,
         "compliance": lambda x: x.compliance_score,
         "outdoor": lambda x: x.outdoor_marketing_score,
-    }.get(clean_sort_by, lambda x: x.overall_score)
+    }.get(clean_sort_by, lambda x: (x.reviews_count, x.overall_score, x.customers_closed))
 
     results.sort(key=sort_key, reverse=True)
     for idx, item in enumerate(results, start=1):
@@ -1924,10 +2027,22 @@ def get_admin_gold_schemes(
     top_performers = sorted(emp_totals.values(), key=lambda x: x["total_amount"], reverse=True)[:5]
 
     # Detailed list items
+    import re as _re
+    mgr_map = {u.id: u.full_name for u in db.query(User).all()}
     schemes_list = []
     for s in all_schemes:
         b = db.query(Branch).filter(Branch.id == s.branch_id).first()
         emp = db.query(Employee).filter(Employee.id == s.employee_id).first()
+        app_status = "APPROVED"
+        app_by = None
+        if s.notes:
+            m = _re.search(r"Activity #(\d+)", s.notes)
+            if m:
+                linked_act = db.query(CustomerActivity).filter(CustomerActivity.id == int(m.group(1))).first()
+                if linked_act:
+                    app_status = getattr(linked_act, "approval_status", "APPROVED") or "APPROVED"
+                    rev_id = getattr(linked_act, "reviewed_by_id", None)
+                    app_by = mgr_map.get(rev_id) or ("Showroom Manager" if app_status in ("APPROVED", "REJECTED") else None)
         schemes_list.append(
             {
                 "id": s.id,
@@ -1935,12 +2050,15 @@ def get_admin_gold_schemes(
                 "branch_name": b.name if b else "Showroom",
                 "employee_id": s.employee_id,
                 "employee_name": emp.full_name if emp else "Staff",
+                "employee_code": emp.employee_code if emp else "",
                 "customer_name": s.customer_name,
                 "scheme_name": s.scheme_name,
                 "amount": s.amount,
                 "record_date": s.record_date.strftime("%Y-%m-%d"),
                 "notes": s.notes,
                 "customers_count": s.customers_count or 1,
+                "approval_status": app_status,
+                "reviewed_by_name": app_by,
             }
         )
 

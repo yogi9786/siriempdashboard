@@ -152,7 +152,7 @@ export const AdminManagerPage: React.FC = () => {
                     </td>
                     <td className="px-4 py-3.5 font-mono text-[#8A8479]">@{m.username}</td>
                     <td className="px-4 py-3.5">
-                      <span className="px-2.5 py-1 rounded-full bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] font-bold text-[10px]">
+                      <span className="whitespace-nowrap inline-flex items-center shrink-0 px-2.5 py-1 rounded-full bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] font-bold text-[10px]">
                         {m.branch_name} ({m.branch_code})
                       </span>
                     </td>

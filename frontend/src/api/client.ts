@@ -54,7 +54,7 @@ api.interceptors.response.use(
             : 'An unexpected server error occurred.';
 
       if (status === 401) {
-        // Clear expired token and redirect to login if not already on login or root
+        // Clear expired token and redirect to appropriate login if not already on login or root
         const pathname = window.location.pathname;
         if (pathname !== '/login' && pathname !== '/' && !pathname.startsWith('/admin/login')) {
           localStorage.removeItem('siri_auth_token');
@@ -62,7 +62,7 @@ api.interceptors.response.use(
           localStorage.removeItem('siri_auth_user');
           localStorage.removeItem('siri_auth_expires_at');
           localStorage.removeItem('siri_auth_timestamp');
-          window.location.href = '/login';
+          window.location.href = pathname.startsWith('/admin') ? '/admin/login' : '/login';
         }
       } else if (status >= 400 && status !== 404 && typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('api:error', { detail: { message: errorMsg } }));

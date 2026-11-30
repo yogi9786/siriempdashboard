@@ -292,29 +292,32 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
                     </div>
                   </div>
 
-                  {/* Sold Item / Field Marketing Photo Proof Card */}
-                  {(cust.sold_image_url || cust.photo_url || (cust as any).field_photo_url) && (
+                  {/* Sold Item / Field Marketing / Interaction Photo Proof Card */}
+                  {(cust.sold_image_url || cust.photo_url || (cust as any).image_url || (cust as any).field_photo_url || (cust as any).outdoor_photo_url || (cust as any).proof_photo_url || (cust as any).bill_photo_url || (cust as any).visit_photo_url) && (() => {
+                    const proofPath = cust.photo_url || (cust as any).field_photo_url || (cust as any).outdoor_photo_url || (cust as any).proof_photo_url || cust.sold_image_url || (cust as any).image_url || (cust as any).bill_photo_url || (cust as any).visit_photo_url;
+                    return (
                     <div className="p-3 rounded-xl bg-[#E8F4EE] border border-[#A7F3D0]">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-xs font-bold text-[#166534] flex items-center gap-1.5">
                           <Sparkles className="w-3.5 h-3.5 text-[#21845F]" />
-                          {(cust.photo_url || (cust as any).field_photo_url) ? 'Field Marketing / Interaction Photo' : 'Sold Item Ornament / Invoice Photo'}
+                          {(cust.photo_url || (cust as any).field_photo_url || (cust as any).outdoor_photo_url) ? 'Field Marketing / Interaction Photo' : 'Uploaded Photo Proof'}
                         </span>
                         <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                          {(cust.photo_url || (cust as any).field_photo_url) ? 'Field Proof' : 'Closed Deal'}
+                          {(cust.photo_url || (cust as any).field_photo_url || (cust as any).outdoor_photo_url) ? 'Field Proof' : 'Photo Proof'}
                         </span>
                       </div>
                       <div className="w-full max-w-xs rounded-xl overflow-hidden border border-[#86EFAC] bg-white p-1">
                         <img
-                          src={getMediaUrl(cust.photo_url || (cust as any).field_photo_url || cust.sold_image_url)}
+                          src={getMediaUrl(proofPath)}
                           alt="Photo Proof"
-                          onClick={() => setLightboxUrl(getMediaUrl(cust.photo_url || (cust as any).field_photo_url || cust.sold_image_url))}
+                          onClick={() => setLightboxUrl(getMediaUrl(proofPath))}
                           className="w-full max-h-48 object-contain rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
                           title="Click to view full image"
                         />
                       </div>
                     </div>
-                  )}
+                    );
+                  })()}
 
                   {/* Video Review Card with 16:9 Aspect Ratio */}
                   {cust.has_video_review && (

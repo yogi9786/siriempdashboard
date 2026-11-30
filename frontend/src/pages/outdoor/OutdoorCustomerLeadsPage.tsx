@@ -48,7 +48,8 @@ import { getMediaUrl } from '../../utils/media';
 import api from '../../api/client';
 
 export const OutdoorCustomerLeadsPage: React.FC = () => {
-  const { selectedBranch } = useAuth();
+  const { user, selectedBranch } = useAuth();
+  const isAdmin = (user?.role || '').toUpperCase() === 'SUPER_ADMIN';
   const { success, error: toastError } = useToast();
 
   const [customers, setCustomers] = useState<OutdoorMarketingCustomer[]>([]);
@@ -165,8 +166,8 @@ export const OutdoorCustomerLeadsPage: React.FC = () => {
       if (searchTerm.trim()) params.search = searchTerm.trim();
 
       const [custRes, empRes] = await Promise.all([
-        api.get<OutdoorMarketingCustomer[]>('/api/v1/outdoor-marketing/customers', { params }),
-        api.get<Employee[]>('/api/v1/outdoor-marketing/employees'),
+        api.get<OutdoorMarketingCustomer[]>(isAdmin ? '/api/v1/admin/outdoor-marketing/customers' : '/api/v1/outdoor-marketing/customers', { params }),
+        api.get<Employee[]>(isAdmin ? '/api/v1/admin/employees' : '/api/v1/outdoor-marketing/employees'),
       ]);
 
       setCustomers(custRes.data || []);

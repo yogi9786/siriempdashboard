@@ -87,7 +87,7 @@ export const AdminKPICard: React.FC<AdminKPICardProps> = ({
             )}
 
             {badgeText && !trend && (
-              <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${badgeColor}`}>
+              <span className={`whitespace-nowrap inline-flex items-center shrink-0 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${badgeColor}`}>
                 {badgeText}
               </span>
             )}

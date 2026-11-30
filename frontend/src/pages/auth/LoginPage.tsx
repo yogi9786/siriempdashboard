@@ -689,19 +689,29 @@ export const LoginPage: React.FC = () => {
           {/* Password Input */}
           <div>
             <label className="text-xs font-medium text-[#5E5A52] block mb-1.5">
-              {portalMode === 'manager' ? 'Manager Password *' : 'Employee Password *'}
+              {portalMode === 'manager' ? 'Manager Password *' : portalMode === 'hr' ? 'HR Password *' : 'Employee Password *'}
             </label>
             <div className="relative flex items-center">
-              <Lock className={`absolute left-3.5 w-4 h-4 ${portalMode === 'manager' ? 'text-[#7E22CE]' : 'text-[#2563EB]'}`} />
+              <Lock className={`absolute left-3.5 w-4 h-4 ${
+                portalMode === 'manager' ? 'text-[#7E22CE]' : portalMode === 'hr' ? 'text-[#21845F]' : 'text-[#2563EB]'
+              }`} />
               <input
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={portalMode === 'manager' ? "Enter showroom manager password" : "Enter employee password"}
+                placeholder={
+                  portalMode === 'manager'
+                    ? 'Enter showroom manager password'
+                    : portalMode === 'hr'
+                    ? 'Enter HR administrator password'
+                    : 'Enter employee password'
+                }
                 className={`w-full rounded-2xl pl-9 pr-10 py-2.5 text-xs sm:text-sm transition-all font-semibold shadow-2xs ${
                   portalMode === 'manager'
                     ? 'input-luxury-purple'
+                    : portalMode === 'hr'
+                    ? 'bg-white border border-[#C5E3D5] focus:outline-none focus:border-[#21845F] text-[#1D1D1B]'
                     : 'bg-[#F8FAFC] border border-[#CBD5E1] focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/20 text-[#1E293B]'
                 }`}
                 required

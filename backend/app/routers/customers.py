@@ -261,6 +261,12 @@ def review_customer_activity(
                 clean_notes = (record.notes or "").replace("[WhatsApp Dispatch Queued on Manager Approval]", "").strip()
                 if sent_count > 0:
                     record.notes = f"{clean_notes}\n[WhatsApp System]: {sent_count} message(s) sent successfully upon Manager Approval.".strip()
+                    try:
+                        from backend.app.services.feedback_form_service import schedule_feedback_links_for_activity
+                        schedule_feedback_links_for_activity(db, record, wa_results)
+                    except Exception as fb_sched_err:
+                        import logging
+                        logging.getLogger("aisensy_service").warning(f"Could not schedule 12h feedback link for activity #{record.id}: {fb_sched_err}")
                 elif error_msgs:
                     record.notes = f"{clean_notes}\n[WhatsApp System]: Delivery warning: {'; '.join(error_msgs[:2])}".strip()
                 else:
@@ -823,6 +829,12 @@ def send_customer_activity_whatsapp(
         )
 
     success_count = sum(1 for r in results if r.get("success"))
+    if success_count > 0 and (getattr(record, "approval_status", "APPROVED") or "APPROVED").upper() == "APPROVED":
+        try:
+            from backend.app.services.feedback_form_service import schedule_feedback_links_for_activity
+            schedule_feedback_links_for_activity(db, record, results)
+        except Exception:
+            pass
     return {
         "success": success_count > 0,
         "record_id": record.id,

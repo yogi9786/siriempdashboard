@@ -59,6 +59,8 @@ const AdminGalleryPage = lazy(() => import('../pages/admin/gallery/AdminGalleryP
 const AdminReportsPage = lazy(() => import('../pages/admin/reports/AdminReportsPage').then(m => ({ default: m.AdminReportsPage })));
 const AdminAuditLogsPage = lazy(() => import('../pages/admin/audit/AdminAuditLogsPage').then(m => ({ default: m.AdminAuditLogsPage })));
 const AdminSettingsPage = lazy(() => import('../pages/admin/settings/AdminSettingsPage').then(m => ({ default: m.AdminSettingsPage })));
+const CustomerFeedbackFormPage = lazy(() => import('../pages/feedback/CustomerFeedbackFormPage').then(m => ({ default: m.CustomerFeedbackFormPage })));
+const FeedbackFormResponsesPage = lazy(() => import('../pages/feedback/FeedbackFormResponsesPage').then(m => ({ default: m.FeedbackFormResponsesPage })));
 
 const SuspenseLoader: React.FC = () => (
   <LoadingSpinner fullPage message="Loading..." />
@@ -73,6 +75,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="/feedback/:token" element={<CustomerFeedbackFormPage />} />
 
         {/* Protected Employee Portal Routes (Strictly Customer Logs & Call Logs) */}
         <Route element={<EmployeeProtectedRoute />}>
@@ -96,6 +99,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/attendance" element={<Navigate to="/dashboard" replace />} />
             <Route path="/gallery" element={<GalleryPage />} />
             <Route path="/google-reviews" element={<GoogleReviewsPage />} />
+            <Route path="/feedback-responses" element={<FeedbackFormResponsesPage />} />
             <Route path="/outdoor-marketing" element={<OutdoorMarketingPage />} />
             <Route path="/outdoor-marketing/daily" element={<OutdoorMarketingPage />} />
             <Route path="/outdoor-customers" element={<Navigate to="/outdoor-marketing" replace />} />
@@ -118,6 +122,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/hr/customers" element={<HrCustomersPage />} />
             <Route path="/hr/revenue" element={<HrRevenuePage />} />
             <Route path="/hr/review-points" element={<GoogleReviewsPage />} />
+            <Route path="/hr/feedback-responses" element={<FeedbackFormResponsesPage />} />
             <Route path="/hr/leaves" element={<HrLeavesPage />} />
           </Route>
         </Route>
@@ -140,6 +145,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/admin/outdoor-marketing" element={<AdminOutdoorMarketingPage />} />
             <Route path="/admin/outdoor-customers" element={<OutdoorCustomerLeadsPage />} />
             <Route path="/admin/google-reviews" element={<AdminGoogleReviewsPage />} />
+            <Route path="/admin/feedback-responses" element={<FeedbackFormResponsesPage />} />
             <Route path="/admin/attire" element={<AdminAttirePage />} />
             <Route path="/admin/gallery" element={<AdminGalleryPage />} />
             <Route path="/admin/reports" element={<Navigate to="/admin/dashboard" replace />} />

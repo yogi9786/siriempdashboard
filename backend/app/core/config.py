@@ -96,6 +96,11 @@ class Settings(BaseSettings):
     AISENSY_CAMPAIGN_OUTDOOR: str = "outdoor-camp"
     AISENSY_TEMPLATE_OUTDOOR: str = "outdoor_lead_outreach"
 
+    AISENSY_CAMPAIGN_FEEDBACK: str = "feedbackform"
+    AISENSY_API_KEY_FEEDBACK: Optional[str] = None
+    AISENSY_FEEDBACK_DELAY_HOURS: float = 12.0
+    FRONTEND_BASE_URL: str = "https://ssgpdashboard.in"
+
     # Optional Per-Campaign API Keys
     AISENSY_API_KEY_SOLD: Optional[str] = None
     AISENSY_API_KEY_EXCHANGE: Optional[str] = None

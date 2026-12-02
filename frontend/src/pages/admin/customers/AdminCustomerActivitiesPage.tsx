@@ -15,11 +15,13 @@ import {
   Heart,
   ArrowUpDown,
   Users,
+  Eye,
 } from 'lucide-react';
 import { CustomerActivity } from '../../../types';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Button } from '../../../components/ui/Button';
+import { CustomerActivityViewModal } from '../../../components/customers/CustomerActivityViewModal';
 import { useAdminBranch } from '../../../context/AdminBranchContext';
 import { useToast } from '../../../context/ToastContext';
 import {
@@ -43,6 +45,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
   const [approvalFilter, setApprovalFilter] = useState<string>('all');
   const [schemeFilter, setSchemeFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<string>('all');
+  const [viewingActivity, setViewingActivity] = useState<CustomerActivity | null>(null);
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');
 
@@ -405,6 +408,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                   <th className="px-4 py-3">Enrolled Scheme</th>
                   <th className="px-4 py-3">Manager Verification</th>
                   <th className="px-4 py-3">Notes & Remarks</th>
+                  <th className="px-4 py-3 text-right">Details</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EBE6DC] font-medium">
@@ -592,6 +596,16 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                       <td className="px-4 py-3.5 text-[#5E5A52] max-w-xs truncate">
                         {a.notes || '—'}
                       </td>
+                      <td className="px-4 py-3.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setViewingActivity(a)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] hover:border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold cursor-pointer transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View</span>
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
@@ -600,6 +614,12 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      <CustomerActivityViewModal
+        isOpen={!!viewingActivity}
+        onClose={() => setViewingActivity(null)}
+        activity={viewingActivity}
+      />
     </div>
   );
 };

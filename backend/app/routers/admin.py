@@ -203,12 +203,36 @@ def get_admin_managers(
 # 2. Executive Dashboard Overview (Organization-Wide / Branch-Filtered)
 # =========================================================================
 def _get_cust_closed_count(c: CustomerActivity) -> int:
-    if c.breakdown:
-        parts = c.breakdown.split('|')
-        closed_parts = [p for p in parts if ": closed" in p.lower() or p.strip().lower() == "closed"]
-        if closed_parts:
-            return len(closed_parts)
-    return (c.customers_count or 1) if c.status == "Closed" else 0
+    closed_statuses = {"closed", "sold", "purchased", "sale"}
+    if c.breakdown and c.breakdown.strip():
+        text = c.breakdown.strip()
+        if text.startswith("[") or text.startswith("{"):
+            try:
+                import json
+                parsed = json.loads(text)
+                if isinstance(parsed, list):
+                    cnt = sum(
+                        1
+                        for item in parsed
+                        if isinstance(item, dict)
+                        and str(item.get("status") or "").strip().lower() in closed_statuses
+                    )
+                    if cnt > 0:
+                        return cnt
+                elif isinstance(parsed, dict):
+                    if str(parsed.get("status") or "").strip().lower() in closed_statuses:
+                        return c.customers_count or 1
+            except Exception:
+                pass
+        else:
+            parts = text.split("|")
+            closed_parts = [
+                p for p in parts
+                if any(f": {st}" in p.lower() or p.strip().lower() == st for st in closed_statuses)
+            ]
+            if closed_parts:
+                return len(closed_parts)
+    return (c.customers_count or 1) if str(c.status or "").strip().lower() in closed_statuses else 0
 
 
 @router.get("/dashboard/overview", response_model=AdminDashboardOverview, summary="Enterprise Command Center Overview")
@@ -1071,17 +1095,24 @@ def list_admin_employees(
         manager = db.query(User).filter(User.id == emp.manager_id).first() if emp.manager_id else None
 
         # Aggregated stats
-        cust_acts = db.query(CustomerActivity).filter(CustomerActivity.employee_id == emp.id)
-        cust_attended = cust_acts.count()
-        cust_closed = cust_acts.filter(CustomerActivity.status == "Closed").count()
+        cust_acts = db.query(CustomerActivity).filter(CustomerActivity.employee_id == emp.id).all()
+        cust_attended = sum(c.customers_count or 1 for c in cust_acts)
+        cust_closed = sum(_get_cust_closed_count(c) for c in cust_acts)
 
         schemes = db.query(SchemeRecord).filter(SchemeRecord.employee_id == emp.id).all()
-        schemes_count = len(schemes)
+        schemes_count = sum(s.customers_count or 1 for s in schemes)
         schemes_amt = sum(s.amount for s in schemes)
 
+        approved_statuses = {"APPROVED", "VERIFIED", "PUBLISHED"}
         reviews = db.query(GoogleReview).filter(GoogleReview.employee_id == emp.id).all()
-        rev_count = len(reviews)
-        avg_rat = round(sum(r.rating for r in reviews) / rev_count, 1) if rev_count > 0 else 5.0
+        v_reviews = db.query(VideoReview).filter(VideoReview.employee_id == emp.id).all()
+        f_reviews = db.query(CustomerFeedback).filter(CustomerFeedback.employee_id == emp.id).all()
+        g_pts = sum(max(1, r.customers_count or 1) for r in reviews if (r.status or "").upper() in approved_statuses)
+        v_pts = sum(max(1, v.videos_count or 1) * 5 for v in v_reviews if (v.status or "").upper() in approved_statuses)
+        f_pts = sum(1 for f in f_reviews if (f.status or "").upper() in approved_statuses)
+        t_pts = g_pts + v_pts + f_pts
+        rev_count = t_pts
+        avg_rat = round(sum(r.rating for r in reviews) / len(reviews), 1) if len(reviews) > 0 else 5.0
 
         attire = db.query(AttireRecord).filter(AttireRecord.employee_id == emp.id).all()
         proper_att = sum(1 for a in attire if a.status == "Proper")
@@ -1111,6 +1142,10 @@ def list_admin_employees(
                 schemes_closed_count=schemes_count,
                 schemes_total_amount=schemes_amt,
                 reviews_count=rev_count,
+                google_review_points=g_pts,
+                video_review_points=v_pts,
+                feedback_points=f_pts,
+                total_points=t_pts,
                 average_rating=avg_rat,
                 attire_compliance_pct=att_pct,
                 created_at=emp.created_at,
@@ -1381,8 +1416,15 @@ def get_admin_employee_detail(
     schemes_count = sum(s.customers_count or 1 for s in schemes)
     schemes_amt = sum(s.amount for s in schemes)
 
+    approved_statuses = {"APPROVED", "VERIFIED", "PUBLISHED"}
     reviews = db.query(GoogleReview).filter(GoogleReview.employee_id == emp.id).order_by(GoogleReview.review_date.desc(), GoogleReview.id.desc()).all()
-    rev_count = sum(r.customers_count or 1 for r in reviews)
+    v_reviews = db.query(VideoReview).filter(VideoReview.employee_id == emp.id).order_by(VideoReview.review_date.desc(), VideoReview.id.desc()).all()
+    f_reviews = db.query(CustomerFeedback).filter(CustomerFeedback.employee_id == emp.id).order_by(CustomerFeedback.feedback_date.desc(), CustomerFeedback.id.desc()).all()
+    g_pts = sum(max(1, r.customers_count or 1) for r in reviews if (r.status or "").upper() in approved_statuses)
+    v_pts = sum(max(1, v.videos_count or 1) * 5 for v in v_reviews if (v.status or "").upper() in approved_statuses)
+    f_pts = sum(1 for f in f_reviews if (f.status or "").upper() in approved_statuses)
+    t_pts = g_pts + v_pts + f_pts
+    rev_count = t_pts
     avg_rat = round(sum(r.rating for r in reviews) / len(reviews), 1) if len(reviews) > 0 else 5.0
 
     attire = db.query(AttireRecord).filter(AttireRecord.employee_id == emp.id).order_by(AttireRecord.check_date.desc(), AttireRecord.id.desc()).all()
@@ -1418,6 +1460,10 @@ def get_admin_employee_detail(
         schemes_closed_count=schemes_count,
         schemes_total_amount=schemes_amt,
         reviews_count=rev_count,
+        google_review_points=g_pts,
+        video_review_points=v_pts,
+        feedback_points=f_pts,
+        total_points=t_pts,
         average_rating=avg_rat,
         attire_compliance_pct=att_pct,
         created_at=emp.created_at,
@@ -1566,12 +1612,7 @@ def get_admin_employee_detail(
         for os in outdoor_sch
     ]
 
-    feedbacks = (
-        db.query(CustomerFeedback)
-        .filter(CustomerFeedback.employee_id == emp.id)
-        .order_by(CustomerFeedback.feedback_date.desc(), CustomerFeedback.id.desc())
-        .all()
-    )
+    feedbacks = f_reviews
     feedback_list = [
         {
             "id": fb.id,
@@ -1582,10 +1623,26 @@ def get_admin_employee_detail(
             "category": fb.category,
             "feedback_text": fb.feedback_text,
             "screenshot_url": getattr(fb, "screenshot_url", None),
+            "points": fb.points,
             "notes": fb.notes,
             "status": fb.status,
         }
         for fb in feedbacks
+    ]
+    video_review_list = [
+        {
+            "id": vr.id,
+            "customer_name": vr.customer_name,
+            "video_title": vr.video_title,
+            "video_date": vr.review_date.strftime("%Y-%m-%d") if vr.review_date else "",
+            "videos_count": vr.videos_count or 1,
+            "video_url": vr.video_url,
+            "screenshot_url": vr.screenshot_url,
+            "notes": vr.notes,
+            "status": vr.status,
+            "points": (max(1, vr.videos_count or 1) * 5) if (vr.status or "").upper() in approved_statuses else 0,
+        }
+        for vr in v_reviews
     ]
 
     calls_data = db.query(EmployeeCallLog).filter(EmployeeCallLog.employee_id == emp.id).order_by(EmployeeCallLog.call_date.desc(), EmployeeCallLog.id.desc()).all()
@@ -1661,6 +1718,7 @@ def get_admin_employee_detail(
         customer_activities=cust_list,
         schemes=sch_list,
         google_reviews=rev_list,
+        video_reviews=video_review_list,
         customer_feedbacks=feedback_list,
         attire_records=att_list,
         gallery_media=media_list,
@@ -1878,7 +1936,8 @@ def list_admin_customers(
                 "status": a.status,
                 "notes": clean_notes,
                 "customers_count": a.customers_count or 1,
-                "breakdown": clean_bd,
+                "breakdown": a.breakdown,
+                "breakdown_summary": clean_bd,
                 "schemes_count": len(cust_schemes),
                 "total_scheme_value": sch_val,
             }
@@ -1971,7 +2030,8 @@ def list_admin_customer_activities(
                 "status": act.status,
                 "notes": clean_act_notes,
                 "customers_count": act.customers_count or 1,
-                "breakdown": clean_act_bd,
+                "breakdown": act.breakdown,
+                "breakdown_summary": clean_act_bd,
                 "approval_status": getattr(act, "approval_status", "APPROVED") or "APPROVED",
                 "reviewed_by_id": rev_by_id,
                 "reviewed_by_name": rev_by_name,

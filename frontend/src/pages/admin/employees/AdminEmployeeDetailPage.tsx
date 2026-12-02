@@ -99,6 +99,7 @@ export const AdminEmployeeDetailPage: React.FC = () => {
     customer_activities,
     schemes,
     google_reviews,
+    video_reviews = [],
     attire_records,
     gallery_media,
     outdoor_areas,
@@ -112,8 +113,8 @@ export const AdminEmployeeDetailPage: React.FC = () => {
 
   const totalSchemesAmount = schemes.reduce((acc, s) => acc + (s.amount || 0), 0);
   const totalSchemesCount = schemes.reduce((acc, s) => acc + (s.customers_count || 1), 0);
-  const totalCustomersAttended = customer_activities.reduce((acc, c) => acc + (c.customers_count || 1), 0);
-  const totalCustomersClosed = customer_activities.filter((c) => c.status === 'Closed').reduce((acc, c) => acc + (c.customers_count || 1), 0);
+  const totalCustomersAttended = employee.customers_attended_count ?? customer_activities.reduce((acc, c) => acc + (c.customers_count || 1), 0);
+  const totalCustomersClosed = employee.customers_closed_count ?? customer_activities.filter((c) => c.status === 'Closed' || c.status === 'Sold').reduce((acc, c) => acc + (c.customers_count || 1), 0);
   const conversionPct = totalCustomersAttended > 0 ? Math.round((totalCustomersClosed / totalCustomersAttended) * 100) : 100;
 
   // Calls analytics
@@ -285,17 +286,19 @@ export const AdminEmployeeDetailPage: React.FC = () => {
           <p className="text-[10px] text-[#7E22CE] font-bold">₹{totalSchemesAmount.toLocaleString('en-IN')}</p>
         </div>
 
-        {/* Reputation */}
+        {/* Reputation & Points */}
         <div
           onClick={() => setActiveTab('reviews')}
           className="bg-white border border-[#E4DFD4] rounded-2xl p-4 shadow-2xs space-y-1 cursor-pointer hover:border-[#7E22CE] transition-colors"
         >
           <div className="flex items-center justify-between text-[#B97855]">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#5E5A52]">Reviews</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#5E5A52]">Review Points</span>
             <Star className="w-4 h-4 fill-[#B97855] text-[#B97855]" />
           </div>
-          <p className="text-xl font-black text-[#1D1D1B]">{(employee.average_rating || 5.0).toFixed(1)} ★</p>
-          <p className="text-[10px] text-[#5E5A52] font-semibold">{google_reviews.length} Verified</p>
+          <p className="text-xl font-black text-[#1D1D1B]">{employee.total_points ?? employee.reviews_count ?? 0} pts</p>
+          <p className="text-[10px] text-[#5E5A52] font-semibold">
+            G:{employee.google_review_points ?? 0} • V:{employee.video_review_points ?? 0} • F:{employee.feedback_points ?? 0} ({(employee.average_rating || 5.0).toFixed(1)}★)
+          </p>
         </div>
 
         {/* Grooming */}
@@ -393,7 +396,7 @@ export const AdminEmployeeDetailPage: React.FC = () => {
             }`}
           >
             <Star className="w-3.5 h-3.5" />
-            <span>Reviews & Feedback ({google_reviews.length + (customer_feedbacks?.length || 0)})</span>
+            <span>Reviews & Feedback ({google_reviews.length + video_reviews.length + (customer_feedbacks?.length || 0)})</span>
           </button>
 
           <button
@@ -470,7 +473,8 @@ export const AdminEmployeeDetailPage: React.FC = () => {
                     <tr>
                       <th className="px-4 py-3">Date</th>
                       <th className="px-4 py-3">Customer Name</th>
-                      <th className="px-4 py-3">Phone</th>
+                      <th className="px-4 py-3">Phone & WhatsApp</th>
+                      <th className="px-4 py-3">Visit Source</th>
                       <th className="px-4 py-3">Count</th>
                       <th className="px-4 py-3">Status</th>
                       <th className="px-4 py-3">Approved By</th>
@@ -482,7 +486,21 @@ export const AdminEmployeeDetailPage: React.FC = () => {
                       <tr key={c.id} className="hover:bg-[#FAF5FF] transition-colors">
                         <td className="px-4 py-3 font-mono text-[#5E5A52]">{c.activity_date}</td>
                         <td className="px-4 py-3 font-bold text-[#1D1D1B]">{c.customer_name || 'Walk-in Customer'}</td>
-                        <td className="px-4 py-3 text-[#5E5A52]">{c.phone_number || '—'}</td>
+                        <td className="px-4 py-3 text-[#5E5A52]">
+                          <div>{c.phone_number || '—'}</div>
+                          {c.whatsapp_number && (
+                            <div className="text-[10px] text-[#1E7E34] font-semibold">WA: {c.whatsapp_number}</div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-[#5E5A52]">
+                          {c.visit_source ? (
+                            <span className="px-2 py-0.5 rounded-md bg-[#FAF5FF] border border-[#E9D5FF] text-[#7E22CE] text-[10px] font-bold">
+                              {c.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : c.visit_source}
+                            </span>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
                         <td className="px-4 py-3 font-bold text-[#7E22CE]">{c.customers_count}</td>
                         <td className="px-4 py-3">
                           <span
@@ -807,6 +825,22 @@ export const AdminEmployeeDetailPage: React.FC = () => {
                         "{fb.feedback_text}"
                       </p>
 
+                      {fb.screenshot_url && (
+                        <a
+                          href={getMediaUrl(fb.screenshot_url) || '#'}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-2 text-[11px] font-bold text-[#7E22CE] bg-[#FAF5FF] px-2.5 py-1.5 rounded-lg border border-[#D8B4FE] hover:bg-[#F3E8FF]"
+                        >
+                          <img
+                            src={getMediaUrl(fb.screenshot_url) || ''}
+                            alt="Feedback Proof"
+                            className="w-8 h-8 rounded object-cover border border-[#D8B4FE]"
+                          />
+                          <span>View Feedback Photo Proof (+{(fb as any).points ?? 1} pt)</span>
+                        </a>
+                      )}
+
                       {fb.notes && (
                         <p className="text-[10px] text-[#5E5A52] italic">
                           Manager Note: {fb.notes}
@@ -818,7 +852,42 @@ export const AdminEmployeeDetailPage: React.FC = () => {
               )}
             </div>
 
-            {/* 2. Google Maps Verified Reviews */}
+            {/* 2. Video Reviews (5 pts each) */}
+            <div className="space-y-3 pt-3 border-t border-[#E8E6E1]">
+              <h3 className="text-sm font-bold text-[#1D1D1B] flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#7E22CE]" />
+                <span>Customer Video Reviews ({video_reviews.length})</span>
+              </h3>
+              {video_reviews.length === 0 ? (
+                <p className="text-xs text-[#8A8479] italic p-4 bg-[#FAF8F3] rounded-2xl border border-[#E4DFD4]">
+                  No video reviews recorded for this staff member yet.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {video_reviews.map((vr: any) => (
+                    <div key={vr.id} className="bg-[#FAF5FF] border border-[#D8B4FE] rounded-2xl p-4 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-[#1D1D1B] text-xs">{vr.customer_name || 'Video Review'}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-white text-[#7E22CE] border border-[#D8B4FE] font-bold text-[10px]">
+                          +{vr.points ?? 5} pts ({vr.status || 'Pending'})
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#5E5A52]">{vr.notes || 'Customer video testimonial'}</p>
+                      <div className="flex items-center justify-between text-[10px] text-[#8A8479] font-mono">
+                        <span>{vr.video_date}</span>
+                        {vr.video_url && (
+                          <a href={getMediaUrl(vr.video_url) || '#'} target="_blank" rel="noreferrer" className="text-[#7E22CE] font-bold underline">
+                            Watch Video
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* 3. Google Maps Verified Reviews */}
             <div className="space-y-3 pt-3 border-t border-[#E8E6E1]">
               <h3 className="text-sm font-bold text-[#1D1D1B] flex items-center gap-2">
                 <Star className="w-4 h-4 text-amber-500 fill-amber-500" />

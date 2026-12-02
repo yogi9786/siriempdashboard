@@ -217,6 +217,7 @@ class AiSensyService:
         template_params: Optional[List[str]] = None,
         api_key: Optional[str] = None,
         media_url: Optional[str] = None,
+        force_template_params: bool = False,
     ) -> Dict[str, Any]:
         """
         Dispatches a template/campaign message to destination phone number via AiSensy v2 API.
@@ -251,7 +252,7 @@ class AiSensyService:
         # For static approved templates (e.g. customer_purchase_thank_you without {{1}}),
         # templateParams must be [] to prevent Meta parameter count mismatch error.
         send_params_enabled = getattr(settings, "AISENSY_SEND_TEMPLATE_PARAMS", False)
-        params_to_send = template_params if (send_params_enabled and template_params) else []
+        params_to_send = template_params if ((send_params_enabled or force_template_params) and template_params) else []
 
         payload: Dict[str, Any] = {
             "apiKey": resolved_key if not is_placeholder_key else "SIMULATED_KEY",
@@ -541,5 +542,33 @@ class AiSensyService:
             template_params=params,
             api_key=key,
             media_url=media,
+        )
+
+    @classmethod
+    def send_feedback_form_whatsapp(
+        cls,
+        destination: str,
+        customer_name: str,
+        feedback_url: str,
+        staff_name: Optional[str] = None,
+        branch_name: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Dispatches the unique per-customer feedback form link via AiSensy WhatsApp.
+        """
+        master_key = (getattr(settings, "AISENSY_API_KEY", "") or "").strip()
+        camp = (getattr(settings, "AISENSY_CAMPAIGN_FEEDBACK", None) or "customer_feedback_form").strip()
+        key = (getattr(settings, "AISENSY_API_KEY_FEEDBACK", None) or master_key).strip()
+        params = [
+            (customer_name or "Valued Customer").strip(),
+            feedback_url.strip(),
+        ]
+        return cls.send_whatsapp_message(
+            destination=destination,
+            user_name=customer_name or "Valued Customer",
+            template_name=camp,
+            template_params=params,
+            api_key=key,
+            force_template_params=True,
         )
 

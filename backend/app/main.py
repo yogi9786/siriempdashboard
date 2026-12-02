@@ -1,5 +1,6 @@
 import sys
 import os
+import asyncio
 from pathlib import Path
 
 # Automatically ensure workspace root and backend folder are in sys.path
@@ -43,6 +44,7 @@ from backend.app.routers import (
     whatsapp,
     hr,
     products,
+    feedback_forms,
 )
 
 # Setup structured logging
@@ -72,7 +74,31 @@ async def lifespan(app: FastAPI):
             StockService.load_stock_excel_if_needed(db_session)
     except Exception as e:
         logger.warning(f"Manager / Stock sync note: {e}")
-    yield
+
+    async def _feedback_scheduler_loop():
+        from backend.app.core.database import SessionLocal
+        from backend.app.services.feedback_form_service import process_due_feedback_links
+        while True:
+            try:
+                await asyncio.sleep(60)
+                with SessionLocal() as db_session:
+                    dispatched = process_due_feedback_links(db_session)
+                    if dispatched > 0:
+                        logger.info(f"[Feedback Scheduler] Dispatched {dispatched} 12h delayed feedback form link(s).")
+            except asyncio.CancelledError:
+                break
+            except Exception as sched_err:
+                logger.warning(f"[Feedback Scheduler] Loop error: {sched_err}")
+
+    scheduler_task = asyncio.create_task(_feedback_scheduler_loop())
+    try:
+        yield
+    finally:
+        scheduler_task.cancel()
+        try:
+            await scheduler_task
+        except asyncio.CancelledError:
+            pass
     logger.info(f"Shutting down {settings.APP_NAME}...")
 
 
@@ -220,4 +246,5 @@ app.include_router(employee_portal.router)
 app.include_router(whatsapp.router)
 app.include_router(hr.router)
 app.include_router(products.router)
+app.include_router(feedback_forms.router)
 

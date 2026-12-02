@@ -195,6 +195,10 @@ class AdminEmployeeResponse(BaseModel):
     schemes_closed_count: int = 0
     schemes_total_amount: float = 0.0
     reviews_count: int = 0
+    google_review_points: int = 0
+    video_review_points: int = 0
+    feedback_points: int = 0
+    total_points: int = 0
     average_rating: float = 5.0
     attire_compliance_pct: float = 100.0
     created_at: datetime
@@ -389,6 +393,7 @@ class AdminEmployeeDetailResponse(BaseModel):
     customer_activities: List[Dict[str, Any]] = []
     schemes: List[Dict[str, Any]] = []
     google_reviews: List[Dict[str, Any]] = []
+    video_reviews: List[Dict[str, Any]] = []
     attire_records: List[Dict[str, Any]] = []
     gallery_media: List[Dict[str, Any]] = []
     outdoor_areas: List[Dict[str, Any]] = []

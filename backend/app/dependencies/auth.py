@@ -226,6 +226,49 @@ def get_current_manager_or_admin(
     return get_current_manager(token, db)
 
 
+def get_current_manager_hr_or_admin(
+    token: Optional[str] = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+):
+    """
+    Authenticates Manager, HR, or Super Admin.
+    """
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials or session has expired.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if not token:
+        raise credentials_exception
+
+    payload = decode_access_token(token)
+    if payload is None:
+        raise credentials_exception
+
+    user_type = payload.get("user_type")
+    role = str(payload.get("role", "")).upper()
+
+    if user_type == "env_admin" or role in ["SUPER_ADMIN", "ADMIN"]:
+        email = payload.get("email") or settings.ADMIN_EMAIL
+        full_name = payload.get("full_name") or settings.ADMIN_NAME
+        username = payload.get("username") or "superadmin"
+        return SuperAdminIdentity(
+            id=0,
+            username=username,
+            email=email,
+            full_name=full_name,
+            role="SUPER_ADMIN",
+            user_type="env_admin",
+            branch_id=None,
+            is_active=True,
+        )
+
+    if role == "HR":
+        return get_current_hr(token, db)
+
+    return get_current_manager(token, db)
+
+
 
 def get_current_employee(
     token: Optional[str] = Depends(oauth2_scheme),

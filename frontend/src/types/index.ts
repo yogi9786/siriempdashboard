@@ -627,6 +627,10 @@ export interface AdminBranchMetric {
   schemes_count: number;
   schemes_value: number;
   reviews_count: number;
+  google_review_points?: number;
+  video_review_points?: number;
+  feedback_points?: number;
+  total_points?: number;
   average_rating: number;
   outdoor_leads: number;
   outdoor_converted: number;
@@ -711,6 +715,10 @@ export interface AdminBranchSummary {
   schemes_count: number;
   schemes_value: number;
   reviews_count: number;
+  google_review_points?: number;
+  video_review_points?: number;
+  feedback_points?: number;
+  total_points?: number;
   average_rating: number;
   outdoor_leads: number;
   conversion_rate: number;
@@ -763,6 +771,10 @@ export interface AdminEmployee {
   schemes_closed_count: number;
   schemes_total_amount: number;
   reviews_count: number;
+  google_review_points?: number;
+  video_review_points?: number;
+  feedback_points?: number;
+  total_points?: number;
   average_rating: number;
   attire_compliance_pct: number;
   created_at: string;
@@ -791,6 +803,10 @@ export interface AdminEmployeePerformance {
   schemes_count: number;
   schemes_amount: number;
   reviews_count: number;
+  google_review_points?: number;
+  video_review_points?: number;
+  feedback_points?: number;
+  total_points?: number;
   average_rating: number;
   attire_proper: number;
   attire_total: number;
@@ -881,6 +897,17 @@ export interface AdminEmployeeDetail {
     screenshot_url?: string;
     customers_count: number;
     notes?: string;
+  }>;
+  video_reviews?: Array<{
+    id: number;
+    customer_name?: string;
+    customer_phone?: string;
+    video_date: string;
+    videos_count: number;
+    video_url?: string;
+    notes?: string;
+    status?: string;
+    points?: number;
   }>;
   attire_records: Array<{
     id: number;

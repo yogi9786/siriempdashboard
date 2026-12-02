@@ -577,3 +577,94 @@ def test_customer_feedback_image_proof_and_one_point_reward(
         assert any(f.get("screenshot_url") == fb_proof_url and f.get("points") == 1 for f in adm_fb.json()["records"])
     finally:
         settings.MEDIA_DIR = original_media_dir
+
+
+def test_admin_employee_customers_points_and_feedback_form_flow(
+    client, manager_auth_headers, hr_auth_headers, admin_auth_headers
+):
+    emps_res = client.get("/api/v1/employees", headers=manager_auth_headers)
+    assert emps_res.status_code == 200
+    emp = next(e for e in emps_res.json() if e.get("status") == "active")
+    emp_id = emp["id"]
+    emp_full_name = emp["full_name"]
+
+    # Create a multi-customer activity with Sold status, whatsapp_number, and visit_source
+    create_res = client.post(
+        "/api/v1/customers",
+        headers=manager_auth_headers,
+        json={
+            "employee_id": emp_id,
+            "customer_name": "Admin Test Patron",
+            "phone_number": "9988776655",
+            "whatsapp_number": "9988776655",
+            "visit_source": "Tele Calling",
+            "status": "Sold",
+            "customers_count": 2,
+            "breakdown": '[{"name":"Admin Test Patron","phone":"9988776655","whatsapp_number":"9988776655","visit_source":"Tele Calling","status":"Sold","product_value":55000},{"name":"Second Patron","phone":"9988776656","status":"Walkin"}]',
+        },
+    )
+    assert create_res.status_code == 201, create_res.text
+    act_id = create_res.json()["id"]
+
+    # Approve the activity (triggers WhatsApp dispatch + schedules 12h feedback form link)
+    rev_res = client.post(
+        f"/api/v1/customers/{act_id}/review",
+        headers=manager_auth_headers,
+        json={"action": "APPROVE"},
+    )
+    assert rev_res.status_code == 200, rev_res.text
+
+    # Admin employees list & detail should properly sum customers_count, Sold closed count, points, and raw breakdown
+    adm_list = client.get("/api/v1/admin/employees", headers=admin_auth_headers)
+    assert adm_list.status_code == 200
+    emp_row = next(e for e in adm_list.json() if e["id"] == emp_id)
+    assert emp_row["customers_attended_count"] >= 2
+    assert emp_row["customers_closed_count"] >= 1
+    assert "total_points" in emp_row
+
+    adm_detail = client.get(f"/api/v1/admin/employees/{emp_id}", headers=admin_auth_headers)
+    assert adm_detail.status_code == 200
+    detail_json = adm_detail.json()
+    assert "video_reviews" in detail_json
+    assert any(c["id"] == act_id and c["whatsapp_number"] == "9988776655" and c["visit_source"] == "Tele Calling" for c in detail_json["customer_activities"])
+
+    adm_acts = client.get("/api/v1/admin/customer-activities", headers=admin_auth_headers)
+    assert adm_acts.status_code == 200
+    act_row = next(a for a in adm_acts.json() if a["id"] == act_id)
+    assert act_row["breakdown"].startswith("[")
+
+    # Verify 12h scheduled feedback link was created for this activity
+    links_res = client.get("/api/v1/feedback-forms/links", headers=manager_auth_headers)
+    assert links_res.status_code == 200
+    link = next(lk for lk in links_res.json() if lk["activity_id"] == act_id and lk["customer_name"] == "Admin Test Patron")
+    assert link["scheduled_send_at"] is not None
+    assert link["feedback_whatsapp_status"] == "PENDING"
+    link_token = link["token"]
+    link_id = link["id"]
+
+    pub_get = client.get(f"/api/v1/feedback-forms/public/{link_token}")
+    assert pub_get.status_code == 200
+    assert pub_get.json()["customer_name"] == "Admin Test Patron"
+    assert pub_get.json()["staff_name"] == emp_full_name
+    assert pub_get.json()["is_submitted"] is False
+
+    pub_post = client.post(
+        f"/api/v1/feedback-forms/public/{link_token}",
+        json={
+            "staff_name": emp_full_name,
+            "staff_supported": "Yes",
+            "product_explained": "Yes",
+            "how_did_you_know": "Tele Calling",
+            "overall_rating": 5,
+            "will_recommend": "Yes",
+            "suggestions": "Great experience!",
+        },
+    )
+    assert pub_post.status_code == 201
+    assert pub_post.json()["overall_rating"] == 5
+
+    # Manager, HR, and Admin can all view the submitted response
+    for hdrs in (manager_auth_headers, hr_auth_headers, admin_auth_headers):
+        res = client.get("/api/v1/feedback-forms/responses", headers=hdrs)
+        assert res.status_code == 200
+        assert any(r["form_link_id"] == link_id and r["customer_name"] == "Admin Test Patron" for r in res.json())

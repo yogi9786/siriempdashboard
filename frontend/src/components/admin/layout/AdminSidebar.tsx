@@ -21,6 +21,7 @@ import {
   Sparkles,
   ArrowUpRight,
   MessageSquare,
+  ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useAdminBranch } from '../../../context/AdminBranchContext';
@@ -53,6 +54,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
     location.pathname.startsWith('/admin/gold-schemes') ||
     location.pathname.startsWith('/admin/outdoor-marketing') ||
     location.pathname.startsWith('/admin/google-reviews') ||
+    location.pathname.startsWith('/admin/feedback-responses') ||
     location.pathname.startsWith('/admin/attire') ||
     location.pathname.startsWith('/admin/gallery')
   );
@@ -331,6 +333,19 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
               >
                 <Star className="w-3.5 h-3.5" />
                 <span>Google Reviews & Ratings</span>
+              </NavLink>
+
+              <NavLink
+                to="/admin/feedback-responses"
+                onClick={onCloseMobile}
+                className={({ isActive }) =>
+                  `flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    isActive ? 'bg-[#7E22CE] text-white font-semibold' : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
+                  }`
+                }
+              >
+                <ClipboardList className="w-3.5 h-3.5" />
+                <span>Feedback Form DB</span>
               </NavLink>
             </div>
           )}

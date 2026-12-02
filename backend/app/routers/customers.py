@@ -113,6 +113,9 @@ def list_customer_activities(
             or_(
                 CustomerActivity.customer_name.ilike(term),
                 CustomerActivity.phone_number.ilike(term),
+                CustomerActivity.whatsapp_number.ilike(term),
+                CustomerActivity.visit_source.ilike(term),
+                CustomerActivity.visit_source_note.ilike(term),
                 CustomerActivity.notes.ilike(term),
             )
         )
@@ -315,6 +318,9 @@ def create_customer_activity(
         breakdown=activity_data.breakdown,
         customer_name=(activity_data.customer_name or "Customer Interaction").strip(),
         phone_number=(activity_data.phone_number or "").strip(),
+        whatsapp_number=(activity_data.whatsapp_number or "").strip(),
+        visit_source=(activity_data.visit_source or "").strip() or None,
+        visit_source_note=(activity_data.visit_source_note or "").strip() or None,
         dob=activity_data.dob,
         anniversary=activity_data.anniversary,
         product_value=activity_data.product_value or 0.0,
@@ -520,13 +526,21 @@ def _sync_activity_subrecords(record: CustomerActivity, db: Session) -> None:
                 )
                 db.add(gr)
 
-            # 3. Direct Customer Feedback
+            # 3. Direct Customer Feedback (1 point per approved/verified feedback)
             if item.get("has_customer_feedback") or item.get("feedback_text"):
                 try:
                     fb_rating = int(item.get("feedback_rating") or 5)
                 except (ValueError, TypeError):
                     fb_rating = 5
                 fb_text = item.get("feedback_text") or "Showroom direct customer feedback"
+                fb_proof = (
+                    item.get("feedback_screenshot")
+                    or item.get("customer_feedback_proof")
+                    or item.get("feedback_proof_url")
+                    or ""
+                ).strip() or None
+
+                fb_status = "Verified" if is_act_approved else ("Rejected" if is_act_rejected else "Pending")
 
                 cf = CustomerFeedback(
                     branch_id=record.branch_id,
@@ -537,8 +551,9 @@ def _sync_activity_subrecords(record: CustomerActivity, db: Session) -> None:
                     rating=fb_rating,
                     category="Customer Service",
                     feedback_text=fb_text,
+                    screenshot_url=fb_proof,
                     notes=f"Customer direct feedback from interaction. Linked to {tag}",
-                    status="Verified" if is_act_approved else "Pending",
+                    status=fb_status,
                 )
                 db.add(cf)
 
@@ -629,6 +644,12 @@ def _apply_activity_update(record: CustomerActivity, update_data: CustomerActivi
         record.customer_name = update_data.customer_name.strip()
     if update_data.phone_number is not None:
         record.phone_number = update_data.phone_number.strip()
+    if update_data.whatsapp_number is not None:
+        record.whatsapp_number = update_data.whatsapp_number.strip()
+    if update_data.visit_source is not None:
+        record.visit_source = update_data.visit_source.strip() or None
+    if update_data.visit_source_note is not None:
+        record.visit_source_note = update_data.visit_source_note.strip() or None
     if update_data.dob is not None:
         record.dob = update_data.dob
     if update_data.anniversary is not None:
@@ -696,6 +717,9 @@ def _build_activity_response(record: CustomerActivity, mgr_map: Optional[dict] =
         breakdown=getattr(record, 'breakdown', None),
         customer_name=record.customer_name,
         phone_number=record.phone_number,
+        whatsapp_number=getattr(record, 'whatsapp_number', "") or "",
+        visit_source=getattr(record, 'visit_source', None),
+        visit_source_note=getattr(record, 'visit_source_note', None),
         dob=getattr(record, 'dob', None),
         anniversary=getattr(record, 'anniversary', None),
         product_value=getattr(record, 'product_value', 0.0) or 0.0,

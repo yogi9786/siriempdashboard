@@ -433,10 +433,14 @@ class AiSensyService:
                 if specific_customer_index is not None and idx != specific_customer_index:
                     continue
 
-                cust_phone = item.get("phone") or item.get("phone_number")
+                cust_phone = (
+                    item.get("whatsapp_number")
+                    or item.get("phone")
+                    or item.get("phone_number")
+                )
                 if not cust_phone or not str(cust_phone).strip():
-                    if idx == 0 and getattr(activity, "phone_number", None):
-                        cust_phone = activity.phone_number
+                    if idx == 0 and (getattr(activity, "whatsapp_number", None) or getattr(activity, "phone_number", None)):
+                        cust_phone = getattr(activity, "whatsapp_number", None) or activity.phone_number
                     else:
                         continue
 
@@ -478,7 +482,7 @@ class AiSensyService:
 
         # Single customer fallback mode if breakdown was empty or yielded no deliveries
         if not results:
-            cust_phone = getattr(activity, "phone_number", None)
+            cust_phone = getattr(activity, "whatsapp_number", None) or getattr(activity, "phone_number", None)
             if cust_phone and str(cust_phone).strip():
                 cust_name = getattr(activity, "customer_name", None) or "Customer"
                 act_status = getattr(activity, "status", None) or "Walkin"

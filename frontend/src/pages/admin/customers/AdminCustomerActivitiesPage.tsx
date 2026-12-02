@@ -418,7 +418,10 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                     a.phone_number,
                     a.dob,
                     a.anniversary,
-                    a.product_value
+                    a.product_value,
+                    a.whatsapp_number,
+                    a.visit_source,
+                    a.visit_source_note
                   );
 
                   return (
@@ -441,9 +444,22 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                             )}
                           </div>
                           {a.phone_number && (
-                            <div className="font-mono text-[10px] text-[#8A8479] font-normal flex items-center gap-1">
+                            <div className="font-mono text-[10px] text-[#8A8479] font-normal flex items-center gap-1 flex-wrap">
                               <Phone className="w-3 h-3 text-[#8A8479]" />
                               <span>{a.phone_number}</span>
+                              {a.whatsapp_number && (
+                                <span className="text-[#1E7E34] font-semibold">• WA: {a.whatsapp_number}</span>
+                              )}
+                            </div>
+                          )}
+                          {!a.phone_number && a.whatsapp_number && (
+                            <div className="font-mono text-[10px] text-[#1E7E34] font-semibold">
+                              WA: {a.whatsapp_number}
+                            </div>
+                          )}
+                          {a.visit_source && (
+                            <div className="text-[10px] text-[#7E22CE] font-semibold">
+                              Source: {a.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : a.visit_source}
                             </div>
                           )}
                         </div>

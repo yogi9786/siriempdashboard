@@ -9,6 +9,9 @@ from pydantic import BaseModel, Field, field_validator
 class CustomerDetailItem(BaseModel):
     name: Optional[str] = None
     phone: Optional[str] = None
+    whatsapp_number: Optional[str] = None
+    visit_source: Optional[str] = None
+    visit_source_note: Optional[str] = None
     dob: Optional[date] = None
     anniversary: Optional[date] = None
     status: Optional[str] = "Walkin"  # Sold, Exchange, Lost, Walkin, In Hold / Follow Up
@@ -44,6 +47,9 @@ class CustomerActivityCreate(BaseModel):
     customers_count: int = Field(default=1, ge=0)
     customer_name: Optional[str] = "Customer Interaction"
     phone_number: Optional[str] = ""
+    whatsapp_number: Optional[str] = ""
+    visit_source: Optional[str] = None
+    visit_source_note: Optional[str] = None
     dob: Optional[date] = None
     anniversary: Optional[date] = None
     product_value: Optional[float] = 0.0
@@ -117,7 +123,7 @@ class CustomerActivityCreate(BaseModel):
         val = str(v).strip()
         return val if val else "Customer Interaction"
 
-    @field_validator("phone_number", mode="before")
+    @field_validator("phone_number", "whatsapp_number", mode="before")
     @classmethod
     def parse_phone_number(cls, v: Any) -> str:
         if v is None:
@@ -137,6 +143,9 @@ class CustomerActivityUpdate(BaseModel):
     customers_count: Optional[int] = Field(default=None, ge=0)
     customer_name: Optional[str] = None
     phone_number: Optional[str] = None
+    whatsapp_number: Optional[str] = None
+    visit_source: Optional[str] = None
+    visit_source_note: Optional[str] = None
     dob: Optional[date] = None
     anniversary: Optional[date] = None
     product_value: Optional[float] = None
@@ -194,6 +203,9 @@ class CustomerActivityResponse(BaseModel):
     breakdown: Optional[str] = None
     customer_name: Optional[str] = "Customer Interaction"
     phone_number: Optional[str] = ""
+    whatsapp_number: Optional[str] = ""
+    visit_source: Optional[str] = None
+    visit_source_note: Optional[str] = None
     dob: Optional[date] = None
     anniversary: Optional[date] = None
     product_value: Optional[float] = 0.0
@@ -406,11 +418,14 @@ class EmployeePointsSummary(BaseModel):
     employee_name: str
     google_review_points: int = 0
     video_review_points: int = 0
+    feedback_points: int = 0
     total_points: int = 0
     approved_google_reviews: int = 0
     approved_video_reviews: int = 0
+    approved_feedbacks: int = 0
     pending_google_reviews: int = 0
     pending_video_reviews: int = 0
+    pending_feedbacks: int = 0
 
 
 # ----------------------------------------------------

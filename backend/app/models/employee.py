@@ -39,6 +39,7 @@ class Employee(Base):
     call_logs = relationship("EmployeeCallLog", back_populates="employee", cascade="all, delete-orphan")
     google_reviews = relationship("GoogleReview", back_populates="employee", cascade="all, delete-orphan")
     video_reviews = relationship("VideoReview", back_populates="employee", cascade="all, delete-orphan")
+    customer_feedbacks = relationship("CustomerFeedback", back_populates="employee", cascade="all, delete-orphan")
 
     @property
     def google_review_points(self) -> int:
@@ -77,11 +78,29 @@ class Employee(Base):
         self._video_review_points = value
 
     @property
+    def feedback_points(self) -> int:
+        cached = getattr(self, "_feedback_points", None)
+        if cached is not None:
+            return cached
+        if "manager" in (self.designation or "").lower():
+            return 0
+        if not self.customer_feedbacks:
+            return 0
+        return sum(
+            f.points for f in self.customer_feedbacks
+            if (f.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"]
+        )
+
+    @feedback_points.setter
+    def feedback_points(self, value: int):
+        self._feedback_points = value
+
+    @property
     def total_points(self) -> int:
         cached = getattr(self, "_total_points", None)
         if cached is not None:
             return cached
-        return self.google_review_points + self.video_review_points
+        return self.google_review_points + self.video_review_points + self.feedback_points
 
     @total_points.setter
     def total_points(self, value: int):

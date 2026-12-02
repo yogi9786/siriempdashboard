@@ -77,6 +77,7 @@ export interface Employee {
   notes?: string;
   google_review_points?: number;
   video_review_points?: number;
+  feedback_points?: number;
   total_points?: number;
   created_at?: string;
   updated_at?: string;
@@ -130,6 +131,9 @@ export interface CustomerDetailItem {
   id?: number | string;
   name?: string;
   phone?: string;
+  whatsapp_number?: string;
+  visit_source?: string;
+  visit_source_note?: string;
   dob?: string;
   anniversary?: string;
   status: 'Sold' | 'Exchange' | 'Lost' | 'Walkin' | 'Window Shopping' | 'In Hold / Follow Up' | 'In Hold' | 'Follow Up' | string;
@@ -164,6 +168,8 @@ export interface CustomerDetailItem {
   has_customer_feedback?: boolean;
   feedback_rating?: number;
   feedback_text?: string;
+  feedback_screenshot?: string;
+  customer_feedback_proof?: string;
 }
 
 export interface CustomerActivity {
@@ -179,6 +185,9 @@ export interface CustomerActivity {
   customer_details?: CustomerDetailItem[];
   customer_name?: string;
   phone_number?: string;
+  whatsapp_number?: string;
+  visit_source?: string;
+  visit_source_note?: string;
   dob?: string;
   anniversary?: string;
   product_value?: number;
@@ -218,11 +227,14 @@ export interface EmployeeDashboardSummary {
   total_points?: number;
   google_review_points?: number;
   video_review_points?: number;
+  feedback_points?: number;
   approved_google_reviews?: number;
   approved_video_reviews?: number;
+  approved_feedbacks?: number;
   pending_reviews_count?: number;
   pending_google_reviews?: number;
   pending_video_reviews?: number;
+  pending_feedbacks?: number;
   total_outdoor_duties?: number;
   total_outdoor_customers?: number;
   pending_outdoor_duties?: number;
@@ -276,6 +288,7 @@ export interface EmployeePointsRanking {
   city: string;
   google_review_points: number;
   video_review_points: number;
+  feedback_points?: number;
   total_points: number;
   pending_points: number;
 }
@@ -336,11 +349,14 @@ export interface EmployeePointsSummary {
   employee_name: string;
   google_review_points: number;
   video_review_points: number;
+  feedback_points?: number;
   total_points: number;
   approved_google_reviews: number;
   approved_video_reviews: number;
+  approved_feedbacks?: number;
   pending_google_reviews: number;
   pending_video_reviews: number;
+  pending_feedbacks?: number;
 }
 
 export interface AttireRecord {
@@ -990,8 +1006,10 @@ export interface CustomerFeedback {
   rating: number; // 1 to 5
   category: string;
   feedback_text: string;
+  screenshot_url?: string | null;
   notes?: string | null;
-  status: 'Verified' | 'Follow-up Required' | 'Resolved' | string;
+  status: 'Verified' | 'Follow-up Required' | 'Resolved' | 'Pending' | 'Rejected' | string;
+  points?: number;
   created_at?: string;
   updated_at?: string;
 }

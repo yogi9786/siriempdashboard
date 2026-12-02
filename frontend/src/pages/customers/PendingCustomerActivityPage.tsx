@@ -58,6 +58,7 @@ const getSubrecordDetails = (breakdownStr?: string | null) => {
   let hasFeedback = false;
   let feedbackRating = 5;
   let feedbackText = '';
+  let feedbackScreenshot = '';
   let hasVideoReview = false;
   let videosCount = 1;
   let videoTitle = '';
@@ -144,10 +145,13 @@ const getSubrecordDetails = (breakdownStr?: string | null) => {
           reviewScreenshot = revScreen || '';
         }
 
-        if (!hasFeedback && (item.has_customer_feedback || item.feedback_text || item.feedback?.rating)) {
+        const fbScreen = item.feedback_screenshot || item.customer_feedback_proof || item.feedback_proof_url;
+        if (fbScreen) addPhoto(fbScreen);
+        if (!hasFeedback && (item.has_customer_feedback || item.feedback_text || fbScreen || item.feedback?.rating)) {
           hasFeedback = true;
           feedbackRating = item.feedback_rating || item.feedback?.rating || 5;
           feedbackText = item.feedback_text || item.feedback?.comments || '';
+          feedbackScreenshot = fbScreen || '';
         }
 
         const vidScreen = item.video_screenshot || item.video_review_proof || item.videoScreenshot;
@@ -178,6 +182,7 @@ const getSubrecordDetails = (breakdownStr?: string | null) => {
     hasFeedback,
     feedbackRating,
     feedbackText,
+    feedbackScreenshot,
     hasVideoReview,
     videosCount,
     videoTitle,
@@ -213,7 +218,7 @@ const hasQueuedWhatsapp = (act: CustomerActivity): boolean => {
   if (act.notes && act.notes.includes('[WhatsApp Dispatch Queued on Manager Approval]')) {
     return true;
   }
-  const cleanPhone = (act.phone_number || '').replace(/\D/g, '');
+  const cleanPhone = (act.whatsapp_number || act.phone_number || '').replace(/\D/g, '');
   if (cleanPhone.length >= 10) {
     return true;
   }
@@ -222,7 +227,7 @@ const hasQueuedWhatsapp = (act: CustomerActivity): boolean => {
       const parsed = JSON.parse(act.breakdown);
       if (Array.isArray(parsed)) {
         return parsed.some((p: any) => {
-          const ph = (p.phone || p.phone_number || '').replace(/\D/g, '');
+          const ph = (p.whatsapp_number || p.phone || p.phone_number || '').replace(/\D/g, '');
           return ph.length >= 10 || p.send_whatsapp_on_approval || p.queued_whatsapp;
         });
       }
@@ -957,12 +962,24 @@ export const PendingCustomerActivityPage: React.FC = () => {
                         )}
                       </div>
                       {act.phone_number ? (
-                        <div className="text-[11px] text-[#536B8A] font-mono flex items-center gap-1">
+                        <div className="text-[11px] text-[#536B8A] font-mono flex items-center gap-1 flex-wrap">
                           <Phone className="w-3 h-3 text-[#8A8479]" />
                           <a href={`tel:${act.phone_number}`} className="hover:underline">{act.phone_number}</a>
+                          {act.whatsapp_number && (
+                            <span className="text-[10px] text-[#1E7E34] font-semibold">• WA: {act.whatsapp_number}</span>
+                          )}
+                        </div>
+                      ) : act.whatsapp_number ? (
+                        <div className="text-[11px] text-[#1E7E34] font-mono flex items-center gap-1">
+                          <span>WA: {act.whatsapp_number}</span>
                         </div>
                       ) : (
                         <span className="text-[10px] text-[#8A8479] italic block">No phone</span>
+                      )}
+                      {act.visit_source && (
+                        <div className="text-[10px] text-[#7E22CE] font-semibold mt-0.5">
+                          Source: {act.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : act.visit_source}
+                        </div>
                       )}
                       {(act.dob || act.anniversary) && (
                         <div className="text-[9px] text-[#B97855] font-medium flex items-center gap-2">
@@ -1194,13 +1211,25 @@ export const PendingCustomerActivityPage: React.FC = () => {
                           <span>{act.customer_name || 'Walk-in Customer'}</span>
                         </div>
                         {act.phone_number ? (
-                          <div className="flex items-center gap-1.5 text-[11px] text-[#536B8A] mt-1 font-mono font-semibold">
+                          <div className="flex items-center gap-1.5 text-[11px] text-[#536B8A] mt-1 font-mono font-semibold flex-wrap">
                             <Phone className="w-3 h-3 text-[#8A8479]" />
                             <span>{act.phone_number}</span>
+                            {act.whatsapp_number && (
+                              <span className="text-[10px] text-[#1E7E34]">• WA: {act.whatsapp_number}</span>
+                            )}
+                          </div>
+                        ) : act.whatsapp_number ? (
+                          <div className="text-[11px] text-[#1E7E34] mt-1 font-mono font-semibold">
+                            WA: {act.whatsapp_number}
                           </div>
                         ) : (
                           <div className="text-[11px] text-[#8A8479] italic mt-0.5">
                             No phone provided
+                          </div>
+                        )}
+                        {act.visit_source && (
+                          <div className="text-[10px] text-[#7E22CE] font-semibold mt-0.5">
+                            Source: {act.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : act.visit_source}
                           </div>
                         )}
                         {(act.dob || act.anniversary) && (
@@ -1715,8 +1744,16 @@ export const PendingCustomerActivityPage: React.FC = () => {
                         <div className="text-[#1D1D1B] font-bold mt-0.5">{inspectActivity.customer_name}</div>
                       </div>
                       <div className="p-3 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4]">
-                        <span className="text-[10px] uppercase text-[#8A8479] font-bold">Phone Number</span>
+                        <span className="text-[10px] uppercase text-[#8A8479] font-bold">Phone / WhatsApp</span>
                         <div className="text-[#536B8A] font-mono font-bold mt-0.5">{inspectActivity.phone_number || 'N/A'}</div>
+                        {inspectActivity.whatsapp_number && (
+                          <div className="text-[#1E7E34] font-mono text-xs font-bold mt-0.5">WA: {inspectActivity.whatsapp_number}</div>
+                        )}
+                        {inspectActivity.visit_source && (
+                          <div className="text-[#7E22CE] text-[11px] font-bold mt-1">
+                            Source: {inspectActivity.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : inspectActivity.visit_source}
+                          </div>
+                        )}
                       </div>
                       <div className="p-3 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4]">
                         <span className="text-[10px] uppercase text-[#8A8479] font-bold">Outcome / Status</span>
@@ -1933,14 +1970,35 @@ export const PendingCustomerActivityPage: React.FC = () => {
                     {/* Direct Customer Feedback */}
                     {b.hasFeedback && (
                       <div className="p-3.5 rounded-2xl bg-[#F5EDF1] border border-[#E5CFDB]">
-                        <span className="text-xs font-bold text-[#6B4657] flex items-center gap-1.5">
-                          <MessageSquareHeart className="w-4 h-4 text-[#BE185D]" />
-                          Direct Customer Feedback ({b.feedbackRating || 5}★)
-                        </span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#6B4657] flex items-center gap-1.5">
+                            <MessageSquareHeart className="w-4 h-4 text-[#BE185D]" />
+                            Direct Customer Feedback ({b.feedbackRating || 5}★)
+                          </span>
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-100 text-pink-800">
+                            +1 Point on Approval
+                          </span>
+                        </div>
                         {b.feedbackText && (
                           <p className="text-xs text-[#1D1D1B] mt-1 italic">
                             "{b.feedbackText}"
                           </p>
+                        )}
+                        {b.feedbackScreenshot && (
+                          <div className="mt-2.5 pt-2 border-t border-pink-200">
+                            <span className="text-[10px] uppercase font-bold text-[#BE185D] block mb-1.5">
+                              Customer Feedback Photo Proof:
+                            </span>
+                            <div className="w-full max-w-sm rounded-xl overflow-hidden border border-pink-200 bg-white p-1">
+                              <img
+                                src={getMediaUrl(b.feedbackScreenshot)}
+                                alt="Customer Feedback Proof"
+                                onClick={() => setViewProofUrl(getMediaUrl(b.feedbackScreenshot))}
+                                className="w-full max-h-52 object-contain rounded-lg cursor-pointer hover:opacity-90"
+                                title="Click to view full image"
+                              />
+                            </div>
+                          </div>
                         )}
                       </div>
                     )}
@@ -1948,7 +2006,7 @@ export const PendingCustomerActivityPage: React.FC = () => {
                     {/* Any Other Attached Employee Photos / Proofs */}
                     {(() => {
                       const shown = new Set(
-                        [b.soldImageUrl, b.fieldPhotoUrl, b.videoScreenshot, b.reviewScreenshot].filter(Boolean)
+                        [b.soldImageUrl, b.fieldPhotoUrl, b.videoScreenshot, b.reviewScreenshot, b.feedbackScreenshot].filter(Boolean)
                       );
                       const extraPhotos = b.allPhotos.filter((u) => !shown.has(u));
                       if (extraPhotos.length === 0) return null;

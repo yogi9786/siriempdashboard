@@ -350,3 +350,230 @@ def test_sold_stock_inventory_requires_manager_approval(client, manager_auth_hea
     cat_rejected = client.get("/api/v1/products/sold/catalog", params={"search": "APR-TAG-1"})
     assert cat_rejected.status_code == 200
     assert not any(it["tag_no"] == "APR-TAG-1" for it in cat_rejected.json()["items"])
+
+
+def test_customer_log_whatsapp_and_visit_source(client, manager_auth_headers, employee_auth_headers, hr_auth_headers, admin_auth_headers):
+    """Verify whatsapp_number, visit_source, and visit_source_note work across Employee, Manager, HR, and Admin customer logs."""
+    # 1. Employee creates customer log with WhatsApp number and Visit Source + Note
+    emp_bd = json.dumps([
+        {
+            "id": 1,
+            "name": "Lakshmi Source Test",
+            "phone": "9845001122",
+            "whatsapp_number": "9845009988",
+            "visit_source": "Social Media",
+            "visit_source_note": "Instagram bridal reel",
+            "status": "Sold",
+            "product_value": 55000,
+        }
+    ])
+    res_emp = client.post(
+        "/api/v1/employee/customers",
+        json={
+            "customer_name": "Lakshmi Source Test",
+            "phone_number": "9845001122",
+            "whatsapp_number": "9845009988",
+            "visit_source": "Social Media",
+            "visit_source_note": "Instagram bridal reel",
+            "customers_count": 1,
+            "product_value": 55000,
+            "breakdown": emp_bd,
+            "activity_date": str(date.today()),
+            "status": "Sold",
+        },
+        headers=employee_auth_headers,
+    )
+    assert res_emp.status_code in (200, 201), res_emp.text
+    emp_data = res_emp.json()
+    assert emp_data["whatsapp_number"] == "9845009988"
+    assert emp_data["visit_source"] == "Social Media"
+    assert emp_data["visit_source_note"] == "Instagram bridal reel"
+
+    # 2. Employee updates visit source & WhatsApp number
+    emp_bd_upd = json.dumps([
+        {
+            "id": 1,
+            "name": "Lakshmi Source Test",
+            "phone": "9845001122",
+            "whatsapp_number": "9845007766",
+            "visit_source": "Reference",
+            "visit_source_note": "Referred by Mrs. Kavya",
+            "status": "Sold",
+            "product_value": 55000,
+        }
+    ])
+    res_emp_upd = client.put(
+        f"/api/v1/employee/customers/{emp_data['id']}",
+        json={
+            "customer_name": "Lakshmi Source Test",
+            "phone_number": "9845001122",
+            "whatsapp_number": "9845007766",
+            "visit_source": "Reference",
+            "visit_source_note": "Referred by Mrs. Kavya",
+            "customers_count": 1,
+            "product_value": 55000,
+            "breakdown": emp_bd_upd,
+            "activity_date": str(date.today()),
+            "status": "Sold",
+        },
+        headers=employee_auth_headers,
+    )
+    assert res_emp_upd.status_code == 200, res_emp_upd.text
+    assert res_emp_upd.json()["whatsapp_number"] == "9845007766"
+    assert res_emp_upd.json()["visit_source"] == "Reference"
+    assert res_emp_upd.json()["visit_source_note"] == "Referred by Mrs. Kavya"
+
+    # 3. Manager creates customer log with WhatsApp number and Tele Calling source
+    mgr_bd = json.dumps([
+        {
+            "id": 1,
+            "name": "Ramesh Tele Test",
+            "phone": "9911223344",
+            "whatsapp_number": "9911225566",
+            "visit_source": "Tele Calling",
+            "visit_source_note": "Followup call by showroom desk",
+            "status": "Interested",
+            "product_value": 0,
+        }
+    ])
+    res_mgr = client.post(
+        "/api/v1/customers",
+        json={
+            "employee_id": emp_data["employee_id"],
+            "customer_name": "Ramesh Tele Test",
+            "phone_number": "9911223344",
+            "whatsapp_number": "9911225566",
+            "visit_source": "Tele Calling",
+            "visit_source_note": "Followup call by showroom desk",
+            "customers_count": 1,
+            "product_value": 0,
+            "breakdown": mgr_bd,
+            "activity_date": str(date.today()),
+            "status": "Interested",
+        },
+        headers=manager_auth_headers,
+    )
+    assert res_mgr.status_code in (200, 201), res_mgr.text
+    mgr_data = res_mgr.json()
+    assert mgr_data["whatsapp_number"] == "9911225566"
+    assert mgr_data["visit_source"] == "Tele Calling"
+    assert mgr_data["visit_source_note"] == "Followup call by showroom desk"
+
+    # 4. Manager updates with Direct Walkin
+    res_mgr_upd = client.patch(
+        f"/api/v1/customers/{mgr_data['id']}",
+        json={
+            "visit_source": "Direct Walkin",
+            "whatsapp_number": "9911227788",
+        },
+        headers=manager_auth_headers,
+    )
+    assert res_mgr_upd.status_code == 200, res_mgr_upd.text
+    assert res_mgr_upd.json()["visit_source"] == "Direct Walkin"
+    assert res_mgr_upd.json()["whatsapp_number"] == "9911227788"
+
+    # 5. HR and Admin endpoints also return whatsapp_number and visit_source
+    hr_res = client.get("/api/v1/hr/customers", params={"search": "9845007766"}, headers=hr_auth_headers)
+    assert hr_res.status_code == 200, hr_res.text
+    assert any(r["id"] == emp_data["id"] and r["visit_source"] == "Reference" and r["whatsapp_number"] == "9845007766" for r in hr_res.json())
+
+    adm_res = client.get("/api/v1/admin/customer-activities", params={"search": "9911227788"}, headers=admin_auth_headers)
+    assert adm_res.status_code == 200, adm_res.text
+    assert any(r["id"] == mgr_data["id"] and r["visit_source"] == "Direct Walkin" and r["whatsapp_number"] == "9911227788" for r in adm_res.json())
+
+
+def test_customer_feedback_image_proof_and_one_point_reward(
+    client, manager_auth_headers, employee_auth_headers, hr_auth_headers, admin_auth_headers, tmp_path
+):
+    """Verify optional image proof upload for customer feedback and +1 point credit across Employee, Manager, HR, and Admin."""
+    original_media_dir = settings.MEDIA_DIR
+    settings.MEDIA_DIR = str(tmp_path)
+    try:
+        # 1. Upload feedback photo proof
+        upload_res = client.post(
+            "/api/v1/feedback/upload-screenshot",
+            files={"file": ("fb_proof.png", b"\x89PNG\r\n\x1a\n\x00\x00", "image/png")},
+        )
+        assert upload_res.status_code == 201, upload_res.text
+        fb_proof_url = upload_res.json()["screenshot_url"]
+        assert fb_proof_url.startswith("/media/")
+
+        # Baseline employee points before feedback approval
+        pts_before = client.get("/api/v1/employee/reviews/points", headers=employee_auth_headers)
+        assert pts_before.status_code == 200
+        before_fb_pts = pts_before.json()["feedback_points"]
+        before_total = pts_before.json()["total_points"]
+
+        # 2. Employee submits customer log with feedback + image proof
+        bd = json.dumps([
+            {
+                "id": 1,
+                "name": "Feedback Proof Cust",
+                "phone": "9811223344",
+                "status": "Sold",
+                "product_value": 42000,
+                "has_customer_feedback": True,
+                "feedback_rating": 5,
+                "feedback_text": "Excellent guidance and finish!",
+                "feedback_screenshot": fb_proof_url,
+            }
+        ])
+        create_res = client.post(
+            "/api/v1/employee/customers",
+            json={
+                "customer_name": "Feedback Proof Cust",
+                "phone_number": "9811223344",
+                "customers_count": 1,
+                "product_value": 42000,
+                "breakdown": bd,
+                "activity_date": str(date.today()),
+                "status": "Sold",
+            },
+            headers=employee_auth_headers,
+        )
+        assert create_res.status_code in (200, 201), create_res.text
+        act_id = create_res.json()["id"]
+        emp_id = create_res.json()["employee_id"]
+
+        # Pending -> 0 extra feedback points yet
+        pts_pending = client.get("/api/v1/employee/reviews/points", headers=employee_auth_headers)
+        assert pts_pending.json()["feedback_points"] == before_fb_pts
+
+        # 3. Manager approves -> +1 feedback point credited and proof URL preserved
+        rev_res = client.post(
+            f"/api/v1/customers/{act_id}/review",
+            json={"action": "APPROVE"},
+            headers=manager_auth_headers,
+        )
+        assert rev_res.status_code == 200, rev_res.text
+
+        pts_after = client.get("/api/v1/employee/reviews/points", headers=employee_auth_headers)
+        assert pts_after.status_code == 200
+        assert pts_after.json()["feedback_points"] == before_fb_pts + 1
+        assert pts_after.json()["total_points"] == before_total + 1
+
+        # Manager points-ranking reflects +1 feedback_point
+        mgr_rank = client.get("/api/v1/employees/points-ranking", headers=manager_auth_headers)
+        assert mgr_rank.status_code == 200
+        mgr_emp = next(r for r in mgr_rank.json() if r["employee_id"] == emp_id)
+        assert mgr_emp["feedback_points"] >= before_fb_pts + 1
+        assert mgr_emp["total_points"] >= before_total + 1
+
+        # HR review-points reflects feedback + screenshot_url
+        hr_pts = client.get("/api/v1/hr/review-points", headers=hr_auth_headers)
+        assert hr_pts.status_code == 200
+        assert any(f.get("screenshot_url") == fb_proof_url and f["employee_id"] == emp_id for f in hr_pts.json()["customer_feedbacks"])
+        hr_emp = next(e for e in hr_pts.json()["employees"] if e["id"] == emp_id)
+        assert hr_emp["feedback_points"] >= before_fb_pts + 1
+
+        # Admin points-ranking & feedback overview reflect feedback_points & screenshot_url
+        adm_rank = client.get("/api/v1/admin/employees/points-ranking", headers=admin_auth_headers)
+        assert adm_rank.status_code == 200
+        adm_emp = next(e for e in adm_rank.json() if e["employee_id"] == emp_id)
+        assert adm_emp["feedback_points"] >= before_fb_pts + 1
+
+        adm_fb = client.get("/api/v1/feedback/admin/all", headers=admin_auth_headers)
+        assert adm_fb.status_code == 200
+        assert any(f.get("screenshot_url") == fb_proof_url and f.get("points") == 1 for f in adm_fb.json()["records"])
+    finally:
+        settings.MEDIA_DIR = original_media_dir

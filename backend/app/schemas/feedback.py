@@ -10,6 +10,7 @@ class FeedbackBase(BaseModel):
     rating: int = 5
     category: str = "Customer Service"
     feedback_text: str
+    screenshot_url: Optional[str] = None
     notes: Optional[str] = None
     status: str = "Verified"
 
@@ -25,6 +26,7 @@ class FeedbackUpdate(BaseModel):
     rating: Optional[int] = None
     category: Optional[str] = None
     feedback_text: Optional[str] = None
+    screenshot_url: Optional[str] = None
     notes: Optional[str] = None
     status: Optional[str] = None
 
@@ -38,6 +40,7 @@ class FeedbackResponse(FeedbackBase):
     employee_name: Optional[str] = None
     employee_code: Optional[str] = None
     feedback_date: date
+    points: int = 0
     created_at: datetime
     updated_at: datetime
 

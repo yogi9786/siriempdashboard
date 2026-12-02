@@ -21,6 +21,7 @@ class CustomerFeedback(Base):
     rating = Column(Integer, default=5, nullable=False)  # 1 to 5 stars
     category = Column(String(100), default="Customer Service", nullable=False)  # Customer Service, Hospitality, Scheme Guidance, Product Selection, Overall Experience
     feedback_text = Column(Text, nullable=False)
+    screenshot_url = Column(String(255), nullable=True)  # Optional image proof
     notes = Column(Text, nullable=True)
     status = Column(String(50), default="Verified", nullable=False)  # Verified, Follow-up Required, Resolved
     created_at = Column(DateTime, default=utcnow, nullable=False)
@@ -28,4 +29,11 @@ class CustomerFeedback(Base):
 
     # Relationships
     branch = relationship("Branch")
-    employee = relationship("Employee")
+    employee = relationship("Employee", back_populates="customer_feedbacks")
+
+    @property
+    def points(self) -> int:
+        st = (self.status or "").upper()
+        if st in ["APPROVED", "VERIFIED", "PUBLISHED"]:
+            return 1
+        return 0

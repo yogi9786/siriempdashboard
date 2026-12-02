@@ -256,6 +256,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
   const [uploadingGoogleProofIdx, setUploadingGoogleProofIdx] = useState<number | null>(null);
   const [previewProofUrl, setPreviewProofUrl] = useState<string | null>(null);
   const [uploadingVideoProofIdx, setUploadingVideoProofIdx] = useState<number | null>(null);
+  const [uploadingFeedbackProofIdx, setUploadingFeedbackProofIdx] = useState<number | null>(null);
   const [uploadingSoldPhotoIdx, setUploadingSoldPhotoIdx] = useState<number | null>(null);
 
   
@@ -351,7 +352,10 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         initialData.phone_number,
         initialData.dob,
         initialData.anniversary,
-        initialData.product_value
+        initialData.product_value,
+        initialData.whatsapp_number,
+        initialData.visit_source,
+        initialData.visit_source_note
       );
       setCustomerItems(parsedItems);
       parsedItems.forEach((item, itemIdx) => {
@@ -388,6 +392,9 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
             id: i + 1,
             name: '',
             phone: '',
+            whatsapp_number: '',
+            visit_source: '',
+            visit_source_note: '',
             dob: '',
             anniversary: '',
             status: 'Window Shopping', exchange_type: 'Gold', sold_image_url: '', scheme_reminder_date: '', scheme_notes: '',
@@ -409,6 +416,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
             has_customer_feedback: false,
             feedback_rating: 5,
             feedback_text: '',
+            feedback_screenshot: '',
           }))
         );
       } else {
@@ -434,6 +442,9 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
             id: i + 1,
             name: '',
             phone: '',
+            whatsapp_number: '',
+            visit_source: '',
+            visit_source_note: '',
             dob: '',
             anniversary: '',
             status: 'Window Shopping', exchange_type: 'Gold', sold_image_url: '', scheme_reminder_date: '', scheme_notes: '',
@@ -455,6 +466,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
             has_customer_feedback: false,
             feedback_rating: 5,
             feedback_text: '',
+            feedback_screenshot: '',
           });
         }
       } else if (updated.length > validCount) {
@@ -519,11 +531,42 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         if (field === 'has_customer_feedback' && !value) {
           updated.feedback_text = '';
           updated.feedback_rating = 5;
+          updated.feedback_screenshot = '';
         }
 
         return updated;
       })
     );
+  };
+
+  const handleFeedbackProofUpload = async (idx: number, file: File) => {
+    if (!file) return;
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!validTypes.includes(file.type.toLowerCase())) {
+      toastError('Please upload a valid image (PNG, JPG, or WebP).');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toastError('Image file size must be less than 10MB.');
+      return;
+    }
+
+    try {
+      setUploadingFeedbackProofIdx(idx);
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await api.post('/api/v1/feedback/upload-screenshot', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const url = res.data.screenshot_url || res.data.photo_url || res.data.url;
+      handleCustomerFieldChange(idx, 'feedback_screenshot', url);
+      success('Customer feedback photo proof attached.');
+    } catch (err: any) {
+      console.error('Failed to upload feedback proof:', err);
+      toastError(err.response?.data?.detail || 'Failed to upload photo proof.');
+    } finally {
+      setUploadingFeedbackProofIdx(null);
+    }
   };
 
   const handleGoogleProofUpload = async (idx: number, file: File) => {
@@ -580,8 +623,9 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
   const isEmployeePortal = apiBaseUrl.includes('/employee/');
 
   const handleSendWhatsappSingle = async (idx: number, cust: CustomerDetailItem) => {
-    if (!cust.phone || !cust.phone.trim()) {
-      toastError(`Please enter a valid phone number for ${cust.name || `Customer #${idx + 1}`} first.`);
+    const waTarget = (cust.whatsapp_number || cust.phone || '').trim();
+    if (!waTarget) {
+      toastError(`Please enter a valid WhatsApp or phone number for ${cust.name || `Customer #${idx + 1}`} first.`);
       return;
     }
 
@@ -605,7 +649,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
 
       if (res.data?.success) {
         success(
-          `WhatsApp message dispatched to ${cust.name || 'Customer'} (${cust.phone}) via AiSensy.`
+          `WhatsApp message dispatched to ${cust.name || 'Customer'} (${cust.whatsapp_number || cust.phone}) via AiSensy.`
         );
       } else {
         toastError(res.data?.results?.[0]?.error || 'Failed to dispatch WhatsApp message.');
@@ -633,6 +677,8 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         : 'Customer Interaction');
 
     const phoneClean = firstCustomer?.phone ? firstCustomer.phone.trim() : '';
+    const whatsappClean = firstCustomer?.whatsapp_number ? firstCustomer.whatsapp_number.trim() : '';
+    const visitSourceClean = firstCustomer?.visit_source ? firstCustomer.visit_source.trim() : '';
     const dobClean =
       firstCustomer?.dob && firstCustomer.dob.trim()
         ? firstCustomer.dob.trim().split('T')[0]
@@ -647,6 +693,8 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       customers_count: itemsToUse.length,
       customer_name: customerNameClean,
       phone_number: phoneClean,
+      whatsapp_number: whatsappClean,
+      visit_source: visitSourceClean || null,
       dob: dobClean,
       anniversary: annivClean,
       product_value: typeof totalVal === 'number' && !isNaN(totalVal) ? totalVal : 0,
@@ -688,10 +736,17 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         toastError(`Please enter a valid 10-digit mobile number for customer ${item.name ? `"${item.name}"` : `#${i + 1}`}.`);
         return;
       }
+      const rawWa = (item.whatsapp_number || '').trim().replace(/\D/g, '');
+      if (rawWa.length > 0 && rawWa.length < 10) {
+        toastError(`Please enter a valid 10-digit WhatsApp number for customer ${item.name ? `"${item.name}"` : `#${i + 1}`}.`);
+        return;
+      }
     }
 
     const hasValidPhone = customerItems.some(
-      (c) => (c.phone || '').trim().replace(/\D/g, '').length >= 10
+      (c) =>
+        (c.whatsapp_number || '').trim().replace(/\D/g, '').length >= 10 ||
+        (c.phone || '').trim().replace(/\D/g, '').length >= 10
     );
 
     try {
@@ -755,7 +810,10 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       // WhatsApp will NOT be sent now, but queued for dispatch when Showroom Manager approves!
       const queuedItems = enrichedItems.map((item) => ({
         ...item,
-        send_whatsapp_on_approval: Boolean(item.phone && item.phone.trim().replace(/\D/g, '').length >= 10),
+        send_whatsapp_on_approval: Boolean(
+          (item.whatsapp_number && item.whatsapp_number.trim().replace(/\D/g, '').length >= 10) ||
+          (item.phone && item.phone.trim().replace(/\D/g, '').length >= 10)
+        ),
         queued_whatsapp: true,
       }));
 
@@ -1085,13 +1143,13 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                       </span>
 
                       {/* Direct Send WhatsApp Button for this customer */}
-                      {item.phone && item.phone.trim().length >= 10 && (
+                      {((item.whatsapp_number && item.whatsapp_number.trim().length >= 10) || (item.phone && item.phone.trim().length >= 10)) && (
                         <button
                           type="button"
                           onClick={() => handleSendWhatsappSingle(idx, item)}
                           disabled={sendingWhatsappIdx === idx || isSendingWhatsappAll}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E8F8EE] hover:bg-[#D1F2DD] border border-[#A6E7B9] text-[#1E7E34] text-[11px] font-bold transition-all cursor-pointer shadow-2xs hover:scale-[1.02] disabled:opacity-50"
-                          title={`Send "${item.status || 'Walkin'}" WhatsApp message directly to ${item.phone}`}
+                          title={`Send "${item.status || 'Walkin'}" WhatsApp message directly to ${item.whatsapp_number || item.phone}`}
                         >
                           <WhatsAppIcon className={`w-3.5 h-3.5 text-[#25D366] ${sendingWhatsappIdx === idx ? 'animate-spin' : ''}`} />
                           <span>{sendingWhatsappIdx === idx ? 'Sending...' : 'Send WhatsApp'}</span>
@@ -1111,8 +1169,8 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Customer Info Grid: Name, Phone, DOB, Anniversary (All Optional) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+                  {/* Customer Info Grid Row 1: Name, Phone Number, WhatsApp Number */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {/* Customer Name */}
                     <div>
                       <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
@@ -1145,6 +1203,47 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                         placeholder="e.g. 9876543210"
                         className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
                       />
+                    </div>
+
+                    {/* WhatsApp Number */}
+                    <div>
+                      <label className="text-[11px] font-bold text-[#1E7E34] mb-1 flex items-center gap-1">
+                        <WhatsAppIcon className="w-3 h-3 text-[#25D366]" />
+                        <span>WhatsApp Number (Optional)</span>
+                      </label>
+                      <input
+                        type="tel"
+                        value={item.whatsapp_number || ''}
+                        onChange={(e) =>
+                          handleCustomerFieldChange(idx, 'whatsapp_number', e.target.value)
+                        }
+                        placeholder="e.g. 9876543210"
+                        className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Customer Info Grid Row 2: How Customer Visited, DOB, Anniversary */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    {/* How Did Customer Visit Store? */}
+                    <div>
+                      <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
+                        <Sparkles className="w-3 h-3 text-[#7E22CE]" />
+                        <span>How Did Customer Visit?</span>
+                      </label>
+                      <select
+                        value={item.visit_source || ''}
+                        onChange={(e) =>
+                          handleCustomerFieldChange(idx, 'visit_source', e.target.value)
+                        }
+                        className="w-full text-xs font-semibold select-luxury-slate rounded-xl px-2.5 py-2 cursor-pointer"
+                      >
+                        <option value="">-- Select Source --</option>
+                        <option value="Tele Calling">Tele Calling</option>
+                        <option value="Social Media">Social Media</option>
+                        <option value="Direct Walkin">Direct Walk-in</option>
+                        <option value="Reference">Reference</option>
+                      </select>
                     </div>
 
                     {/* DOB (Date of Birth) */}
@@ -1811,7 +1910,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                       </label>
                       {item.has_customer_feedback && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]">
-                          💬 {item.feedback_rating || 5}★ Feedback
+                          💬 {item.feedback_rating || 5}★ Feedback • +1 Point
                         </span>
                       )}
                     </div>
@@ -1854,6 +1953,76 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                           placeholder="e.g. Very patient in showing all designs and billing was smooth!"
                           className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-1.5"
                         />
+
+                        {/* Photo Proof Upload Option for Customer Feedback (+1 Point) */}
+                        <div className="pt-2 border-t border-[#DCFCE7]">
+                          <label className="block text-[11px] font-bold text-[#536B8A] mb-1 flex items-center justify-between">
+                            <span>Upload Image Proof (Optional)</span>
+                            <span className="text-[10px] text-[#21845F] font-bold">+1 Point on Manager Approval</span>
+                          </label>
+
+                          {item.feedback_screenshot ? (
+                            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-[#BBF7D0] shadow-2xs">
+                              <img
+                                src={getMediaUrl(item.feedback_screenshot)}
+                                alt="Feedback Photo Proof"
+                                className="w-12 h-12 rounded-lg object-cover border border-[#A7F3D0] shrink-0 cursor-pointer hover:opacity-90"
+                                onClick={() => setPreviewProofUrl(getMediaUrl(item.feedback_screenshot) || null)}
+                              />
+                              <div className="flex-1 min-w-0">
+                                <span className="text-xs font-bold text-[#1D1D1B] truncate block">
+                                  Feedback Photo Proof Attached
+                                </span>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setPreviewProofUrl(item.feedback_screenshot || null)}
+                                    className="text-[11px] text-[#21845F] hover:underline flex items-center gap-1 font-bold cursor-pointer"
+                                  >
+                                    <Eye className="w-3 h-3" />
+                                    <span>View Proof</span>
+                                  </button>
+                                  <span className="text-gray-300">•</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCustomerFieldChange(idx, 'feedback_screenshot', '')}
+                                    className="text-[11px] text-red-600 hover:underline flex items-center gap-1 font-bold cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                    <span>Change / Remove</span>
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <label className="border-2 border-dashed border-[#BBF7D0] hover:border-[#21845F] hover:bg-[#F0FDF4] rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer bg-white transition-all">
+                              {uploadingFeedbackProofIdx === idx ? (
+                                <div className="flex items-center gap-2 text-xs text-[#21845F] font-bold py-1">
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                  <span>Uploading photo proof...</span>
+                                </div>
+                              ) : (
+                                <>
+                                  <UploadCloud className="w-5 h-5 text-[#21845F] mb-0.5" />
+                                  <span className="text-xs font-bold text-[#1D1D1B]">Attach Customer Feedback Photo Proof (Optional)</span>
+                                  <span className="text-[10px] text-[#8A8479]">PNG, JPG, or WebP (Max 10MB)</span>
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    disabled={uploadingFeedbackProofIdx === idx}
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) {
+                                        handleFeedbackProofUpload(idx, file);
+                                      }
+                                    }}
+                                  />
+                                </>
+                              )}
+                            </label>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>

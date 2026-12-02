@@ -32,7 +32,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
-import { GoogleReview, VideoReview, Employee } from '../../types';
+import { GoogleReview, VideoReview, CustomerFeedback, Employee } from '../../types';
 import { getMediaUrl } from '../../utils/media';
 import api from '../../api/client';
 
@@ -47,6 +47,7 @@ export const GoogleReviewsPage: React.FC = () => {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [reviews, setReviews] = useState<GoogleReview[]>([]);
   const [videoReviews, setVideoReviews] = useState<VideoReview[]>([]);
+  const [customerFeedbacks, setCustomerFeedbacks] = useState<CustomerFeedback[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Filters
@@ -55,7 +56,7 @@ export const GoogleReviewsPage: React.FC = () => {
 
   // Selected Employee for Detail Modal
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
-  const [employeeDetailTab, setEmployeeDetailTab] = useState<'google' | 'video'>('google');
+  const [employeeDetailTab, setEmployeeDetailTab] = useState<'google' | 'video' | 'feedback'>('google');
 
   // Add Google Review Modal State
   const [showAddGoogleModal, setShowAddGoogleModal] = useState<boolean>(false);
@@ -85,7 +86,7 @@ export const GoogleReviewsPage: React.FC = () => {
 
   // Rejection Modal State
   const [rejectTarget, setRejectTarget] = useState<{
-    type: 'GOOGLE' | 'VIDEO';
+    type: 'GOOGLE' | 'VIDEO' | 'FEEDBACK';
     id: number;
     employeeName: string;
   } | null>(null);
@@ -132,13 +133,15 @@ export const GoogleReviewsPage: React.FC = () => {
         const validEmpIds = new Set(validEmployees.map((e) => e.id));
         setReviews((res.data?.google_reviews || []).filter((r: GoogleReview) => r.employee_id && validEmpIds.has(r.employee_id)));
         setVideoReviews((res.data?.video_reviews || []).filter((v: VideoReview) => v.employee_id && validEmpIds.has(v.employee_id)));
+        setCustomerFeedbacks((res.data?.customer_feedbacks || []).filter((f: CustomerFeedback) => f.employee_id && validEmpIds.has(f.employee_id)));
         return;
       }
 
-      const [empRes, revRes, vidRes] = await Promise.all([
+      const [empRes, revRes, vidRes, fbRes] = await Promise.all([
         api.get<Employee[]>('/api/v1/employees'),
         api.get<GoogleReview[]>('/api/v1/google-reviews'),
         api.get<VideoReview[]>('/api/v1/video-reviews'),
+        api.get<CustomerFeedback[]>('/api/v1/feedback').catch(() => ({ data: [] as CustomerFeedback[] })),
       ]);
 
       // Managers are strictly excluded from employee points and rosters
@@ -149,9 +152,11 @@ export const GoogleReviewsPage: React.FC = () => {
       const validEmpIds = new Set(validEmployees.map((e) => e.id));
       const validReviews = (revRes.data || []).filter((r) => r.employee_id && validEmpIds.has(r.employee_id));
       const validVideoReviews = (vidRes.data || []).filter((v) => v.employee_id && validEmpIds.has(v.employee_id));
+      const validFeedbacks = (fbRes.data || []).filter((f) => f.employee_id && validEmpIds.has(f.employee_id));
 
       setReviews(validReviews);
       setVideoReviews(validVideoReviews);
+      setCustomerFeedbacks(validFeedbacks);
     } catch (err) {
       console.error('Failed to load reviews and employee points data:', err);
       toastError('Failed to fetch employee points and review records.');
@@ -180,6 +185,10 @@ export const GoogleReviewsPage: React.FC = () => {
     return videoReviews.filter((v) => v.employee_id === empId);
   };
 
+  const getEmployeeFeedbacks = (empId: number) => {
+    return customerFeedbacks.filter((f) => f.employee_id === empId);
+  };
+
   const getEmployeeGooglePoints = (empId: number) => {
     const empReviews = getEmployeeGoogleReviews(empId);
     return empReviews
@@ -194,19 +203,28 @@ export const GoogleReviewsPage: React.FC = () => {
       .reduce((sum, v) => sum + (v.points ?? ((v.videos_count || 1) * 5)), 0);
   };
 
+  const getEmployeeFeedbackPoints = (empId: number) => {
+    const empFeedbacks = getEmployeeFeedbacks(empId);
+    return empFeedbacks
+      .filter((f) => isApprovedStatus(f.status))
+      .reduce((sum, f) => sum + (f.points ?? 1), 0);
+  };
+
   const getEmployeeTotalPoints = (emp: Employee) => {
     if (isManagerEmployee(emp)) return 0;
     const gPts = getEmployeeGooglePoints(emp.id);
     const vPts = getEmployeeVideoPoints(emp.id);
-    const computed = gPts + vPts;
-    if (reviews.length > 0 || videoReviews.length > 0) return computed;
+    const fPts = getEmployeeFeedbackPoints(emp.id);
+    const computed = gPts + vPts + fPts;
+    if (reviews.length > 0 || videoReviews.length > 0 || customerFeedbacks.length > 0) return computed;
     return emp.total_points ?? computed;
   };
 
   const getEmployeePendingCount = (empId: number) => {
     const gPending = getEmployeeGoogleReviews(empId).filter((r) => (r.status || '').toUpperCase() === 'PENDING').length;
     const vPending = getEmployeeVideoReviews(empId).filter((v) => (v.status || '').toUpperCase() === 'PENDING').length;
-    return gPending + vPending;
+    const fPending = getEmployeeFeedbacks(empId).filter((f) => (f.status || '').toUpperCase() === 'PENDING').length;
+    return gPending + vPending + fPending;
   };
 
   // Rank all non-manager employees descending by total points (highest on top!)
@@ -246,10 +264,15 @@ export const GoogleReviewsPage: React.FC = () => {
     .filter((v) => isApprovedStatus(v.status))
     .reduce((sum, v) => sum + (v.points ?? ((v.videos_count || 1) * 5)), 0);
 
-  const totalShowroomPoints = totalApprovedGooglePoints + totalApprovedVideoPoints;
+  const totalApprovedFeedbackPoints = customerFeedbacks
+    .filter((f) => isApprovedStatus(f.status))
+    .reduce((sum, f) => sum + (f.points ?? 1), 0);
+
+  const totalShowroomPoints = totalApprovedGooglePoints + totalApprovedVideoPoints + totalApprovedFeedbackPoints;
   const totalPendingQueue =
     reviews.filter((r) => (r.status || '').toUpperCase() === 'PENDING').length +
-    videoReviews.filter((v) => (v.status || '').toUpperCase() === 'PENDING').length;
+    videoReviews.filter((v) => (v.status || '').toUpperCase() === 'PENDING').length +
+    customerFeedbacks.filter((f) => (f.status || '').toUpperCase() === 'PENDING').length;
 
   const topPerformer = rankedEmployees.length > 0 && getEmployeeTotalPoints(rankedEmployees[0]) > 0
     ? rankedEmployees[0]
@@ -286,6 +309,20 @@ export const GoogleReviewsPage: React.FC = () => {
     }
   };
 
+  const handleApproveFeedback = async (id: number) => {
+    try {
+      if (isHr) {
+        await api.post(`/api/v1/hr/customer-feedbacks/${id}/review`, { action: 'APPROVE' });
+      } else {
+        await api.post(`/api/v1/feedback/${id}/review`, { action: 'APPROVE' });
+      }
+      success('Customer Feedback verified & approved! +1 point credited.');
+      fetchData();
+    } catch (err: any) {
+      toastError(err?.response?.data?.detail || 'Failed to approve customer feedback.');
+    }
+  };
+
   const handleConfirmReject = async () => {
     if (!rejectTarget) return;
     if (!rejectionReason.trim()) {
@@ -308,6 +345,19 @@ export const GoogleReviewsPage: React.FC = () => {
           });
         }
         success('Google Review marked as rejected.');
+      } else if (rejectTarget.type === 'FEEDBACK') {
+        if (isHr) {
+          await api.post(`/api/v1/hr/customer-feedbacks/${rejectTarget.id}/review`, {
+            action: 'REJECT',
+            rejection_reason: rejectionReason.trim(),
+          });
+        } else {
+          await api.post(`/api/v1/feedback/${rejectTarget.id}/review`, {
+            action: 'REJECT',
+            rejection_reason: rejectionReason.trim(),
+          });
+        }
+        success('Customer Feedback marked as rejected.');
       } else {
         if (isHr) {
           await api.post(`/api/v1/hr/video-reviews/${rejectTarget.id}/review`, {
@@ -514,7 +564,7 @@ export const GoogleReviewsPage: React.FC = () => {
                 Reviews & Employee Points
               </h1>
               <p className="text-xs sm:text-sm text-[#A1A1AA] font-medium mt-1 max-w-2xl">
-                Showroom staff ranked by total verified points earned from Google Maps reviews (1 pt each) and Customer Video reviews (5 pts each). Click any employee to view their detailed review proofs and point sources.
+                Showroom staff ranked by total verified points earned from Google Maps reviews (1 pt), Customer Feedbacks (1 pt), and Customer Video reviews (5 pts each). Click any employee to view their detailed proofs and point sources.
               </p>
             </div>
           </div>
@@ -522,7 +572,7 @@ export const GoogleReviewsPage: React.FC = () => {
       </div>
 
       {/* 2. KPI Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
         {/* Total Points Awarded */}
         <div className="bg-white border border-[#E4DFD4] hover:border-[#F59E0B] rounded-2xl p-3.5 sm:p-4 shadow-2xs transition-colors min-w-0 overflow-hidden">
           <div className="flex items-center justify-between gap-1">
@@ -563,6 +613,20 @@ export const GoogleReviewsPage: React.FC = () => {
             {totalApprovedVideoPoints} <span className="text-xs font-bold text-[#1E40AF]">Pts</span>
           </div>
           <span className="text-[10px] text-[#8A8479] block truncate">1 video review = 5 points</span>
+        </div>
+
+        {/* Customer Feedback Points */}
+        <div className="bg-white border border-[#E4DFD4] hover:border-[#BE185D] rounded-2xl p-3.5 sm:p-4 shadow-2xs transition-colors min-w-0 overflow-hidden">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[10px] sm:text-[11px] font-bold text-[#BE185D] uppercase tracking-wider truncate">
+              Feedback Points
+            </span>
+            <MessageSquare className="w-4 h-4 text-[#BE185D] shrink-0" />
+          </div>
+          <div className="text-xl sm:text-2xl lg:text-3xl font-black text-[#BE185D] tabular-nums mt-1 truncate">
+            {totalApprovedFeedbackPoints} <span className="text-xs font-bold text-[#BE185D]">Pts</span>
+          </div>
+          <span className="text-[10px] text-[#8A8479] block truncate">1 feedback = 1 point</span>
         </div>
 
         {/* Top Performer #1 */}
@@ -679,8 +743,10 @@ export const GoogleReviewsPage: React.FC = () => {
             const totalPoints = getEmployeeTotalPoints(emp);
             const googlePts = getEmployeeGooglePoints(emp.id);
             const videoPts = getEmployeeVideoPoints(emp.id);
+            const feedbackPts = getEmployeeFeedbackPoints(emp.id);
             const gReviews = getEmployeeGoogleReviews(emp.id);
             const vReviews = getEmployeeVideoReviews(emp.id);
+            const fFeedbacks = getEmployeeFeedbacks(emp.id);
             const pendingCount = getEmployeePendingCount(emp.id);
 
             const isTop1 = rank === 1 && totalPoints > 0;
@@ -762,6 +828,11 @@ export const GoogleReviewsPage: React.FC = () => {
                     <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-[#FAF8F5] text-[#1E40AF] border border-[#E6E1D6]">
                       <Video className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
                       <span>{videoPts} Pts ({vReviews.length})</span>
+                    </span>
+
+                    <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-[#FDF2F8] text-[#BE185D] border border-[#FBCFE8]">
+                      <MessageSquare className="w-3.5 h-3.5 text-[#BE185D] shrink-0" />
+                      <span>{feedbackPts} Pts ({fFeedbacks.length})</span>
                     </span>
 
                     {pendingCount > 0 && (
@@ -846,7 +917,7 @@ export const GoogleReviewsPage: React.FC = () => {
             {/* Modal Body */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-5">
               {/* Point Source KPI Cards */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
                 <div className="bg-[#FAF8F5] border border-[#E6E1D6] rounded-2xl p-2.5 sm:p-3 text-center">
                   <span className="text-[9px] sm:text-[10px] font-bold text-[#7E22CE] uppercase block truncate">Google Reviews</span>
                   <span className="text-base sm:text-xl font-black text-[#7E22CE] tabular-nums mt-0.5 block">
@@ -867,6 +938,16 @@ export const GoogleReviewsPage: React.FC = () => {
                   </span>
                 </div>
 
+                <div className="bg-[#FDF2F8] border border-[#FBCFE8] rounded-2xl p-2.5 sm:p-3 text-center">
+                  <span className="text-[9px] sm:text-[10px] font-bold text-[#BE185D] uppercase block truncate">Feedbacks</span>
+                  <span className="text-base sm:text-xl font-black text-[#BE185D] tabular-nums mt-0.5 block">
+                    {getEmployeeFeedbackPoints(selectedEmployee.id)} <span className="text-xs font-bold">Pts</span>
+                  </span>
+                  <span className="text-[9px] sm:text-[10px] text-[#8A8479] block truncate">
+                    {getEmployeeFeedbacks(selectedEmployee.id).length} recorded (1 pt each)
+                  </span>
+                </div>
+
                 <div className="bg-[#FAF8F5] border border-[#E6E1D6] rounded-2xl p-2.5 sm:p-3 text-center">
                   <span className="text-[9px] sm:text-[10px] font-bold text-[#D97706] uppercase block truncate">Pending</span>
                   <span className="text-base sm:text-xl font-black text-[#D97706] tabular-nums mt-0.5 block">
@@ -876,7 +957,7 @@ export const GoogleReviewsPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Tabs: Google Reviews vs Video Reviews */}
+              {/* Tabs: Google Reviews vs Video Reviews vs Customer Feedback */}
               <div className="flex items-center gap-2 border-b border-[#E8E6E1] pb-2 overflow-x-auto no-scrollbar py-0.5">
                 <button
                   type="button"
@@ -902,6 +983,19 @@ export const GoogleReviewsPage: React.FC = () => {
                 >
                   <Video className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
                   <span>Video Reviews ({getEmployeeVideoReviews(selectedEmployee.id).length})</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setEmployeeDetailTab('feedback')}
+                  className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer shrink-0 whitespace-nowrap ${
+                    employeeDetailTab === 'feedback'
+                      ? 'bg-[#18181B] text-white shadow-xs'
+                      : 'bg-[#FAF8F5] text-[#525252] hover:bg-[#F0EDE6] border border-[#E6E1D6]'
+                  }`}
+                >
+                  <MessageSquare className="w-3.5 h-3.5 text-[#BE185D] shrink-0" />
+                  <span>Customer Feedback ({getEmployeeFeedbacks(selectedEmployee.id).length})</span>
                 </button>
               </div>
 
@@ -1171,6 +1265,127 @@ export const GoogleReviewsPage: React.FC = () => {
                             <p className="text-[11px] text-[#DC2626] bg-[#FEF2F2] p-2 rounded-lg">
                               <strong>Rejection Reason:</strong> {v.rejection_reason}
                             </p>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+
+              {/* ------------------------------------------------------------- */}
+              {/* TAB 3: CUSTOMER FEEDBACK LIST FOR SELECTED EMPLOYEE           */}
+              {/* ------------------------------------------------------------- */}
+              {employeeDetailTab === 'feedback' && (
+                <div className="space-y-3">
+                  {getEmployeeFeedbacks(selectedEmployee.id).length === 0 ? (
+                    <div className="text-center py-10 bg-[#FAF8F5] border border-[#E6E1D6] rounded-2xl p-6">
+                      <MessageSquare className="w-8 h-8 text-[#BE185D] mx-auto mb-2 opacity-50" />
+                      <p className="text-xs font-bold text-[#1D1D1B]">No Customer Feedback Credited Yet</p>
+                      <p className="text-[11px] text-[#71717A] mt-1">
+                        No direct customer feedbacks recorded yet for {selectedEmployee.full_name}.
+                      </p>
+                    </div>
+                  ) : (
+                    getEmployeeFeedbacks(selectedEmployee.id).map((fb) => {
+                      const isApproved = isApprovedStatus(fb.status);
+                      const isPending = (fb.status || '').toUpperCase() === 'PENDING';
+                      const isRejected = (fb.status || '').toUpperCase() === 'REJECTED';
+
+                      return (
+                        <div
+                          key={fb.id}
+                          className="bg-white border border-[#E4DFD4] rounded-2xl p-4 shadow-2xs space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="flex items-center gap-1.5 text-amber-500">
+                                {Array.from({ length: 5 }, (_, i) => (
+                                  <Star
+                                    key={i}
+                                    className={`w-3.5 h-3.5 ${
+                                      i < fb.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-200'
+                                    }`}
+                                  />
+                                ))}
+                                <span className="text-xs font-extrabold text-[#1D1D1B] ml-1">
+                                  {fb.customer_name || 'Customer'}
+                                </span>
+                              </div>
+                              <span className="text-[11px] text-[#8A8479] font-medium tabular-nums">
+                                Date: {fb.feedback_date}
+                              </span>
+                            </div>
+
+                            <div>
+                              {isApproved ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#F0FDF4] text-[#166534] border border-[#BBF7D0]">
+                                  <CheckCircle2 className="w-3 h-3 text-[#16A34A]" />
+                                  <span>+1 Pt Approved</span>
+                                </span>
+                              ) : isPending ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
+                                  <Clock className="w-3 h-3 text-[#D97706]" />
+                                  <span>Pending Approval</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]">
+                                  <XCircle className="w-3 h-3 text-[#DC2626]" />
+                                  <span>Rejected</span>
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <p className="text-xs text-[#525252] italic bg-[#FAF8F5] p-3 rounded-xl border border-[#E6E1D6] leading-relaxed">
+                            "{fb.feedback_text}"
+                          </p>
+
+                          {fb.screenshot_url && (
+                            <div className="flex items-center gap-3">
+                              <div
+                                onClick={() => setViewImageModalUrl(fb.screenshot_url || null)}
+                                className="relative w-28 h-20 rounded-xl overflow-hidden border border-[#E6E1D6] cursor-pointer group bg-gray-50 flex items-center justify-center shrink-0"
+                              >
+                                <img
+                                  src={fb.screenshot_url.startsWith('http') ? fb.screenshot_url : getMediaUrl(fb.screenshot_url)}
+                                  alt="Customer Feedback Proof"
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                />
+                                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-bold gap-1">
+                                  <Eye className="w-3 h-3" />
+                                  <span>View Proof</span>
+                                </div>
+                              </div>
+                              <div className="text-[11px] text-[#71717A]">
+                                <span className="font-bold text-[#1D1D1B] block">Feedback Photo Proof Attached</span>
+                                <span>Click thumbnail to inspect customer feedback proof</span>
+                              </div>
+                            </div>
+                          )}
+
+                          {isPending && (
+                            <div className="pt-2.5 border-t border-[#F0EFEA] grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2">
+                              <button
+                                onClick={() =>
+                                  setRejectTarget({
+                                    type: 'FEEDBACK',
+                                    id: fb.id,
+                                    employeeName: selectedEmployee.full_name,
+                                  })
+                                }
+                                className="w-full sm:w-auto px-3 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-[#DC2626] bg-[#FEF2F2] hover:bg-[#FEE2E2] active:bg-[#FECACA] border border-[#FECACA] transition-all cursor-pointer text-center justify-center flex items-center"
+                              >
+                                Reject
+                              </button>
+                              <button
+                                onClick={() => handleApproveFeedback(fb.id)}
+                                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-white bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] transition-all cursor-pointer shadow-xs"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Approve (+1 Pt)</span>
+                              </button>
+                            </div>
                           )}
                         </div>
                       );

@@ -12,7 +12,10 @@ export const parseCustomerBreakdown = (
   fallbackPhone?: string,
   fallbackDob?: string,
   fallbackAnniv?: string,
-  fallbackVal?: number
+  fallbackVal?: number,
+  fallbackWhatsapp?: string,
+  fallbackVisitSource?: string,
+  fallbackVisitSourceNote?: string
 ): CustomerDetailItem[] => {
   if (fallbackCount === 0) return [];
 
@@ -29,6 +32,9 @@ export const parseCustomerBreakdown = (
           id: item.id || idx + 1,
           name: item.name || '',
           phone: item.phone || '',
+          whatsapp_number: item.whatsapp_number || (idx === 0 ? fallbackWhatsapp || '' : ''),
+          visit_source: item.visit_source || (idx === 0 ? fallbackVisitSource || '' : ''),
+          visit_source_note: item.visit_source_note || (idx === 0 ? fallbackVisitSourceNote || '' : ''),
           dob: item.dob || '',
           anniversary: item.anniversary || '',
           status: normalizeStatus(item.status || defaultStatus),
@@ -56,9 +62,10 @@ export const parseCustomerBreakdown = (
           video_url: item.video_url || '',
           video_screenshot: item.video_screenshot || '',
           // Customer Direct Feedback
-          has_customer_feedback: Boolean(item.has_customer_feedback || item.feedback_text),
+          has_customer_feedback: Boolean(item.has_customer_feedback || item.feedback_text || item.feedback_screenshot || item.customer_feedback_proof),
           feedback_rating: item.feedback_rating ? Number(item.feedback_rating) : 5,
           feedback_text: item.feedback_text || '',
+          feedback_screenshot: item.feedback_screenshot || item.customer_feedback_proof || '',
         }));
       }
     } catch {
@@ -75,6 +82,9 @@ export const parseCustomerBreakdown = (
             id: idx + 1,
             name: idx === 0 && fallbackName && !fallbackName.startsWith('Customer Interaction') ? fallbackName : '',
             phone: idx === 0 ? fallbackPhone || '' : '',
+            whatsapp_number: idx === 0 ? fallbackWhatsapp || '' : '',
+            visit_source: idx === 0 ? fallbackVisitSource || '' : '',
+            visit_source_note: idx === 0 ? fallbackVisitSourceNote || '' : '',
             dob: idx === 0 ? fallbackDob || '' : '',
             anniversary: idx === 0 ? fallbackAnniv || '' : '',
             status: normalizeStatus(st || defaultStatus),
@@ -99,6 +109,7 @@ export const parseCustomerBreakdown = (
             has_customer_feedback: false,
             feedback_rating: 5,
             feedback_text: '',
+            feedback_screenshot: '',
           };
         });
       }
@@ -110,6 +121,9 @@ export const parseCustomerBreakdown = (
     id: i + 1,
     name: i === 0 && fallbackName && !fallbackName.startsWith('Customer Interaction') ? fallbackName : '',
     phone: i === 0 ? fallbackPhone || '' : '',
+    whatsapp_number: i === 0 ? fallbackWhatsapp || '' : '',
+    visit_source: i === 0 ? fallbackVisitSource || '' : '',
+    visit_source_note: i === 0 ? fallbackVisitSourceNote || '' : '',
     dob: i === 0 ? fallbackDob || '' : '',
     anniversary: i === 0 ? fallbackAnniv || '' : '',
     status: normalizeStatus(defaultStatus),
@@ -134,6 +148,7 @@ export const parseCustomerBreakdown = (
     has_customer_feedback: false,
     feedback_rating: 5,
     feedback_text: '',
+    feedback_screenshot: '',
   }));
 };
 
@@ -154,6 +169,8 @@ export const exportCustomerActivitiesToCSV = (
       'Customer Number / Sequence',
       'Customer Name',
       'Phone Number',
+      'WhatsApp Number',
+      'Visit Source',
       'Date of Birth (DOB)',
       'Anniversary Date',
       'Status / Outcome',
@@ -178,7 +195,10 @@ export const exportCustomerActivitiesToCSV = (
       act.phone_number,
       act.dob,
       act.anniversary,
-      act.product_value
+      act.product_value,
+      act.whatsapp_number,
+      act.visit_source,
+      act.visit_source_note
     );
 
     if (items.length === 0) {
@@ -192,6 +212,8 @@ export const exportCustomerActivitiesToCSV = (
         '0',
         act.customer_name || 'No Window Shopping',
         act.phone_number || '',
+        act.whatsapp_number || '',
+        act.visit_source || '',
         act.dob || '',
         act.anniversary || '',
         act.status || 'Window Shopping',
@@ -216,6 +238,8 @@ export const exportCustomerActivitiesToCSV = (
           `Customer #${idx + 1}`,
           item.name || (idx === 0 ? act.customer_name || 'Window Shopping Customer' : `Customer #${idx + 1}`),
           item.phone || (idx === 0 ? act.phone_number || '' : ''),
+          item.whatsapp_number || (idx === 0 ? act.whatsapp_number || '' : ''),
+          item.visit_source || (idx === 0 ? act.visit_source || '' : ''),
           item.dob || (idx === 0 ? act.dob || '' : ''),
           item.anniversary || (idx === 0 ? act.anniversary || '' : ''),
           item.status || act.status || 'Window Shopping',

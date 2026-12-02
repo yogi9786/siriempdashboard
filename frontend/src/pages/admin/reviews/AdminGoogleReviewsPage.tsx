@@ -65,6 +65,7 @@ export const AdminGoogleReviewsPage: React.FC = () => {
   const [feedbackSearch, setFeedbackSearch] = useState<string>('');
   const [feedbackCategoryFilter, setFeedbackCategoryFilter] = useState<string>('all');
   const [feedbackRatingFilter, setFeedbackRatingFilter] = useState<string>('all');
+  const [previewFeedbackProof, setPreviewFeedbackProof] = useState<CustomerFeedback | null>(null);
 
   // Sync branchFilter with context
   useEffect(() => {
@@ -690,6 +691,7 @@ export const AdminGoogleReviewsPage: React.FC = () => {
                       <th className="px-4 py-3">Category</th>
                       <th className="px-4 py-3">Credited Staff Rep</th>
                       <th className="px-4 py-3">Customer Remarks</th>
+                      <th className="px-4 py-3">Photo Proof</th>
                       <th className="px-4 py-3">Manager Notes</th>
                       <th className="px-4 py-3">Date</th>
                     </tr>
@@ -737,6 +739,20 @@ export const AdminGoogleReviewsPage: React.FC = () => {
                         </td>
                         <td className="px-4 py-3.5 text-[#1D1D1B] italic max-w-xs truncate">
                           "{fb.feedback_text}"
+                        </td>
+                        <td className="px-4 py-3.5">
+                          {fb.screenshot_url ? (
+                            <button
+                              type="button"
+                              onClick={() => setPreviewFeedbackProof(fb)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FCE7F3] hover:bg-[#FBCFE8] text-[#BE185D] border border-[#FBCFE8] text-[10px] font-bold cursor-pointer"
+                            >
+                              <FileImage className="w-3 h-3" />
+                              <span>View Proof</span>
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-[#A1A1AA]">—</span>
+                          )}
                         </td>
                         <td className="px-4 py-3.5 text-[#5E5A52] text-[11px] max-w-xs truncate">
                           {fb.notes || '—'}
@@ -798,6 +814,36 @@ export const AdminGoogleReviewsPage: React.FC = () => {
                 <img
                   src={getMediaUrl(previewReview.screenshot_url)}
                   alt="Review Proof"
+                  className="max-h-96 w-full object-contain"
+                />
+              </div>
+            )}
+          </div>
+        </Modal>
+      )}
+
+      {/* Feedback Proof Modal */}
+      {previewFeedbackProof && (
+        <Modal
+          isOpen={true}
+          onClose={() => setPreviewFeedbackProof(null)}
+          title={`Customer Feedback Proof: ${previewFeedbackProof.customer_name}`}
+        >
+          <div className="space-y-4">
+            <div className="flex items-center justify-between text-xs font-bold">
+              <span className="text-[#1D1D1B]">Rating: {previewFeedbackProof.rating} ★</span>
+              <span className="text-[#BE185D]">{previewFeedbackProof.employee_name || 'Staff'} (+1 Pt)</span>
+            </div>
+            {previewFeedbackProof.feedback_text && (
+              <p className="text-xs text-[#5E5A52] bg-[#FAF8F3] p-3 rounded-xl border border-[#E4DFD4] italic">
+                "{previewFeedbackProof.feedback_text}"
+              </p>
+            )}
+            {previewFeedbackProof.screenshot_url && (
+              <div className="rounded-2xl border border-[#E4DFD4] overflow-hidden max-h-96 flex items-center justify-center bg-black/5">
+                <img
+                  src={getMediaUrl(previewFeedbackProof.screenshot_url)}
+                  alt="Feedback Proof"
                   className="max-h-96 w-full object-contain"
                 />
               </div>

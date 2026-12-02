@@ -63,7 +63,10 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
       activity.phone_number,
       activity.dob,
       activity.anniversary,
-      activity.product_value
+      activity.product_value,
+      activity.whatsapp_number,
+      activity.visit_source,
+      activity.visit_source_note
     );
     const missingTags = parsedItems
       .filter((item) => item.product_id && !item.product_name)
@@ -87,7 +90,10 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
     activity.phone_number,
     activity.dob,
     activity.anniversary,
-    activity.product_value
+    activity.product_value,
+    activity.whatsapp_number,
+    activity.visit_source,
+    activity.visit_source_note
   );
 
   const isPending = activity.approval_status === 'PENDING';
@@ -236,12 +242,12 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
                   {/* Customer Information Grid */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                     <div className="p-2.5 rounded-xl bg-[#FAF8F3] border border-[#EFEBE1]">
-                      <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Mobile</span>
+                      <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Mobile / WhatsApp</span>
                       <div className="font-mono font-bold text-[#1D1D1B] mt-0.5 flex items-center gap-1">
                         <span>{cust.phone || 'N/A'}</span>
-                        {cust.phone && (
+                        {(cust.whatsapp_number || cust.phone) && (
                           <a
-                            href={`https://wa.me/${cust.phone.replace(/\D/g, '')}`}
+                            href={`https://wa.me/${(cust.whatsapp_number || cust.phone || '').replace(/\D/g, '')}`}
                             target="_blank"
                             rel="noreferrer"
                             className="text-[#25D366] hover:opacity-80"
@@ -251,6 +257,12 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
                           </a>
                         )}
                       </div>
+                      {cust.whatsapp_number && (
+                        <div className="text-[10.5px] font-mono font-bold text-[#1E7E34] mt-0.5 flex items-center gap-1">
+                          <WhatsAppIcon className="w-3 h-3 text-[#25D366]" />
+                          <span>WA: {cust.whatsapp_number}</span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-[#FAF8F3] border border-[#EFEBE1]">
@@ -291,6 +303,16 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
                       </div>
                     </div>
                   </div>
+
+                  {/* How Did Customer Visit Store */}
+                  {cust.visit_source && (
+                    <div className="p-2.5 rounded-xl bg-[#FAF5FF] border border-[#E9D5FF] text-xs flex flex-wrap items-center gap-2">
+                      <span className="text-[10px] uppercase font-bold text-[#7E22CE]">Visit Source:</span>
+                      <span className="px-2 py-0.5 rounded-full bg-white border border-[#D8B4FE] text-[#7E22CE] font-bold text-[11px]">
+                        {cust.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : cust.visit_source}
+                      </span>
+                    </div>
+                  )}
 
                   {/* Sold Item / Field Marketing / Interaction Photo Proof Card */}
                   {(cust.sold_image_url || cust.photo_url || (cust as any).image_url || (cust as any).field_photo_url || (cust as any).outdoor_photo_url || (cust as any).proof_photo_url || (cust as any).bill_photo_url || (cust as any).visit_photo_url) && (() => {
@@ -428,14 +450,35 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
                   {/* Customer Feedback */}
                   {cust.has_customer_feedback && (
                     <div className="p-3 rounded-xl bg-[#F5EDF1] border border-[#E5CFDB]">
-                      <span className="text-xs font-bold text-[#6B4657] flex items-center gap-1.5">
-                        <MessageSquareHeart className="w-3.5 h-3.5 text-[#BE185D]" />
-                        Direct Customer Feedback ({cust.feedback_rating || 5}★)
-                      </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#6B4657] flex items-center gap-1.5">
+                          <MessageSquareHeart className="w-3.5 h-3.5 text-[#BE185D]" />
+                          Direct Customer Feedback ({cust.feedback_rating || 5}★)
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-100 text-pink-800">
+                          +1 Point on Approval
+                        </span>
+                      </div>
                       {cust.feedback_text && (
                         <p className="text-xs text-[#1D1D1B] mt-1 italic">
                           "{cust.feedback_text}"
                         </p>
+                      )}
+                      {(cust.feedback_screenshot || cust.customer_feedback_proof) && (
+                        <div className="mt-2.5 pt-2 border-t border-pink-200">
+                          <span className="text-[10px] uppercase font-bold text-[#BE185D] block mb-1.5">
+                            Customer Feedback Photo Proof:
+                          </span>
+                          <div className="w-full max-w-sm rounded-xl overflow-hidden border border-pink-200 bg-white p-1">
+                            <img
+                              src={getMediaUrl(cust.feedback_screenshot || cust.customer_feedback_proof)}
+                              alt="Customer Feedback Proof"
+                              onClick={() => setLightboxUrl(getMediaUrl(cust.feedback_screenshot || cust.customer_feedback_proof))}
+                              className="w-full max-h-48 object-contain rounded-lg cursor-pointer hover:opacity-90"
+                              title="Click to view full image"
+                            />
+                          </div>
+                        </div>
                       )}
                     </div>
                   )}

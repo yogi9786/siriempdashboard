@@ -69,11 +69,14 @@ class EmployeeDashboardSummary(BaseModel):
     total_points: int = 0
     google_review_points: int = 0
     video_review_points: int = 0
+    feedback_points: int = 0
     approved_google_reviews: int = 0
     approved_video_reviews: int = 0
+    approved_feedbacks: int = 0
     pending_reviews_count: int = 0
     pending_google_reviews: int = 0
     pending_video_reviews: int = 0
+    pending_feedbacks: int = 0
     total_outdoor_duties: int = 0
     total_outdoor_customers: int = 0
     pending_outdoor_duties: int = 0
@@ -129,6 +132,9 @@ def _build_emp_activity_response(
         breakdown=getattr(record, "breakdown", None),
         customer_name=record.customer_name or "Customer Interaction",
         phone_number=record.phone_number or "",
+        whatsapp_number=getattr(record, "whatsapp_number", "") or "",
+        visit_source=getattr(record, "visit_source", None),
+        visit_source_note=getattr(record, "visit_source_note", None),
         dob=getattr(record, "dob", None),
         anniversary=getattr(record, "anniversary", None),
         product_value=getattr(record, "product_value", 0.0) or 0.0,
@@ -204,6 +210,12 @@ def get_employee_dashboard(
     ).all()
     video_points = sum(max(1, v.videos_count or 1) * 5 for v in approved_v_reviews)
 
+    approved_feedbacks_list = db.query(CustomerFeedback).filter(
+        CustomerFeedback.employee_id == current_emp.id,
+        func.upper(CustomerFeedback.status).in_(["APPROVED", "VERIFIED", "PUBLISHED"]),
+    ).all()
+    feedback_points = len(approved_feedbacks_list)
+
     # Robust aggregation: also account for approved CustomerActivity records with review breakdown
     approved_acts = (
         db.query(CustomerActivity)
@@ -217,14 +229,17 @@ def get_employee_dashboard(
 
     g_act_notes = {r.notes for r in approved_g_reviews if r.notes}
     v_act_notes = {v.notes for v in approved_v_reviews if v.notes}
+    f_act_notes = {f.notes for f in approved_feedbacks_list if f.notes}
 
     extra_g_pts = 0
     extra_v_pts = 0
+    extra_f_pts = 0
 
     for act in approved_acts:
         tag = f"Activity #{act.id}"
         has_g = any(tag in n for n in g_act_notes)
         has_v = any(tag in n for n in v_act_notes)
+        has_f = any(tag in n for n in f_act_notes)
         try:
             items = json.loads(act.breakdown)
             if isinstance(items, list):
@@ -234,12 +249,15 @@ def get_employee_dashboard(
                     if not has_v and (item.get("has_video_review") or item.get("video_title") or item.get("video_screenshot")):
                         v_cnt = max(1, int(item.get("videos_count") or 1))
                         extra_v_pts += v_cnt * 5
+                    if not has_f and (item.get("has_customer_feedback") or item.get("feedback_text")):
+                        extra_f_pts += 1
         except Exception:
             pass
 
     google_points += extra_g_pts
     video_points += extra_v_pts
-    total_points = google_points + video_points
+    feedback_points += extra_f_pts
+    total_points = google_points + video_points + feedback_points
 
     # Pending review counts
     review_counts = db.query(
@@ -251,6 +269,11 @@ def get_employee_dashboard(
         func.count(case((func.upper(VideoReview.status) == "PENDING", 1))).label("pending_v"),
     ).filter(VideoReview.employee_id == current_emp.id).first()
     pending_v_count = (video_counts.pending_v or 0) if video_counts else 0
+
+    pending_f_count = db.query(CustomerFeedback).filter(
+        CustomerFeedback.employee_id == current_emp.id,
+        func.upper(CustomerFeedback.status) == "PENDING",
+    ).count()
 
     return EmployeeDashboardSummary(
         employee_id=current_emp.id,
@@ -271,11 +294,14 @@ def get_employee_dashboard(
         total_points=total_points,
         google_review_points=google_points,
         video_review_points=video_points,
+        feedback_points=feedback_points,
         approved_google_reviews=len(approved_g_reviews),
         approved_video_reviews=len(approved_v_reviews),
-        pending_reviews_count=pending_g_count + pending_v_count,
+        approved_feedbacks=len(approved_feedbacks_list),
+        pending_reviews_count=pending_g_count + pending_v_count + pending_f_count,
         pending_google_reviews=pending_g_count,
         pending_video_reviews=pending_v_count,
+        pending_feedbacks=pending_f_count,
         total_outdoor_duties=total_outdoor_duties,
         total_outdoor_customers=total_outdoor_cust,
         pending_outdoor_duties=pending_outdoor_duties,
@@ -348,6 +374,9 @@ def create_employee_customer_activity(
         breakdown=activity_data.breakdown,
         customer_name=(activity_data.customer_name or "Customer Interaction").strip(),
         phone_number=(activity_data.phone_number or "").strip(),
+        whatsapp_number=(activity_data.whatsapp_number or "").strip(),
+        visit_source=(activity_data.visit_source or "").strip() or None,
+        visit_source_note=(activity_data.visit_source_note or "").strip() or None,
         dob=activity_data.dob,
         anniversary=activity_data.anniversary,
         product_value=activity_data.product_value or 0.0,
@@ -389,6 +418,12 @@ def update_employee_customer_activity(
 
     record.customer_name = (activity_data.customer_name or "Walk-in Customer").strip()
     record.phone_number = (activity_data.phone_number or "").strip()
+    if activity_data.whatsapp_number is not None:
+        record.whatsapp_number = activity_data.whatsapp_number.strip()
+    if activity_data.visit_source is not None:
+        record.visit_source = activity_data.visit_source.strip() or None
+    if activity_data.visit_source_note is not None:
+        record.visit_source_note = activity_data.visit_source_note.strip() or None
     if activity_data.customers_count is not None:
         record.customers_count = activity_data.customers_count
     if activity_data.activity_date is not None:
@@ -737,6 +772,12 @@ def get_employee_review_points(
     ).all()
     video_points = sum(max(1, v.videos_count or 1) * 5 for v in approved_v)
 
+    approved_f = db.query(CustomerFeedback).filter(
+        CustomerFeedback.employee_id == current_emp.id,
+        func.upper(CustomerFeedback.status).in_(["APPROVED", "VERIFIED", "PUBLISHED"]),
+    ).all()
+    feedback_points = len(approved_f)
+
     pending_g = db.query(GoogleReview).filter(
         GoogleReview.employee_id == current_emp.id,
         func.upper(GoogleReview.status) == "PENDING",
@@ -747,16 +788,24 @@ def get_employee_review_points(
         func.upper(VideoReview.status) == "PENDING",
     ).count()
 
+    pending_f = db.query(CustomerFeedback).filter(
+        CustomerFeedback.employee_id == current_emp.id,
+        func.upper(CustomerFeedback.status) == "PENDING",
+    ).count()
+
     return EmployeePointsSummary(
         employee_id=current_emp.id,
         employee_name=current_emp.full_name,
         google_review_points=google_points,
         video_review_points=video_points,
-        total_points=google_points + video_points,
+        feedback_points=feedback_points,
+        total_points=google_points + video_points + feedback_points,
         approved_google_reviews=len(approved_g),
         approved_video_reviews=len(approved_v),
+        approved_feedbacks=len(approved_f),
         pending_google_reviews=pending_g,
         pending_video_reviews=pending_v,
+        pending_feedbacks=pending_f,
     )
 
 

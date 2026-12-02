@@ -335,8 +335,13 @@ def get_hr_employee_overview(
                 pass
 
     # Review Points
+    from backend.app.models.feedback import CustomerFeedback
     g_pts = sum(max(1, r.customers_count or 1) for r in (emp.google_reviews or []) if (r.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
     v_pts = sum(max(1, v.videos_count or 1) * 5 for v in (emp.video_reviews or []) if (v.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
+    f_pts = db.query(CustomerFeedback).filter(
+        CustomerFeedback.employee_id == emp.id,
+        func.upper(CustomerFeedback.status).in_(["APPROVED", "VERIFIED", "PUBLISHED"]),
+    ).count()
 
     # Payslips issued count
     payslips_count = db.query(EmployeePaySlip).filter(EmployeePaySlip.employee_id == emp.id).count()
@@ -382,7 +387,8 @@ def get_hr_employee_overview(
             "schemes_amount": round(schemes_amount, 2),
             "google_review_points": g_pts,
             "video_review_points": v_pts,
-            "total_points": g_pts + v_pts,
+            "feedback_points": f_pts,
+            "total_points": g_pts + v_pts + f_pts,
             "payslips_issued": payslips_count,
             "approved_leaves": approved_leaves,
             "pending_leaves": pending_leaves,
@@ -519,6 +525,9 @@ def get_hr_customers(
             or_(
                 func.lower(CustomerActivity.customer_name).like(s),
                 func.lower(CustomerActivity.phone_number).like(s),
+                func.lower(CustomerActivity.whatsapp_number).like(s),
+                func.lower(CustomerActivity.visit_source).like(s),
+                func.lower(CustomerActivity.visit_source_note).like(s),
                 func.lower(Employee.full_name).like(s),
                 func.lower(Employee.employee_code).like(s),
                 func.lower(CustomerActivity.notes).like(s),
@@ -546,6 +555,9 @@ def get_hr_customers(
             "employee_code": emp.employee_code if emp else "",
             "customer_name": act.customer_name or "Walk-in Customer",
             "phone_number": act.phone_number or "",
+            "whatsapp_number": getattr(act, "whatsapp_number", "") or "",
+            "visit_source": getattr(act, "visit_source", None),
+            "visit_source_note": getattr(act, "visit_source_note", None),
             "activity_date": act.activity_date.isoformat() if act.activity_date else "",
             "status": act.status or "Walkin",
             "product_value": act.product_value or 0.0,
@@ -637,6 +649,9 @@ def get_hr_revenue(
             or_(
                 func.lower(CustomerActivity.customer_name).like(s),
                 func.lower(CustomerActivity.phone_number).like(s),
+                func.lower(CustomerActivity.whatsapp_number).like(s),
+                func.lower(CustomerActivity.visit_source).like(s),
+                func.lower(CustomerActivity.visit_source_note).like(s),
                 func.lower(Employee.full_name).like(s),
                 func.lower(Employee.employee_code).like(s),
                 func.lower(CustomerActivity.notes).like(s),
@@ -729,6 +744,9 @@ def get_hr_revenue(
             "employee_code": emp.employee_code if emp else "",
             "customer_name": act.customer_name or "Walk-in Customer",
             "phone_number": act.phone_number or "",
+            "whatsapp_number": getattr(act, "whatsapp_number", "") or "",
+            "visit_source": getattr(act, "visit_source", None),
+            "visit_source_note": getattr(act, "visit_source_note", None),
             "activity_date": act.activity_date.isoformat() if act.activity_date else "",
             "status": act.status or "Walkin",
             "product_value": val,
@@ -1097,6 +1115,7 @@ def get_hr_review_points(
     current_hr: User = Depends(get_current_hr),
 ):
     from backend.app.models.activity import GoogleReview, VideoReview
+    from backend.app.models.feedback import CustomerFeedback
 
     branches = db.query(Branch).filter(Branch.is_active == True).order_by(Branch.id.asc()).all()
     branches_map = {b.id: b for b in branches}
@@ -1129,19 +1148,24 @@ def get_hr_review_points(
 
     g_query = db.query(GoogleReview)
     v_query = db.query(VideoReview)
+    f_query = db.query(CustomerFeedback)
     if branch_id:
         g_query = g_query.filter(GoogleReview.branch_id == branch_id)
         v_query = v_query.filter(VideoReview.branch_id == branch_id)
+        f_query = f_query.filter(CustomerFeedback.branch_id == branch_id)
 
     g_reviews = g_query.order_by(GoogleReview.review_date.desc(), GoogleReview.id.desc()).all()
     v_reviews = v_query.order_by(VideoReview.review_date.desc(), VideoReview.id.desc()).all()
+    f_records = f_query.order_by(CustomerFeedback.feedback_date.desc(), CustomerFeedback.id.desc()).all()
 
     approved_statuses = {"APPROVED", "VERIFIED", "PUBLISHED"}
 
     g_pts_map: dict[int, int] = {}
     v_pts_map: dict[int, int] = {}
+    f_pts_map: dict[int, int] = {}
     g_cnt_map: dict[int, int] = {}
     v_cnt_map: dict[int, int] = {}
+    f_cnt_map: dict[int, int] = {}
     pending_cnt_map: dict[int, int] = {}
 
     google_items = []
@@ -1206,11 +1230,43 @@ def get_hr_review_points(
             "points": pts,
         })
 
+    feedback_items = []
+    for fb in f_records:
+        if fb.employee_id not in emp_map:
+            continue
+        emp = emp_map[fb.employee_id]
+        br = branches_map.get(fb.branch_id)
+        st = (fb.status or "Pending").upper()
+        pts = 1 if st in approved_statuses else 0
+        f_cnt_map[fb.employee_id] = f_cnt_map.get(fb.employee_id, 0) + 1
+        if st in approved_statuses:
+            f_pts_map[fb.employee_id] = f_pts_map.get(fb.employee_id, 0) + 1
+        elif st == "PENDING":
+            pending_cnt_map[fb.employee_id] = pending_cnt_map.get(fb.employee_id, 0) + 1
+        feedback_items.append({
+            "id": fb.id,
+            "branch_id": fb.branch_id,
+            "branch_name": br.name if br else "Showroom",
+            "employee_id": fb.employee_id,
+            "employee_name": emp.full_name,
+            "customer_name": fb.customer_name or "Customer",
+            "customer_phone": fb.customer_phone or "",
+            "feedback_date": fb.feedback_date.isoformat() if fb.feedback_date else "",
+            "rating": fb.rating,
+            "category": fb.category,
+            "feedback_text": fb.feedback_text,
+            "screenshot_url": getattr(fb, "screenshot_url", None),
+            "notes": fb.notes,
+            "status": fb.status,
+            "points": 1,
+        })
+
     employee_items = []
     for emp in valid_emps:
         br = branches_map.get(emp.branch_id)
         gp = g_pts_map.get(emp.id, 0)
         vp = v_pts_map.get(emp.id, 0)
+        fp = f_pts_map.get(emp.id, 0)
         employee_items.append({
             "id": emp.id,
             "branch_id": emp.branch_id,
@@ -1221,9 +1277,11 @@ def get_hr_review_points(
             "designation": emp.designation or "Sales Executive",
             "google_points": gp,
             "video_points": vp,
-            "total_points": gp + vp,
+            "feedback_points": fp,
+            "total_points": gp + vp + fp,
             "google_count": g_cnt_map.get(emp.id, 0),
             "video_count": v_cnt_map.get(emp.id, 0),
+            "feedback_count": f_cnt_map.get(emp.id, 0),
             "pending_count": pending_cnt_map.get(emp.id, 0),
         })
 
@@ -1234,6 +1292,7 @@ def get_hr_review_points(
         "employees": employee_items,
         "google_reviews": google_items,
         "video_reviews": video_items,
+        "customer_feedbacks": feedback_items,
     }
 
 
@@ -1293,4 +1352,32 @@ def review_hr_video_review(
     vid.reviewed_at = datetime.now(timezone.utc)
     db.commit()
     return {"id": vid.id, "status": vid.status, "message": f"Video review #{vid.id} marked as {vid.status}."}
+
+
+@router.post("/customer-feedbacks/{feedback_id}/review", summary="Approve or reject a customer feedback by HR")
+def review_hr_customer_feedback(
+    feedback_id: int,
+    payload: dict = Body(...),
+    db: Session = Depends(get_db),
+    current_hr: User = Depends(get_current_hr),
+):
+    from backend.app.models.feedback import CustomerFeedback
+
+    fb = db.query(CustomerFeedback).filter(CustomerFeedback.id == feedback_id).first()
+    if not fb:
+        raise HTTPException(status_code=404, detail="Customer feedback not found.")
+
+    action = (payload.get("action") or payload.get("status") or "").strip().upper()
+    if action in ("APPROVE", "APPROVED", "VERIFIED"):
+        fb.status = "Verified"
+    elif action in ("REJECT", "REJECTED"):
+        fb.status = "Rejected"
+        reason = (payload.get("rejection_reason") or "Rejected by HR.").strip()
+        if reason:
+            fb.notes = f"{fb.notes or ''}\n[HR Rejected]: {reason}".strip()
+    else:
+        raise HTTPException(status_code=400, detail="Action must be APPROVE or REJECT.")
+
+    db.commit()
+    return {"id": fb.id, "status": fb.status, "points": fb.points, "message": f"Customer feedback #{fb.id} marked as {fb.status}."}
 

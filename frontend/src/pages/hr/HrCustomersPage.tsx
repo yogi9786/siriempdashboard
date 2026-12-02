@@ -541,12 +541,24 @@ export const HrCustomersPage: React.FC = () => {
                           {act.customer_name || 'Walk-in Customer'}
                         </div>
                         {act.phone_number ? (
-                          <div className="text-[11px] font-mono text-[#536B8A] flex items-center gap-1">
+                          <div className="text-[11px] font-mono text-[#536B8A] flex items-center gap-1 flex-wrap">
                             <Phone className="w-3 h-3 text-[#21845F]" />
                             <span>{act.phone_number}</span>
+                            {act.whatsapp_number && (
+                              <span className="text-[#1E7E34] font-semibold">• WA: {act.whatsapp_number}</span>
+                            )}
+                          </div>
+                        ) : act.whatsapp_number ? (
+                          <div className="text-[11px] font-mono text-[#1E7E34] font-semibold">
+                            WA: {act.whatsapp_number}
                           </div>
                         ) : (
                           <span className="text-[10px] text-[#8A8479] italic">No phone provided</span>
+                        )}
+                        {act.visit_source && (
+                          <div className="text-[10px] text-[#7E22CE] font-semibold mt-0.5">
+                            Source: {act.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : act.visit_source}
+                          </div>
                         )}
                       </td>
 

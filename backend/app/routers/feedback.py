@@ -1,9 +1,12 @@
+import os
+import uuid
 from typing import List, Optional
 from datetime import date, datetime
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Body, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 
+from backend.app.core.config import settings
 from backend.app.core.database import get_db
 from backend.app.models.branch import User, Branch
 from backend.app.models.employee import Employee
@@ -17,6 +20,56 @@ from backend.app.schemas.feedback import (
 from backend.app.dependencies.auth import get_current_manager, get_current_super_admin, SuperAdminIdentity
 
 router = APIRouter(prefix="/api/v1/feedback", tags=["Customer Feedback"])
+
+ALLOWED_IMAGE_MIMES = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+}
+
+
+@router.post("/upload-screenshot", status_code=status.HTTP_201_CREATED, summary="Upload customer feedback photo proof")
+@router.post("/upload-proof", status_code=status.HTTP_201_CREATED, summary="Upload customer feedback photo proof")
+async def upload_feedback_screenshot(
+    file: UploadFile = File(...),
+):
+    """Uploads customer feedback photo proof. Accepts JPEG, PNG, or WebP up to 10MB."""
+    content_type = file.content_type.lower() if file.content_type else ""
+    if content_type not in ALLOWED_IMAGE_MIMES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid image format. Please upload a JPEG, PNG, or WebP photo proof.",
+        )
+
+    os.makedirs(settings.MEDIA_DIR, exist_ok=True)
+    contents = await file.read()
+    file_size = len(contents)
+    max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+    if file_size > max_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"Image size exceeds {settings.MAX_UPLOAD_SIZE_MB} MB limit.",
+        )
+    if file_size == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded photo proof is empty.",
+        )
+
+    ext = ALLOWED_IMAGE_MIMES.get(content_type, ".jpg")
+    filename = f"feedback_proof_{uuid.uuid4().hex[:16]}{ext}"
+    file_path = os.path.join(settings.MEDIA_DIR, filename)
+    with open(file_path, "wb") as f:
+        f.write(contents)
+
+    screenshot_url = f"/media/{filename}"
+    return {
+        "screenshot_url": screenshot_url,
+        "photo_url": screenshot_url,
+        "filename": filename,
+        "file_size": file_size,
+    }
 
 
 @router.get("", response_model=List[FeedbackResponse], summary="List customer review & feedback logs for current showroom")
@@ -74,8 +127,10 @@ def list_manager_feedbacks(
                 rating=r.rating,
                 category=r.category,
                 feedback_text=r.feedback_text,
+                screenshot_url=getattr(r, "screenshot_url", None),
                 notes=r.notes,
                 status=r.status,
+                points=r.points,
                 created_at=r.created_at,
                 updated_at=r.updated_at,
             )
@@ -108,6 +163,7 @@ def create_customer_feedback(
         rating=max(1, min(5, payload.rating)),
         category=payload.category,
         feedback_text=payload.feedback_text.strip(),
+        screenshot_url=(payload.screenshot_url or "").strip() or None,
         notes=(payload.notes or "").strip() if payload.notes else None,
         status=payload.status or "Verified",
     )
@@ -129,8 +185,10 @@ def create_customer_feedback(
         rating=rec.rating,
         category=rec.category,
         feedback_text=rec.feedback_text,
+        screenshot_url=getattr(rec, "screenshot_url", None),
         notes=rec.notes,
         status=rec.status,
+        points=rec.points,
         created_at=rec.created_at,
         updated_at=rec.updated_at,
     )
@@ -162,6 +220,8 @@ def update_customer_feedback(
         rec.category = payload.category
     if payload.feedback_text is not None:
         rec.feedback_text = payload.feedback_text.strip()
+    if payload.screenshot_url is not None:
+        rec.screenshot_url = payload.screenshot_url.strip() or None
     if payload.notes is not None:
         rec.notes = payload.notes.strip() if payload.notes else None
     if payload.status is not None:
@@ -187,11 +247,43 @@ def update_customer_feedback(
         rating=rec.rating,
         category=rec.category,
         feedback_text=rec.feedback_text,
+        screenshot_url=getattr(rec, "screenshot_url", None),
         notes=rec.notes,
         status=rec.status,
+        points=rec.points,
         created_at=rec.created_at,
         updated_at=rec.updated_at,
     )
+
+
+@router.post("/{feedback_id}/review", summary="Manager approve or reject a customer feedback")
+def review_customer_feedback(
+    feedback_id: int,
+    payload: dict = Body(...),
+    current_user: User = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+):
+    rec = db.query(CustomerFeedback).filter(
+        CustomerFeedback.id == feedback_id,
+        CustomerFeedback.branch_id == current_user.branch_id,
+    ).first()
+    if not rec:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Feedback record not found.")
+
+    action = (payload.get("action") or payload.get("status") or "").strip().upper()
+    if action in ("APPROVE", "APPROVED", "VERIFIED"):
+        rec.status = "Verified"
+    elif action in ("REJECT", "REJECTED"):
+        rec.status = "Rejected"
+        reason = (payload.get("rejection_reason") or "").strip()
+        if reason:
+            rec.notes = f"{rec.notes or ''}\n[Rejected]: {reason}".strip()
+    else:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Action must be APPROVE or REJECT.")
+
+    db.commit()
+    db.refresh(rec)
+    return {"id": rec.id, "status": rec.status, "points": rec.points, "message": f"Feedback #{rec.id} marked as {rec.status}."}
 
 
 @router.delete("/{feedback_id}", status_code=status.HTTP_200_OK, summary="Delete customer feedback")
@@ -270,8 +362,10 @@ def get_admin_feedback_overview(
                 rating=r.rating,
                 category=r.category,
                 feedback_text=r.feedback_text,
+                screenshot_url=getattr(r, "screenshot_url", None),
                 notes=r.notes,
                 status=r.status,
+                points=r.points,
                 created_at=r.created_at,
                 updated_at=r.updated_at,
             )

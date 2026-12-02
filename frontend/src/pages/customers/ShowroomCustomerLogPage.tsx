@@ -56,6 +56,9 @@ export interface FlattenedCustomerRow {
   sequenceNumber: number;
   customerName: string;
   phone: string;
+  whatsappNumber?: string;
+  visitSource?: string;
+  visitSourceNote?: string;
   dob: string;
   anniversary: string;
   status: string;
@@ -141,12 +144,21 @@ export const ShowroomCustomerLogPage: React.FC = () => {
         act.customers_count || 1,
         act.status,
         act.customer_name,
-        act.phone_number
+        act.phone_number,
+        act.dob,
+        act.anniversary,
+        act.product_value,
+        act.whatsapp_number,
+        act.visit_source,
+        act.visit_source_note
       );
 
       items.forEach((item, idx) => {
         const cName = item.name.trim() || act.customer_name || `Customer #${item.id || idx + 1}`;
         const cPhone = item.phone.trim() || (idx === 0 ? act.phone_number || '' : '');
+        const cWa = (item.whatsapp_number || '').trim() || (idx === 0 ? act.whatsapp_number || '' : '');
+        const cVisitSource = (item.visit_source || '').trim() || (idx === 0 ? act.visit_source || '' : '');
+        const cVisitSourceNote = (item.visit_source_note || '').trim() || (idx === 0 ? act.visit_source_note || '' : '');
         const cDob = item.dob || '';
         const cAnniv = item.anniversary || '';
         const cStatus = item.status || act.status || 'Walkin';
@@ -175,6 +187,9 @@ export const ShowroomCustomerLogPage: React.FC = () => {
           sequenceNumber: idx + 1,
           customerName: cName,
           phone: cPhone,
+          whatsappNumber: cWa,
+          visitSource: cVisitSource,
+          visitSourceNote: cVisitSourceNote,
           dob: cDob,
           anniversary: cAnniv,
           status: cStatus,
@@ -679,13 +694,29 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                         <span>{row.customerName}</span>
                       </div>
 
-                      {/* Phone */}
+                      {/* Phone & WhatsApp */}
                       {row.phone ? (
-                        <div className="flex items-center gap-1.5 mt-1 text-xs text-[#0284C7] font-semibold">
+                        <div className="flex items-center gap-1.5 mt-1 text-xs text-[#0284C7] font-semibold flex-wrap">
                           <Phone className="w-3 h-3 text-[#0284C7]" />
                           <span>{row.phone}</span>
+                          {row.whatsappNumber && (
+                            <span className="text-[11px] text-[#1E7E34] font-mono">• WA: {row.whatsappNumber}</span>
+                          )}
                           <a
-                            href={`https://wa.me/91${row.phone.replace(/[^0-9]/g, '')}`}
+                            href={`https://wa.me/91${(row.whatsappNumber || row.phone).replace(/[^0-9]/g, '')}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Chat on WhatsApp"
+                            className="text-[#25D366] hover:opacity-80 p-0.5 rounded"
+                          >
+                            💬
+                          </a>
+                        </div>
+                      ) : row.whatsappNumber ? (
+                        <div className="flex items-center gap-1.5 mt-1 text-xs text-[#1E7E34] font-semibold">
+                          <span>WA: {row.whatsappNumber}</span>
+                          <a
+                            href={`https://wa.me/91${row.whatsappNumber.replace(/[^0-9]/g, '')}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             title="Chat on WhatsApp"
@@ -696,6 +727,11 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                         </div>
                       ) : (
                         <span className="text-[10px] text-[#A1A1AA] italic">No phone provided</span>
+                      )}
+                      {row.visitSource && (
+                        <div className="text-[10.5px] text-[#7E22CE] font-semibold mt-1">
+                          Source: {row.visitSource === 'Direct Walkin' ? 'Direct Walk-in' : row.visitSource}
+                        </div>
                       )}
 
                       {/* Birthday & Anniversary Pills */}

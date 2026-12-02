@@ -88,9 +88,11 @@ def list_employees(
     for emp in employees:
         g_pts = sum(max(1, r.customers_count or 1) for r in (emp.google_reviews or []) if (r.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
         v_pts = sum(max(1, v.videos_count or 1) * 5 for v in (emp.video_reviews or []) if (v.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
+        f_pts = sum(1 for f in (emp.customer_feedbacks or []) if (f.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
         emp.google_review_points = g_pts
         emp.video_review_points = v_pts
-        emp.total_points = g_pts + v_pts
+        emp.feedback_points = f_pts
+        emp.total_points = g_pts + v_pts + f_pts
     return employees
 
 
@@ -179,6 +181,7 @@ def get_showroom_employee_points_ranking(
         branch = emp.branch
         g_pts = emp.google_review_points
         v_pts = emp.video_review_points
+        f_pts = emp.feedback_points
         t_pts = emp.total_points
 
         results.append({
@@ -193,13 +196,14 @@ def get_showroom_employee_points_ranking(
             "city": branch.city if branch else "Showroom",
             "google_review_points": g_pts,
             "video_review_points": v_pts,
+            "feedback_points": f_pts,
             "total_points": t_pts,
             "pending_points": 0,
             "rank": 0,
         })
 
     results.sort(
-        key=lambda x: (x["total_points"], x["google_review_points"], x["video_review_points"], -x["employee_id"]),
+        key=lambda x: (x["total_points"], x["google_review_points"], x["video_review_points"], x["feedback_points"], -x["employee_id"]),
         reverse=True
     )
     for idx, item in enumerate(results, start=1):
@@ -313,6 +317,7 @@ def get_employee(
 
     g_pts = sum(max(1, r.customers_count or 1) for r in (employee.google_reviews or []) if (r.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
     v_pts = sum(max(1, v.videos_count or 1) * 5 for v in (employee.video_reviews or []) if (v.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
+    f_pts = sum(1 for f in direct_feedbacks if (f.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
 
     return EmployeeDetailResponse(
         id=employee.id,
@@ -333,7 +338,8 @@ def get_employee(
         updated_at=employee.updated_at,
         google_review_points=g_pts,
         video_review_points=v_pts,
-        total_points=g_pts + v_pts,
+        feedback_points=f_pts,
+        total_points=g_pts + v_pts + f_pts,
         customers_attended_count=customers_attended,
         customers_closed_count=customers_closed,
         schemes_closed_count=schemes_closed,

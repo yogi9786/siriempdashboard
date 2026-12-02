@@ -1319,12 +1319,15 @@ def get_admin_employee_points_ranking(
         branch = emp.branch or db.query(Branch).filter(Branch.id == emp.branch_id).first()
         g_revs = db.query(GoogleReview).filter(GoogleReview.employee_id == emp.id).all()
         v_revs = db.query(VideoReview).filter(VideoReview.employee_id == emp.id).all()
+        f_revs = db.query(CustomerFeedback).filter(CustomerFeedback.employee_id == emp.id).all()
         g_pts = sum(max(1, r.customers_count or 1) for r in g_revs if (r.status or "").upper() in approved_statuses)
         v_pts = sum(max(1, v.videos_count or 1) * 5 for v in v_revs if (v.status or "").upper() in approved_statuses)
-        t_pts = g_pts + v_pts
+        f_pts = sum(1 for f in f_revs if (f.status or "").upper() in approved_statuses)
+        t_pts = g_pts + v_pts + f_pts
 
         pending_g = sum(1 for r in g_revs if (r.status or "").upper() == "PENDING")
         pending_v = sum(1 for v in v_revs if (v.status or "").upper() == "PENDING")
+        pending_f = sum(1 for f in f_revs if (f.status or "").upper() == "PENDING")
 
         results.append({
             "employee_id": emp.id,
@@ -1338,14 +1341,15 @@ def get_admin_employee_points_ranking(
             "city": branch.city if branch else "Showroom",
             "google_review_points": g_pts,
             "video_review_points": v_pts,
+            "feedback_points": f_pts,
             "total_points": t_pts,
-            "pending_points": pending_g + pending_v,
+            "pending_points": pending_g + pending_v + pending_f,
             "rank": 0,
         })
 
     # Sort point-wise descending (highest total_points first, then google_review_points, then video_review_points)
     results.sort(
-        key=lambda x: (x["total_points"], x["google_review_points"], x["video_review_points"], -x["employee_id"]),
+        key=lambda x: (x["total_points"], x["google_review_points"], x["video_review_points"], x["feedback_points"], -x["employee_id"]),
         reverse=True
     )
 
@@ -1432,6 +1436,9 @@ def get_admin_employee_detail(
             "activity_date": c.activity_date.strftime("%Y-%m-%d"),
             "customer_name": c.customer_name,
             "phone_number": c.phone_number,
+            "whatsapp_number": getattr(c, "whatsapp_number", "") or "",
+            "visit_source": getattr(c, "visit_source", None),
+            "visit_source_note": getattr(c, "visit_source_note", None),
             "dob": c.dob.strftime("%Y-%m-%d") if getattr(c, "dob", None) else None,
             "anniversary": c.anniversary.strftime("%Y-%m-%d") if getattr(c, "anniversary", None) else None,
             "product_value": getattr(c, "product_value", 0.0) or 0.0,
@@ -1574,6 +1581,7 @@ def get_admin_employee_detail(
             "rating": fb.rating,
             "category": fb.category,
             "feedback_text": fb.feedback_text,
+            "screenshot_url": getattr(fb, "screenshot_url", None),
             "notes": fb.notes,
             "status": fb.status,
         }
@@ -1719,13 +1727,15 @@ def get_admin_employee_performance(
         # Benchmark: 3 schemes = 100% or amount >= 15000
         scheme_score = min(100.0, round((schemes_count * 30.0) + (schemes_amount / 500.0), 1)) if schemes_count > 0 else 70.0
 
-        # 3. Verified Review Points (Google = 1 pt, Video = 5 pts)
+        # 3. Verified Review Points (Google = 1 pt, Video = 5 pts, Feedback = 1 pt)
         approved_statuses = {"APPROVED", "VERIFIED", "PUBLISHED"}
         reviews = db.query(GoogleReview).filter(GoogleReview.employee_id == emp.id).all()
         v_reviews = db.query(VideoReview).filter(VideoReview.employee_id == emp.id).all()
+        f_reviews = db.query(CustomerFeedback).filter(CustomerFeedback.employee_id == emp.id).all()
         g_pts = sum(max(1, r.customers_count or 1) for r in reviews if (r.status or "").upper() in approved_statuses)
         v_pts = sum(max(1, v.videos_count or 1) * 5 for v in v_reviews if (v.status or "").upper() in approved_statuses)
-        total_review_pts = g_pts + v_pts
+        f_pts = sum(1 for f in f_reviews if (f.status or "").upper() in approved_statuses)
+        total_review_pts = g_pts + v_pts + f_pts
         rev_count = total_review_pts
         avg_rat = round(sum(r.rating for r in reviews) / len(reviews), 1) if len(reviews) > 0 else 5.0
         rev_score = min(100.0, float(total_review_pts * 5)) if total_review_pts > 0 else 0.0
@@ -1857,6 +1867,9 @@ def list_admin_customers(
                 "id": a.id,
                 "customer_name": a.customer_name,
                 "phone_number": a.phone_number,
+                "whatsapp_number": getattr(a, "whatsapp_number", "") or "",
+                "visit_source": getattr(a, "visit_source", None),
+                "visit_source_note": getattr(a, "visit_source_note", None),
                 "branch_id": a.branch_id,
                 "branch_name": branch.name if branch else "Showroom",
                 "employee_id": a.employee_id,
@@ -1920,6 +1933,9 @@ def list_admin_customer_activities(
             or_(
                 func.lower(CustomerActivity.customer_name).like(s),
                 func.lower(CustomerActivity.phone_number).like(s),
+                func.lower(CustomerActivity.whatsapp_number).like(s),
+                func.lower(CustomerActivity.visit_source).like(s),
+                func.lower(CustomerActivity.visit_source_note).like(s),
                 func.lower(CustomerActivity.notes).like(s),
             )
         )
@@ -1945,6 +1961,9 @@ def list_admin_customer_activities(
                 "employee_code": emp.employee_code if emp else "",
                 "customer_name": act.customer_name,
                 "phone_number": act.phone_number,
+                "whatsapp_number": getattr(act, "whatsapp_number", "") or "",
+                "visit_source": getattr(act, "visit_source", None),
+                "visit_source_note": getattr(act, "visit_source_note", None),
                 "dob": act.dob.strftime("%Y-%m-%d") if getattr(act, "dob", None) else None,
                 "anniversary": act.anniversary.strftime("%Y-%m-%d") if getattr(act, "anniversary", None) else None,
                 "product_value": getattr(act, "product_value", 0.0) or 0.0,

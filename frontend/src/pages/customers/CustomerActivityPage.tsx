@@ -185,6 +185,9 @@ export const CustomerActivityPage: React.FC = () => {
       const term = searchTerm.toLowerCase();
       const nameMatch = (act.customer_name || '').toLowerCase().includes(term);
       const phoneMatch = (act.phone_number || '').includes(term);
+      const waMatch = (act.whatsapp_number || '').includes(term);
+      const sourceMatch = (act.visit_source || '').toLowerCase().includes(term);
+      const sourceNoteMatch = (act.visit_source_note || '').toLowerCase().includes(term);
       const empMatch = (act.employee_name || '').toLowerCase().includes(term);
       const empCodeMatch = (act.employee_code || '').toLowerCase().includes(term);
       const notesMatch = (act.notes || '').toLowerCase().includes(term);
@@ -192,6 +195,9 @@ export const CustomerActivityPage: React.FC = () => {
       if (
         !nameMatch &&
         !phoneMatch &&
+        !waMatch &&
+        !sourceMatch &&
+        !sourceNoteMatch &&
         !empMatch &&
         !empCodeMatch &&
         !notesMatch &&
@@ -230,7 +236,9 @@ export const CustomerActivityPage: React.FC = () => {
 
   // Customer Selection & WhatsApp Campaign Helpers
   const eligibleActivities = filteredActivities.filter(
-    (a) => a.phone_number && a.phone_number.trim().length >= 10
+    (a) =>
+      (a.whatsapp_number && a.whatsapp_number.trim().length >= 10) ||
+      (a.phone_number && a.phone_number.trim().length >= 10)
   );
   const isAllSelected =
     eligibleActivities.length > 0 &&
@@ -260,7 +268,7 @@ export const CustomerActivityPage: React.FC = () => {
       .filter((a) => selectedIds.has(a.id))
       .map((a) => ({
         name: a.customer_name || 'Customer',
-        phone: a.phone_number || '',
+        phone: a.whatsapp_number || a.phone_number || '',
       }));
     if (selectedCustomers.length === 0) {
       toastError('Please select at least one customer to send WhatsApp messages.');
@@ -271,14 +279,15 @@ export const CustomerActivityPage: React.FC = () => {
   };
 
   const handleOpenSingleWhatsApp = (act: CustomerActivity) => {
-    if (!act.phone_number || act.phone_number.trim().length < 10) {
-      toastError(`Customer ${act.customer_name || 'Walk-in'} does not have a valid 10-digit phone number.`);
+    const waNum = (act.whatsapp_number || act.phone_number || '').trim();
+    if (!waNum || waNum.length < 10) {
+      toastError(`Customer ${act.customer_name || 'Walk-in'} does not have a valid 10-digit WhatsApp/phone number.`);
       return;
     }
     setWhatsAppRecipients([
       {
         name: act.customer_name || 'Customer',
-        phone: act.phone_number.trim(),
+        phone: waNum,
       },
     ]);
     setIsWhatsAppModalOpen(true);
@@ -725,7 +734,10 @@ export const CustomerActivityPage: React.FC = () => {
                 act.phone_number,
                 act.dob,
                 act.anniversary,
-                act.product_value
+                act.product_value,
+                act.whatsapp_number,
+                act.visit_source,
+                act.visit_source_note
               );
 
               return (
@@ -741,9 +753,9 @@ export const CustomerActivityPage: React.FC = () => {
                         type="checkbox"
                         checked={selectedIds.has(act.id)}
                         onChange={() => handleToggleSelectOne(act.id)}
-                        disabled={!act.phone_number || act.phone_number.trim().length < 10}
+                        disabled={!(act.whatsapp_number && act.whatsapp_number.trim().length >= 10) && !(act.phone_number && act.phone_number.trim().length >= 10)}
                         title={
-                          act.phone_number && act.phone_number.trim().length >= 10
+                          (act.whatsapp_number && act.whatsapp_number.trim().length >= 10) || (act.phone_number && act.phone_number.trim().length >= 10)
                             ? `Select ${act.customer_name || 'Customer'}`
                             : 'No valid phone number for WhatsApp'
                         }
@@ -761,15 +773,24 @@ export const CustomerActivityPage: React.FC = () => {
                           )}
                         </div>
                         {act.phone_number ? (
-                          <a
-                            href={`tel:${act.phone_number}`}
-                            className="text-xs text-[#536B8A] font-mono flex items-center gap-1 mt-0.5 hover:underline"
-                          >
-                            <Phone className="w-3.5 h-3.5" />
-                            <span>{act.phone_number}</span>
-                          </a>
+                          <div className="text-xs text-[#536B8A] font-mono flex items-center gap-2 mt-0.5 flex-wrap">
+                            <a href={`tel:${act.phone_number}`} className="flex items-center gap-1 hover:underline">
+                              <Phone className="w-3.5 h-3.5" />
+                              <span>{act.phone_number}</span>
+                            </a>
+                            {act.whatsapp_number && (
+                              <span className="text-[11px] text-[#1E7E34] font-semibold">• WA: {act.whatsapp_number}</span>
+                            )}
+                          </div>
+                        ) : act.whatsapp_number ? (
+                          <p className="text-xs text-[#1E7E34] font-mono mt-0.5">WA: {act.whatsapp_number}</p>
                         ) : (
                           <p className="text-[11px] text-[#8A8479] mt-0.5">No phone provided</p>
+                        )}
+                        {act.visit_source && (
+                          <p className="text-[11px] text-[#7E22CE] font-semibold mt-0.5">
+                            Source: {act.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : act.visit_source}
+                          </p>
                         )}
                       </div>
                     </div>
@@ -791,7 +812,7 @@ export const CustomerActivityPage: React.FC = () => {
                       )}
                       <button
                         onClick={() => handleOpenSingleWhatsApp(act)}
-                        disabled={!act.phone_number || act.phone_number.trim().length < 10}
+                        disabled={!(act.whatsapp_number && act.whatsapp_number.trim().length >= 10) && !(act.phone_number && act.phone_number.trim().length >= 10)}
                         className="p-1.5 rounded-lg text-[#16A34A] hover:text-[#15803D] hover:bg-[#DCFCE7] transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                         title="Send WhatsApp Message"
                       >
@@ -952,7 +973,10 @@ export const CustomerActivityPage: React.FC = () => {
                     act.phone_number,
                     act.dob,
                     act.anniversary,
-                    act.product_value
+                    act.product_value,
+                    act.whatsapp_number,
+                    act.visit_source,
+                    act.visit_source_note
                   );
 
                   return (
@@ -968,9 +992,9 @@ export const CustomerActivityPage: React.FC = () => {
                           type="checkbox"
                           checked={selectedIds.has(act.id)}
                           onChange={() => handleToggleSelectOne(act.id)}
-                          disabled={!act.phone_number || act.phone_number.trim().length < 10}
+                          disabled={!(act.whatsapp_number && act.whatsapp_number.trim().length >= 10) && !(act.phone_number && act.phone_number.trim().length >= 10)}
                           title={
-                            act.phone_number && act.phone_number.trim().length >= 10
+                            (act.whatsapp_number && act.whatsapp_number.trim().length >= 10) || (act.phone_number && act.phone_number.trim().length >= 10)
                               ? `Select ${act.customer_name || 'Customer'}`
                               : 'No valid phone number for WhatsApp'
                           }
@@ -1000,15 +1024,24 @@ export const CustomerActivityPage: React.FC = () => {
                             )}
                           </div>
                           {act.phone_number ? (
-                            <a
-                              href={`tel:${act.phone_number}`}
-                              className="text-[11px] text-[#536B8A] flex items-center gap-1 font-mono hover:underline"
-                            >
-                              <Phone className="w-3 h-3 text-[#8A8479]" />
-                              <span>{act.phone_number}</span>
-                            </a>
+                            <div className="text-[11px] text-[#536B8A] flex items-center gap-2 font-mono flex-wrap">
+                              <a href={`tel:${act.phone_number}`} className="flex items-center gap-1 hover:underline">
+                                <Phone className="w-3 h-3 text-[#8A8479]" />
+                                <span>{act.phone_number}</span>
+                              </a>
+                              {act.whatsapp_number && (
+                                <span className="text-[10.5px] text-[#1E7E34] font-semibold">• WA: {act.whatsapp_number}</span>
+                              )}
+                            </div>
+                          ) : act.whatsapp_number ? (
+                            <span className="text-[11px] text-[#1E7E34] font-mono">WA: {act.whatsapp_number}</span>
                           ) : (
                             <span className="text-[11px] text-[#8A8479]">No phone provided</span>
+                          )}
+                          {act.visit_source && (
+                            <div className="text-[10.5px] text-[#7E22CE] font-semibold pt-0.5">
+                              Source: {act.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : act.visit_source}
+                            </div>
                           )}
                           {customerItems.some((i) => i.has_scheme || i.scheme_name) && (
                             <div className="flex items-center gap-1 flex-wrap pt-0.5">
@@ -1176,10 +1209,10 @@ export const CustomerActivityPage: React.FC = () => {
 
                           <button
                             onClick={() => handleOpenSingleWhatsApp(act)}
-                            disabled={!act.phone_number || act.phone_number.trim().length < 10}
+                            disabled={!(act.whatsapp_number && act.whatsapp_number.trim().length >= 10) && !(act.phone_number && act.phone_number.trim().length >= 10)}
                             className="p-2 rounded-xl text-[#16A34A] hover:text-[#15803D] hover:bg-[#DCFCE7] transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                             title={
-                              act.phone_number && act.phone_number.trim().length >= 10
+                              (act.whatsapp_number && act.whatsapp_number.trim().length >= 10) || (act.phone_number && act.phone_number.trim().length >= 10)
                                 ? `Send WhatsApp Message to ${act.customer_name || 'Customer'}`
                                 : 'No phone number provided'
                             }

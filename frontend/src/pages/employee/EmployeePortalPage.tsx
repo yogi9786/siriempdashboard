@@ -1646,6 +1646,8 @@ export const EmployeePortalPage: React.FC = () => {
                   <span className="truncate">{dashboardSummary?.google_review_points ?? 0} Google (1 pt)</span>
                   <span className="hidden xs:inline">•</span>
                   <span className="truncate">{dashboardSummary?.video_review_points ?? 0} Video (5 pts)</span>
+                  <span className="hidden xs:inline">•</span>
+                  <span className="truncate">{dashboardSummary?.feedback_points ?? 0} Feedback (1 pt)</span>
                 </div>
               </div>
             </div>
@@ -2200,12 +2202,24 @@ export const EmployeePortalPage: React.FC = () => {
                               )}
                             </h4>
                             {act.phone_number ? (
-                              <div className="flex items-center gap-2 text-xs text-[#6B6559] mt-1 font-mono">
+                              <div className="flex items-center gap-2 text-xs text-[#6B6559] mt-1 font-mono flex-wrap">
                                 <Phone className="w-3 h-3 text-[#8A8479]" />
                                 <a href={`tel:${act.phone_number}`} className="hover:underline">{act.phone_number}</a>
+                                {act.whatsapp_number && (
+                                  <span className="text-[11px] text-[#1E7E34] font-semibold">• WA: {act.whatsapp_number}</span>
+                                )}
+                              </div>
+                            ) : act.whatsapp_number ? (
+                              <div className="text-xs text-[#1E7E34] mt-1 font-mono font-semibold">
+                                WA: {act.whatsapp_number}
                               </div>
                             ) : (
                               <span className="text-[11px] text-[#8A8479] italic mt-0.5 block">No phone</span>
+                            )}
+                            {act.visit_source && (
+                              <div className="text-[10.5px] text-[#7E22CE] font-semibold mt-0.5">
+                                Source: {act.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : act.visit_source}
+                              </div>
                             )}
                             {(act.dob || act.anniversary) && (
                               <div className="text-[10px] text-[#B97855] font-medium mt-1 flex items-center gap-2">
@@ -2420,14 +2434,26 @@ export const EmployeePortalPage: React.FC = () => {
                                 )}
                               </div>
                               {act.phone_number ? (
-                                <div className="flex items-center gap-1.5 text-[11px] text-[#6B6559] mt-1 font-mono">
+                                <div className="flex items-center gap-1.5 text-[11px] text-[#6B6559] mt-1 font-mono flex-wrap">
                                   <Phone className="w-3 h-3 text-[#8A8479]" />
                                   <span>{act.phone_number}</span>
+                                  {act.whatsapp_number && (
+                                    <span className="text-[10px] text-[#1E7E34] font-semibold">• WA: {act.whatsapp_number}</span>
+                                  )}
+                                </div>
+                              ) : act.whatsapp_number ? (
+                                <div className="text-[11px] text-[#1E7E34] mt-1 font-mono font-semibold">
+                                  WA: {act.whatsapp_number}
                                 </div>
                               ) : (
                                 <span className="text-[11px] text-[#8A8479] italic mt-0.5 block">
                                   No phone provided
                                 </span>
+                              )}
+                              {act.visit_source && (
+                                <div className="text-[10px] text-[#7E22CE] font-semibold mt-0.5">
+                                  Source: {act.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : act.visit_source}
+                                </div>
                               )}
                               {(act.dob || act.anniversary) && (
                                 <div className="text-[10px] text-[#B97855] font-medium mt-1 flex items-center gap-2">
@@ -2885,7 +2911,7 @@ export const EmployeePortalPage: React.FC = () => {
                     Review Contributions & Point Ledger
                   </h3>
                   <p className="text-xs sm:text-sm text-[#5E5A52] font-medium mt-1">
-                    1 Customer Google Review = <strong className="text-[#1D1D1B] font-bold">1 Point</strong> • 1 Video Review = <strong className="text-[#9A782F] font-bold">5 Points</strong> (5 points per video review)
+                    1 Google Review = <strong className="text-[#1D1D1B] font-bold">1 Point</strong> • 1 Customer Feedback = <strong className="text-[#BE185D] font-bold">1 Point</strong> • 1 Video Review = <strong className="text-[#9A782F] font-bold">5 Points</strong>
                   </p>
                 </div>
 
@@ -2901,8 +2927,8 @@ export const EmployeePortalPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* 4 Distinct Solid Colored KPI Cards (Matching Manager Dashboard Palette) */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mt-5">
+              {/* Distinct Solid Colored KPI Cards (Matching Manager Dashboard Palette) */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 mt-5">
                 {/* 1. Total Points Earned (Terracotta #FAF1EC & #B97855) */}
                 <div className="p-4 rounded-2xl bg-[#FAF1EC] border border-[#ECCFC0] shadow-xs flex flex-col justify-between">
                   <div className="flex items-start justify-between">
@@ -2963,7 +2989,27 @@ export const EmployeePortalPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* 4. Pending Manager Review (Yellow #FEFCE8 & #EAB308) */}
+                {/* 4. Customer Feedback Points (Pink/Rose #F5EDF1 & #BE185D) */}
+                <div className="p-4 rounded-2xl bg-[#F5EDF1] border border-[#E5CFDB] shadow-xs flex flex-col justify-between">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <span className="text-[10px] font-bold text-[#BE185D] uppercase tracking-wider block mb-1">
+                        Feedback Points
+                      </span>
+                      <div className="text-2xl sm:text-3xl font-bold text-[#1D1D1B] font-mono tracking-tight">
+                        {dashboardSummary?.feedback_points ?? 0}
+                      </div>
+                    </div>
+                    <div className="w-8 h-8 rounded-xl bg-white border border-[#E5CFDB] text-[#BE185D] flex items-center justify-center shrink-0">
+                      <MessageSquareHeart className="w-4 h-4 text-[#BE185D]" />
+                    </div>
+                  </div>
+                  <div className="mt-3 pt-2 border-t border-[#E5CFDB] text-[10px] text-[#BE185D] font-bold">
+                    1 feedback = 1 point
+                  </div>
+                </div>
+
+                {/* 5. Pending Manager Review (Yellow #FEFCE8 & #EAB308) */}
                 <div className="p-4 rounded-2xl bg-[#FEFCE8] border border-[#EAB308] shadow-xs flex flex-col justify-between">
                   <div className="flex items-start justify-between">
                     <div>
@@ -2971,7 +3017,7 @@ export const EmployeePortalPage: React.FC = () => {
                         Pending Review
                       </span>
                       <div className="text-2xl sm:text-3xl font-bold text-[#854D0E] font-mono tracking-tight">
-                        {(dashboardSummary?.pending_google_reviews ?? 0) + (dashboardSummary?.pending_video_reviews ?? 0)}
+                        {(dashboardSummary?.pending_google_reviews ?? 0) + (dashboardSummary?.pending_video_reviews ?? 0) + (dashboardSummary?.pending_feedbacks ?? 0)}
                       </div>
                     </div>
                     <div className="w-8 h-8 rounded-xl bg-white border border-[#EAB308] text-[#CA8A04] flex items-center justify-center shrink-0">

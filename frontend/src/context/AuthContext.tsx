@@ -291,6 +291,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
 
     const verifyInitialAuth = async () => {
+      if (typeof window !== 'undefined' && window.location.pathname.startsWith('/feedback/')) {
+        setIsLoading(false);
+        return;
+      }
       const storedToken = localStorage.getItem('siri_auth_token');
       const savedUser = localStorage.getItem('siri_auth_user');
       const expiresAtRaw = localStorage.getItem('siri_auth_expires_at');

@@ -56,7 +56,12 @@ api.interceptors.response.use(
       if (status === 401) {
         // Clear expired token and redirect to appropriate login if not already on login or root
         const pathname = window.location.pathname;
-        if (pathname !== '/login' && pathname !== '/' && !pathname.startsWith('/admin/login')) {
+        if (
+          pathname !== '/login' &&
+          pathname !== '/' &&
+          !pathname.startsWith('/admin/login') &&
+          !pathname.startsWith('/feedback/')
+        ) {
           localStorage.removeItem('siri_auth_token');
           localStorage.removeItem('siri_admin_refresh_token');
           localStorage.removeItem('siri_auth_user');

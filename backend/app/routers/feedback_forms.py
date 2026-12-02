@@ -155,11 +155,19 @@ def _apply_branch_scope(q, model, current_user, branch_id: Optional[int], db: Se
 @router.get("/stats", response_model=FeedbackFormStatsResponse, summary="Feedback form summary KPIs")
 def get_feedback_form_stats(
     branch_id: Optional[int] = Query(None),
+    from_date: Optional[date] = Query(None),
+    to_date: Optional[date] = Query(None),
     current_user=Depends(get_current_manager_hr_or_admin),
     db: Session = Depends(get_db),
 ):
     resp_q = _apply_branch_scope(db.query(CustomerFeedbackFormResponse), CustomerFeedbackFormResponse, current_user, branch_id, db)
     link_q = _apply_branch_scope(db.query(CustomerFeedbackFormLink), CustomerFeedbackFormLink, current_user, branch_id, db)
+    if from_date:
+        resp_q = resp_q.filter(func.date(CustomerFeedbackFormResponse.submitted_at) >= from_date)
+        link_q = link_q.filter(func.date(CustomerFeedbackFormLink.created_at) >= from_date)
+    if to_date:
+        resp_q = resp_q.filter(func.date(CustomerFeedbackFormResponse.submitted_at) <= to_date)
+        link_q = link_q.filter(func.date(CustomerFeedbackFormLink.created_at) <= to_date)
 
     responses = resp_q.all()
     total = len(responses)
@@ -250,12 +258,18 @@ def list_feedback_form_links(
     branch_id: Optional[int] = Query(None),
     status_filter: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
+    from_date: Optional[date] = Query(None),
+    to_date: Optional[date] = Query(None),
     current_user=Depends(get_current_manager_hr_or_admin),
     db: Session = Depends(get_db),
 ):
     q = _apply_branch_scope(db.query(CustomerFeedbackFormLink), CustomerFeedbackFormLink, current_user, branch_id, db)
     if status_filter and status_filter.lower() != "all":
         q = q.filter(CustomerFeedbackFormLink.feedback_whatsapp_status == status_filter.upper())
+    if from_date:
+        q = q.filter(func.date(CustomerFeedbackFormLink.created_at) >= from_date)
+    if to_date:
+        q = q.filter(func.date(CustomerFeedbackFormLink.created_at) <= to_date)
     if search and search.strip():
         s = f"%{search.strip().lower()}%"
         q = q.filter(

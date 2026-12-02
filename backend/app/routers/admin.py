@@ -1895,18 +1895,53 @@ def get_admin_employee_performance_leaderboard(
 def list_admin_customers(
     branch_id: Optional[int] = Query(None),
     status_val: Optional[str] = Query(None, alias="status"),
+    visit_source: Optional[str] = Query(None),
+    from_date: Optional[date] = Query(None),
+    to_date: Optional[date] = Query(None),
+    date_filter: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
     current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
     db: Session = Depends(get_db),
 ):
+    from datetime import timedelta
     q = db.query(CustomerActivity)
     if branch_id:
         q = q.filter(CustomerActivity.branch_id == branch_id)
     if status_val and status_val != "all":
         q = q.filter(CustomerActivity.status == status_val)
+    if visit_source and visit_source != "all":
+        vs_norm = visit_source.strip().lower()
+        if vs_norm in ("direct walk-in", "direct walkin"):
+            q = q.filter(func.lower(CustomerActivity.visit_source).in_(["direct walk-in", "direct walkin"]))
+        else:
+            q = q.filter(func.lower(CustomerActivity.visit_source) == vs_norm)
+
+    today_dt = date.today()
+    if date_filter == "today":
+        q = q.filter(CustomerActivity.activity_date == today_dt)
+    elif date_filter == "yesterday":
+        q = q.filter(CustomerActivity.activity_date == today_dt - timedelta(days=1))
+    elif date_filter == "this_week":
+        q = q.filter(CustomerActivity.activity_date >= today_dt - timedelta(days=7))
+    elif date_filter == "this_month":
+        q = q.filter(CustomerActivity.activity_date >= today_dt.replace(day=1))
+
+    if from_date:
+        q = q.filter(CustomerActivity.activity_date >= from_date)
+    if to_date:
+        q = q.filter(CustomerActivity.activity_date <= to_date)
+
     if search:
         s = f"%{search.strip().lower()}%"
-        q = q.filter(or_(func.lower(CustomerActivity.customer_name).like(s), func.lower(CustomerActivity.phone_number).like(s)))
+        q = q.filter(
+            or_(
+                func.lower(CustomerActivity.customer_name).like(s),
+                func.lower(CustomerActivity.phone_number).like(s),
+                func.lower(CustomerActivity.whatsapp_number).like(s),
+                func.lower(CustomerActivity.visit_source).like(s),
+                func.lower(CustomerActivity.notes).like(s),
+            )
+        )
 
     acts = q.order_by(CustomerActivity.activity_date.desc(), CustomerActivity.id.desc()).all()
     results = []
@@ -1950,6 +1985,7 @@ def list_admin_customer_activities(
     branch_id: Optional[int] = Query(None),
     employee_id: Optional[int] = Query(None),
     status_val: Optional[str] = Query(None, alias="status"),
+    visit_source: Optional[str] = Query(None),
     approval_status: Optional[str] = Query(None, description="Filter: PENDING, APPROVED, REJECTED, all"),
     from_date: Optional[date] = Query(None),
     to_date: Optional[date] = Query(None),
@@ -1966,6 +2002,12 @@ def list_admin_customer_activities(
         q = q.filter(CustomerActivity.employee_id == employee_id)
     if status_val and status_val != "all":
         q = q.filter(CustomerActivity.status == status_val)
+    if visit_source and visit_source != "all":
+        vs_norm = visit_source.strip().lower()
+        if vs_norm in ("direct walk-in", "direct walkin"):
+            q = q.filter(func.lower(CustomerActivity.visit_source).in_(["direct walk-in", "direct walkin"]))
+        else:
+            q = q.filter(func.lower(CustomerActivity.visit_source) == vs_norm)
     if approval_status and approval_status.lower() != "all":
         q = q.filter(CustomerActivity.approval_status == approval_status.upper())
 

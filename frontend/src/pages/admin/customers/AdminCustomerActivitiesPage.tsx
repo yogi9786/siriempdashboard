@@ -42,6 +42,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
     selectedBranchId ? selectedBranchId.toString() : 'all'
   );
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [visitSourceFilter, setVisitSourceFilter] = useState<string>('all');
   const [approvalFilter, setApprovalFilter] = useState<string>('all');
   const [schemeFilter, setSchemeFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<string>('all');
@@ -65,6 +66,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
       if (searchTerm.trim()) params.search = searchTerm.trim();
       if (branchFilter !== 'all') params.branch_id = parseInt(branchFilter);
       if (statusFilter !== 'all') params.status = statusFilter;
+      if (visitSourceFilter !== 'all') params.visit_source = visitSourceFilter;
       if (approvalFilter !== 'all') params.approval_status = approvalFilter;
       if (dateFilter && dateFilter !== 'all' && dateFilter !== 'custom') {
         params.date_filter = dateFilter;
@@ -86,12 +88,13 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
 
   useEffect(() => {
     fetchActivities();
-  }, [searchTerm, branchFilter, statusFilter, approvalFilter, schemeFilter, dateFilter, fromDate, toDate]);
+  }, [searchTerm, branchFilter, statusFilter, visitSourceFilter, approvalFilter, schemeFilter, dateFilter, fromDate, toDate]);
 
   const handleClearFilters = () => {
     setSearchTerm('');
     setBranchFilter('all');
     setStatusFilter('all');
+    setVisitSourceFilter('all');
     setApprovalFilter('all');
     setSchemeFilter('all');
     setDateFilter('all');
@@ -103,6 +106,8 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
     searchTerm.trim() !== '' ||
     branchFilter !== 'all' ||
     statusFilter !== 'all' ||
+    visitSourceFilter !== 'all' ||
+    approvalFilter !== 'all' ||
     schemeFilter !== 'all' ||
     dateFilter !== 'all' ||
     fromDate !== '' ||
@@ -308,6 +313,18 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
             <option value="In Hold / Follow Up">In Hold / Follow Up</option>
             <option value="Walkin">Walkin</option>
             <option value="Lost">Lost</option>
+          </select>
+
+          <select
+            value={visitSourceFilter}
+            onChange={(e) => setVisitSourceFilter(e.target.value)}
+            className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#7E22CE] focus:outline-none cursor-pointer"
+          >
+            <option value="all">All Sources</option>
+            <option value="Tele Calling">Tele Calling</option>
+            <option value="Social Media">Social Media</option>
+            <option value="Direct Walk-in">Direct Walk-in</option>
+            <option value="Reference">Reference</option>
           </select>
 
           {/* Verification / Approval Status Filter */}

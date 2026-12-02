@@ -25,10 +25,15 @@ export const AdminCustomerPage: React.FC = () => {
   const { branches, selectedBranchId } = useAdminBranch();
   const { success, error: toastError } = useToast();
 
-  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customers, setCustomers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [branchFilter, setBranchFilter] = useState<string>(selectedBranchId?.toString() || 'all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [visitSourceFilter, setVisitSourceFilter] = useState<string>('all');
+  const [dateFilter, setDateFilter] = useState<string>('all');
+  const [fromDate, setFromDate] = useState<string>('');
+  const [toDate, setToDate] = useState<string>('');
 
   // Add Customer Modal
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
@@ -40,14 +45,27 @@ export const AdminCustomerPage: React.FC = () => {
   const [addBranchId, setAddBranchId] = useState<string>('1');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  useEffect(() => {
+    if (selectedBranchId !== null && selectedBranchId !== undefined) {
+      setBranchFilter(selectedBranchId.toString());
+    } else {
+      setBranchFilter('all');
+    }
+  }, [selectedBranchId]);
+
   const fetchCustomers = async () => {
     try {
       setIsLoading(true);
       const params: Record<string, any> = {};
       if (searchTerm.trim()) params.search = searchTerm.trim();
       if (branchFilter !== 'all') params.branch_id = parseInt(branchFilter);
+      if (statusFilter !== 'all') params.status = statusFilter;
+      if (visitSourceFilter !== 'all') params.visit_source = visitSourceFilter;
+      if (dateFilter && dateFilter !== 'all' && dateFilter !== 'custom') params.date_filter = dateFilter;
+      if (fromDate) params.from_date = fromDate;
+      if (toDate) params.to_date = toDate;
 
-      const res = await api.get<Customer[]>('/api/v1/admin/customers', { params });
+      const res = await api.get<any[]>('/api/v1/admin/customers', { params });
       setCustomers(res.data);
     } catch (err) {
       console.error('Failed to load customers:', err);
@@ -59,7 +77,7 @@ export const AdminCustomerPage: React.FC = () => {
 
   useEffect(() => {
     fetchCustomers();
-  }, [searchTerm, branchFilter]);
+  }, [searchTerm, branchFilter, statusFilter, visitSourceFilter, dateFilter, fromDate, toDate]);
 
   const handleAddCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,30 +131,114 @@ export const AdminCustomerPage: React.FC = () => {
       </div>
 
       {/* Filter Bar */}
-      <div className="p-4 bg-white border border-[#E4DFD4] rounded-2xl shadow-xs flex flex-col sm:flex-row items-center gap-3">
-        <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-[#8A8479] absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search customers by name, phone number, or city..."
-            className="w-full pl-10 pr-4 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs text-[#1D1D1B] placeholder-[#8A8479] focus:outline-none focus:border-[#7E22CE]"
-          />
-        </div>
+      <div className="p-4 bg-white border border-[#E4DFD4] rounded-2xl shadow-xs flex flex-col gap-3">
+        <div className="flex flex-col sm:flex-row items-center gap-3 flex-wrap">
+          <div className="relative flex-1 min-w-[220px] w-full">
+            <Search className="w-4 h-4 text-[#8A8479] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search customers by name, phone, WhatsApp, or visit source..."
+              className="w-full pl-10 pr-4 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs text-[#1D1D1B] placeholder-[#8A8479] focus:outline-none focus:border-[#7E22CE]"
+            />
+          </div>
 
-        <select
-          value={branchFilter}
-          onChange={(e) => setBranchFilter(e.target.value)}
-          className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#1D1D1B] focus:outline-none cursor-pointer w-full sm:w-auto"
-        >
-          <option value="all">All Branches</option>
-          {branches.map((b) => (
-            <option key={b.id} value={b.id.toString()}>
-              {b.name} Showroom
-            </option>
-          ))}
-        </select>
+          <select
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+            className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#1D1D1B] focus:outline-none cursor-pointer w-full sm:w-auto"
+          >
+            <option value="all">All Branches</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id.toString()}>
+                {b.name} Showroom
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#1D1D1B] focus:outline-none cursor-pointer w-full sm:w-auto"
+          >
+            <option value="all">All Status</option>
+            <option value="Sold">Sold</option>
+            <option value="Exchange">Exchange</option>
+            <option value="In Hold / Follow Up">In Hold / Follow Up</option>
+            <option value="Walkin">Walkin</option>
+            <option value="Lost">Lost</option>
+          </select>
+
+          <select
+            value={visitSourceFilter}
+            onChange={(e) => setVisitSourceFilter(e.target.value)}
+            className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#7E22CE] focus:outline-none cursor-pointer w-full sm:w-auto"
+          >
+            <option value="all">All Visit Sources</option>
+            <option value="Tele Calling">Tele Calling</option>
+            <option value="Social Media">Social Media</option>
+            <option value="Direct Walk-in">Direct Walk-in</option>
+            <option value="Reference">Reference</option>
+          </select>
+
+          <select
+            value={dateFilter}
+            onChange={(e) => {
+              setDateFilter(e.target.value);
+              if (e.target.value !== 'custom') {
+                setFromDate('');
+                setToDate('');
+              }
+            }}
+            className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#1D1D1B] focus:outline-none cursor-pointer w-full sm:w-auto"
+          >
+            <option value="all">All Dates</option>
+            <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
+            <option value="this_week">This Week</option>
+            <option value="this_month">This Month</option>
+            <option value="custom">Custom Range</option>
+          </select>
+
+          {dateFilter === 'custom' && (
+            <div className="flex items-center gap-1.5">
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className="px-2.5 py-1.5 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-medium"
+                title="From Date"
+              />
+              <span className="text-xs text-[#8A8479] font-bold">to</span>
+              <input
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                className="px-2.5 py-1.5 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-medium"
+                title="To Date"
+              />
+            </div>
+          )}
+
+          {(searchTerm || branchFilter !== 'all' || statusFilter !== 'all' || visitSourceFilter !== 'all' || dateFilter !== 'all' || fromDate || toDate) && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setBranchFilter('all');
+                setStatusFilter('all');
+                setVisitSourceFilter('all');
+                setDateFilter('all');
+                setFromDate('');
+                setToDate('');
+              }}
+              className="px-3 py-2 bg-[#FAF1EC] border border-[#ECCFC0] text-[#B97855] hover:bg-[#F5E2D6] rounded-xl text-xs font-bold cursor-pointer"
+            >
+              Clear
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Customers Table */}
@@ -154,27 +256,53 @@ export const AdminCustomerPage: React.FC = () => {
               <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#5E5A52] uppercase font-bold text-[11px]">
                 <tr>
                   <th className="px-4 py-3">Customer Name</th>
-                  <th className="px-4 py-3">Phone</th>
-                  <th className="px-4 py-3">Email</th>
-                  <th className="px-4 py-3">City / Area</th>
+                  <th className="px-4 py-3">Phone & WhatsApp</th>
+                  <th className="px-4 py-3">Visit Source</th>
+                  <th className="px-4 py-3">Staff</th>
+                  <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Origin Showroom</th>
-                  <th className="px-4 py-3 text-right">Registered Date</th>
+                  <th className="px-4 py-3 text-right">Visit Date</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EBE6DC] font-medium">
                 {customers.map((c) => (
                   <tr key={c.id} className="hover:bg-[#FAF8F3] transition-colors">
-                    <td className="px-4 py-3.5 font-bold text-[#1D1D1B]">{c.full_name}</td>
-                    <td className="px-4 py-3.5 font-mono text-[#8A8479]">{c.phone}</td>
-                    <td className="px-4 py-3.5 text-[#5E5A52]">{c.email || '—'}</td>
-                    <td className="px-4 py-3.5 text-[#5E5A52]">{c.city || '—'}</td>
+                    <td className="px-4 py-3.5 font-bold text-[#1D1D1B]">
+                      {c.customer_name || c.full_name || 'Walk-in Customer'}
+                      {(c.customers_count || 1) > 1 && (
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#FAF5FF] border border-[#D8B4FE] text-[#7E22CE] text-[10px]">
+                          {c.customers_count} Cust
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 font-mono text-[#5E5A52]">
+                      <div>{c.phone_number || c.phone || '—'}</div>
+                      {c.whatsapp_number && (
+                        <div className="text-[10px] text-[#1E7E34] font-semibold">WA: {c.whatsapp_number}</div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 text-[#5E5A52]">
+                      {c.visit_source ? (
+                        <span className="px-2 py-0.5 rounded-md bg-[#FAF5FF] border border-[#E9D5FF] text-[#7E22CE] text-[10px] font-bold">
+                          {c.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : c.visit_source}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 text-[#5E5A52] font-semibold">{c.employee_name || '—'}</td>
+                    <td className="px-4 py-3.5">
+                      <span className="px-2 py-0.5 rounded-md bg-[#FAF8F3] border border-[#E4DFD4] text-[#1D1D1B] text-[10px] font-bold">
+                        {c.status || 'Walkin'}
+                      </span>
+                    </td>
                     <td className="px-4 py-3.5">
                       <span className="whitespace-nowrap inline-flex items-center shrink-0 px-2.5 py-1 rounded-full bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] font-bold text-[10px]">
                         {c.branch_name || 'Showroom'}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-right text-[#8A8479] font-mono">
-                      {c.created_at ? new Date(c.created_at).toLocaleDateString('en-IN') : '—'}
+                      {c.activity_date || (c.created_at ? new Date(c.created_at).toLocaleDateString('en-IN') : '—')}
                     </td>
                   </tr>
                 ))}

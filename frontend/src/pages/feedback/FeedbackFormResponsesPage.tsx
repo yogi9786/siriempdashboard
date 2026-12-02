@@ -13,9 +13,14 @@ import {
   ThumbsUp,
   MessageSquare,
   Building2,
+  Eye,
+  Download,
+  Calendar,
+  X,
 } from 'lucide-react';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { Modal } from '../../components/ui/Modal';
 import { useToast } from '../../context/ToastContext';
 import { Branch } from '../../types';
 import api from '../../api/client';
@@ -89,8 +94,12 @@ export const FeedbackFormResponsesPage: React.FC = () => {
   const [recommendFilter, setRecommendFilter] = useState<string>('all');
   const [linkStatusFilter, setLinkStatusFilter] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [fromDate, setFromDate] = useState<string>('');
+  const [toDate, setToDate] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [sendingLinkId, setSendingLinkId] = useState<number | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [viewingResponse, setViewingResponse] = useState<FeedbackResponseItem | null>(null);
 
   useEffect(() => {
     if (isAdminOrHr) {
@@ -108,6 +117,13 @@ export const FeedbackFormResponsesPage: React.FC = () => {
       if (searchTerm.trim()) {
         baseParams.search = searchTerm.trim();
       }
+      if (fromDate) baseParams.from_date = fromDate;
+      if (toDate) baseParams.to_date = toDate;
+
+      const statsParams: Record<string, any> = {};
+      if (isAdminOrHr && branchFilter !== 'all') statsParams.branch_id = parseInt(branchFilter, 10);
+      if (fromDate) statsParams.from_date = fromDate;
+      if (toDate) statsParams.to_date = toDate;
 
       const respParams = { ...baseParams };
       if (ratingFilter !== 'all') respParams.rating = parseInt(ratingFilter, 10);
@@ -117,13 +133,14 @@ export const FeedbackFormResponsesPage: React.FC = () => {
       if (linkStatusFilter !== 'all') linkParams.status_filter = linkStatusFilter;
 
       const [statsRes, respRes, linksRes] = await Promise.all([
-        api.get<FeedbackStats>('/api/v1/feedback-forms/stats', { params: isAdminOrHr && branchFilter !== 'all' ? { branch_id: parseInt(branchFilter, 10) } : {} }),
+        api.get<FeedbackStats>('/api/v1/feedback-forms/stats', { params: statsParams }),
         api.get<FeedbackResponseItem[]>('/api/v1/feedback-forms/responses', { params: respParams }),
         api.get<FeedbackLinkItem[]>('/api/v1/feedback-forms/links', { params: linkParams }),
       ]);
       setStats(statsRes.data);
       setResponses(respRes.data || []);
       setLinks(linksRes.data || []);
+      setSelectedIds(new Set());
     } catch (err) {
       console.error('Failed to load feedback form database:', err);
       toastError('Failed to load customer feedback form database.');
@@ -134,7 +151,76 @@ export const FeedbackFormResponsesPage: React.FC = () => {
 
   useEffect(() => {
     fetchData();
-  }, [branchFilter, ratingFilter, recommendFilter, linkStatusFilter, searchTerm]);
+  }, [branchFilter, ratingFilter, recommendFilter, linkStatusFilter, searchTerm, fromDate, toDate]);
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === responses.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(responses.map((r) => r.id)));
+    }
+  };
+
+  const toggleSelectRow = (id: number) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleExportCsv = () => {
+    const rowsToExport = selectedIds.size > 0
+      ? responses.filter((r) => selectedIds.has(r.id))
+      : responses;
+    if (rowsToExport.length === 0) {
+      toastError('No feedback responses to export.');
+      return;
+    }
+    const headers = [
+      'Submitted Date',
+      'Customer Name',
+      'Phone / WhatsApp',
+      'Branch',
+      '1. Staff Name',
+      '2. Staff Support',
+      '3. Product Explained',
+      '4. Visit Source',
+      '5. Overall Rating',
+      '6. Will Recommend',
+      '7. Suggestions',
+    ];
+    const escapeCsv = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const csvLines = [
+      headers.map(escapeCsv).join(','),
+      ...rowsToExport.map((r) =>
+        [
+          new Date(r.submitted_at).toLocaleString('en-IN'),
+          r.customer_name,
+          r.whatsapp_number || r.phone_number || '',
+          r.branch_name || 'Showroom',
+          r.staff_name || '',
+          r.staff_supported,
+          r.product_explained,
+          r.how_did_you_know,
+          r.overall_rating,
+          r.will_recommend,
+          r.suggestions || '',
+        ]
+          .map(escapeCsv)
+          .join(',')
+      ),
+    ];
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `customer_feedback_responses_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    success(`Exported ${rowsToExport.length} feedback response(s).`);
+  };
 
   const handleCopyLink = (url: string) => {
     navigator.clipboard.writeText(url);
@@ -255,6 +341,55 @@ export const FeedbackFormResponsesPage: React.FC = () => {
               />
             </div>
 
+            <div className="flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-[#8A8479]" />
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className="px-2.5 py-1.5 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-semibold text-[#1D1D1B]"
+                title="From Date"
+              />
+              <span className="text-[11px] text-[#8A8479] font-bold">to</span>
+              <input
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                className="px-2.5 py-1.5 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-semibold text-[#1D1D1B]"
+                title="To Date"
+              />
+            </div>
+
+            {(fromDate || toDate || searchTerm || ratingFilter !== 'all' || recommendFilter !== 'all' || branchFilter !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFromDate('');
+                  setToDate('');
+                  setSearchTerm('');
+                  setRatingFilter('all');
+                  setRecommendFilter('all');
+                  setBranchFilter('all');
+                  setLinkStatusFilter('all');
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E4DFD4] bg-white text-xs font-bold text-[#5E5A52] hover:text-[#DC2626] cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+                <span>Clear</span>
+              </button>
+            )}
+
+            {activeTab === 'responses' && (
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#21845F] hover:bg-[#19684A] text-white text-xs font-bold cursor-pointer shadow-2xs"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{selectedIds.size > 0 ? `Export (${selectedIds.size})` : 'Export CSV'}</span>
+              </button>
+            )}
+
             {isAdminOrHr && (
               <select
                 value={branchFilter}
@@ -322,6 +457,15 @@ export const FeedbackFormResponsesPage: React.FC = () => {
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#5E5A52] uppercase font-bold text-[10px]">
                   <tr>
+                    <th className="px-3 py-3 w-8">
+                      <input
+                        type="checkbox"
+                        checked={responses.length > 0 && selectedIds.size === responses.length}
+                        onChange={toggleSelectAll}
+                        className="rounded border-[#D4D4D8] cursor-pointer"
+                        title="Select all"
+                      />
+                    </th>
                     <th className="px-3 py-3">Date</th>
                     <th className="px-3 py-3">Customer</th>
                     <th className="px-3 py-3">Branch</th>
@@ -332,11 +476,20 @@ export const FeedbackFormResponsesPage: React.FC = () => {
                     <th className="px-3 py-3">5. Rating</th>
                     <th className="px-3 py-3">6. Recommend</th>
                     <th className="px-3 py-3">7. Suggestions</th>
+                    <th className="px-3 py-3 text-right">View</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EBE6DC] font-medium">
                   {responses.map((r) => (
                     <tr key={r.id} className="hover:bg-[#FAF5FF] transition-colors">
+                      <td className="px-3 py-3">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(r.id)}
+                          onChange={() => toggleSelectRow(r.id)}
+                          className="rounded border-[#D4D4D8] cursor-pointer"
+                        />
+                      </td>
                       <td className="px-3 py-3 font-mono text-[11px] text-[#5E5A52] whitespace-nowrap">
                         {new Date(r.submitted_at).toLocaleString()}
                       </td>
@@ -397,11 +550,22 @@ export const FeedbackFormResponsesPage: React.FC = () => {
                         {r.suggestions ? (
                           <span className="inline-flex items-start gap-1">
                             <MessageSquare className="w-3 h-3 text-[#8A8479] shrink-0 mt-0.5" />
-                            <span>{r.suggestions}</span>
+                            <span className="truncate max-w-[160px]">{r.suggestions}</span>
                           </span>
                         ) : (
                           '—'
                         )}
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setViewingResponse(r)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] hover:border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold cursor-pointer transition-colors"
+                          title="View Full Feedback"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View</span>
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -511,6 +675,81 @@ export const FeedbackFormResponsesPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* View Full Feedback Modal */}
+      {viewingResponse && (
+        <Modal
+          isOpen={true}
+          onClose={() => setViewingResponse(null)}
+          title={`Customer Feedback — ${viewingResponse.customer_name}`}
+        >
+          <div className="space-y-4 text-xs">
+            <div className="grid grid-cols-2 gap-3 bg-[#FAF8F3] p-3.5 rounded-2xl border border-[#E4DFD4]">
+              <div>
+                <span className="text-[10px] font-bold uppercase text-[#8A8479]">Customer</span>
+                <p className="font-extrabold text-[#1D1D1B] mt-0.5">{viewingResponse.customer_name}</p>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-[#8A8479]">Phone / WhatsApp</span>
+                <p className="font-mono font-bold text-[#1D1D1B] mt-0.5">
+                  {viewingResponse.whatsapp_number || viewingResponse.phone_number || '—'}
+                </p>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-[#8A8479]">Branch</span>
+                <p className="font-bold text-[#7E22CE] mt-0.5">{viewingResponse.branch_name || 'Showroom'}</p>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-[#8A8479]">Submitted On</span>
+                <p className="font-mono text-[#5E5A52] mt-0.5">
+                  {new Date(viewingResponse.submitted_at).toLocaleString('en-IN')}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="p-3 rounded-xl border border-[#E4DFD4] bg-white flex items-center justify-between">
+                <span className="font-bold text-[#5E5A52]">1. Staff Name</span>
+                <span className="font-extrabold text-[#1D1D1B]">{viewingResponse.staff_name || '—'}</span>
+              </div>
+              <div className="p-3 rounded-xl border border-[#E4DFD4] bg-white flex items-center justify-between">
+                <span className="font-bold text-[#5E5A52]">2. Does the staff support you?</span>
+                <span className={`px-2.5 py-0.5 rounded-full font-bold ${viewingResponse.staff_supported === 'Yes' ? 'bg-[#E8F4EE] text-[#21845F]' : 'bg-[#FEE2E2] text-[#DC2626]'}`}>
+                  {viewingResponse.staff_supported}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl border border-[#E4DFD4] bg-white flex items-center justify-between">
+                <span className="font-bold text-[#5E5A52]">3. Staff explained product & cleared doubts?</span>
+                <span className={`px-2.5 py-0.5 rounded-full font-bold ${viewingResponse.product_explained === 'Yes' ? 'bg-[#E8F4EE] text-[#21845F]' : 'bg-[#FEE2E2] text-[#DC2626]'}`}>
+                  {viewingResponse.product_explained}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl border border-[#E4DFD4] bg-white flex items-center justify-between">
+                <span className="font-bold text-[#5E5A52]">4. How did you know about us?</span>
+                <span className="font-bold text-[#1D1D1B]">{viewingResponse.how_did_you_know}</span>
+              </div>
+              <div className="p-3 rounded-xl border border-[#E4DFD4] bg-white flex items-center justify-between">
+                <span className="font-bold text-[#5E5A52]">5. Overall rating</span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 font-black">
+                  {viewingResponse.overall_rating} / 5 <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                </span>
+              </div>
+              <div className="p-3 rounded-xl border border-[#E4DFD4] bg-white flex items-center justify-between">
+                <span className="font-bold text-[#5E5A52]">6. Will recommend to friends & relatives?</span>
+                <span className={`px-2.5 py-0.5 rounded-full font-bold ${viewingResponse.will_recommend === 'Yes' ? 'bg-[#E8F4EE] text-[#21845F]' : 'bg-[#FEE2E2] text-[#DC2626]'}`}>
+                  {viewingResponse.will_recommend}
+                </span>
+              </div>
+              <div className="p-3 rounded-xl border border-[#E4DFD4] bg-white space-y-1">
+                <span className="font-bold text-[#5E5A52] block">7. Any Suggestions?</span>
+                <p className="text-[#1D1D1B] bg-[#FAF8F3] p-2.5 rounded-lg border border-[#EBE6DC]">
+                  {viewingResponse.suggestions || 'No suggestions provided.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 };

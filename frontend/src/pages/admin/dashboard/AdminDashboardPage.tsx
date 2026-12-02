@@ -36,7 +36,7 @@ import api from '../../../api/client';
 export const AdminDashboardPage: React.FC = () => {
   const { user } = useAuth();
   const { success } = useToast();
-  const { selectedBranchId, selectedBranch, dateRange } = useAdminBranch();
+  const { selectedBranchId, selectedBranch, dateRange, setDateRange } = useAdminBranch();
   const navigate = useNavigate();
 
   const [overview, setOverview] = useState<AdminDashboardOverview | null>(null);
@@ -136,6 +136,21 @@ export const AdminDashboardPage: React.FC = () => {
                 <RefreshCw className="w-3 h-3 animate-spin text-[#7E22CE]" style={{ animationDuration: '4s' }} />
                 <span>Live Synced</span>
               </button>
+
+              <select
+                value={dateRange}
+                onChange={(e) => setDateRange(e.target.value)}
+                className="text-xs font-bold text-[#1D1D1B] bg-white px-3 py-1.5 rounded-full border border-[#D8B4FE] shadow-2xs focus:outline-none cursor-pointer"
+                title="Filter Dashboard Date Range"
+              >
+                <option value="all">All Time</option>
+                <option value="today">Today</option>
+                <option value="yesterday">Yesterday</option>
+                <option value="7days">Last 7 Days</option>
+                <option value="30days">Last 30 Days</option>
+                <option value="this_month">This Month</option>
+                <option value="this_year">This Year</option>
+              </select>
             </div>
 
             {/* Title */}

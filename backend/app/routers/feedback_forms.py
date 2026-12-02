@@ -43,11 +43,7 @@ def _enforce_public_rate_limit(request: Request) -> None:
 
 def _validate_public_link(link: Optional[CustomerFeedbackFormLink]) -> CustomerFeedbackFormLink:
     if not link:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Feedback form link not found or expired.")
-    if link.created_at and not link.is_submitted:
-        created = link.created_at if link.created_at.tzinfo else link.created_at.replace(tzinfo=timezone.utc)
-        if datetime.now(timezone.utc) - created > timedelta(days=30):
-            raise HTTPException(status_code=status.HTTP_410_GONE, detail="This feedback form link has expired.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Feedback form link not found.")
     return link
 
 

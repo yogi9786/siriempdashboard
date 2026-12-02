@@ -156,6 +156,9 @@ export const CustomerFeedbackFormPage: React.FC = () => {
           <div className="w-14 h-14 rounded-full bg-[#E8F4EE] text-[#21845F] flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-8 h-8" />
           </div>
+          <span className="inline-block px-3 py-1 rounded-full bg-[#E8F4EE] text-[#21845F] text-xs font-extrabold uppercase tracking-wider">
+            Feedback Submitted
+          </span>
           <h1 className="text-xl font-black text-[#1D1D1B]">Thank You, {info.customer_name}!</h1>
           <p className="text-sm text-[#5E5A52] leading-relaxed">
             Your valuable feedback for <strong className="text-[#1D1D1B]">{info.branch_name}</strong> has been recorded. We truly appreciate your time and trust in Siri Samruddhi Gold Palace.

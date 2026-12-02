@@ -14,7 +14,7 @@ class PublicFeedbackFormInfo(BaseModel):
 
 
 class PublicFeedbackFormSubmit(BaseModel):
-    staff_name: str = Field(..., min_length=1, max_length=150)
+    staff_name: Optional[str] = Field(None, max_length=150)
     staff_supported: str
     product_explained: str
     how_did_you_know: str = Field(..., min_length=1, max_length=100)

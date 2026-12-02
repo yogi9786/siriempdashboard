@@ -262,35 +262,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
           )}
         </NavLink>
 
-        {/* 3d. Customer Feedback Form Database */}
-        <NavLink
-          to="/feedback-responses"
-          onClick={onCloseMobile}
-          className={({ isActive }) =>
-            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 relative group ${
-              isActive
-                ? 'bg-[#2E1065]/70 text-[#F3E8FF] font-bold border-l-[3px] border-l-[#A855F7] border border-[#7E22CE]/40 shadow-xs pl-2.5'
-                : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
-            }`
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <div
-                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                  isActive
-                    ? 'bg-[#3B0764] text-[#D8B4FE] border border-[#7E22CE]/60 shadow-2xs'
-                    : 'bg-[#27272A] text-[#C084FC] group-hover:bg-[#3F3F46]'
-                }`}
-              >
-                <ClipboardList className="w-3.5 h-3.5" />
-              </div>
-              <span className="truncate">Feedback Form DB</span>
-              {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#C084FC] ml-auto" />}
-            </>
-          )}
-        </NavLink>
-
         {/* 3c. Reviews & Employee Points Verification (Warm Amber / Gold on Dark Grey) */}
         <NavLink
           to="/google-reviews"

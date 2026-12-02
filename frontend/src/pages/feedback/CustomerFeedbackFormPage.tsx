@@ -58,7 +58,6 @@ export const CustomerFeedbackFormPage: React.FC = () => {
         setLoading(true);
         const res = await publicApi.get<PublicFormInfo>(`/api/v1/feedback-forms/public/${token}`);
         setInfo(res.data);
-        setStaffName(res.data.staff_name || '');
         if (res.data.visit_source) {
           const normalized = res.data.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : res.data.visit_source;
           if (SOURCE_OPTIONS.includes(normalized)) {
@@ -81,10 +80,6 @@ export const CustomerFeedbackFormPage: React.FC = () => {
     e.preventDefault();
     setSubmitError(null);
 
-    if (!staffName.trim()) {
-      setSubmitError('Please enter the Staff Name.');
-      return;
-    }
     if (!staffSupported) {
       setSubmitError('Please select Yes or No for staff support.');
       return;
@@ -202,14 +197,13 @@ export const CustomerFeedbackFormPage: React.FC = () => {
           {/* 1. Staff Name */}
           <div className="space-y-2">
             <label className="block text-sm font-bold text-[#1D1D1B]">
-              1. Staff Name <span className="text-red-500">*</span>
+              1. Staff Name <span className="text-xs font-normal text-[#8A8479]">(Optional)</span>
             </label>
             <input
               type="text"
               value={staffName}
               onChange={(e) => setStaffName(e.target.value)}
-              placeholder="Enter staff name"
-              required
+              placeholder="Enter staff name (optional)"
               className="w-full px-4 py-2.5 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-sm font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#7E22CE]"
             />
           </div>
@@ -342,7 +336,7 @@ export const CustomerFeedbackFormPage: React.FC = () => {
           {/* 7. Any Suggestions? */}
           <div className="space-y-2">
             <label className="block text-sm font-bold text-[#1D1D1B]">
-              7. Any Suggestions?
+              7. Any Suggestions? <span className="text-xs font-normal text-[#8A8479]">(Optional)</span>
             </label>
             <textarea
               value={suggestions}

@@ -45,6 +45,13 @@ def create_feedback_link(
         if existing:
             return existing
 
+    if branch_id is None and branch_name and branch_name.strip():
+        from sqlalchemy import func
+        from backend.app.models.branch import Branch
+        b_row = db.query(Branch).filter(func.lower(Branch.name) == branch_name.strip().lower()).first()
+        if b_row:
+            branch_id = b_row.id
+
     now = datetime.now(timezone.utc)
     hours = float(
         delay_hours
@@ -165,6 +172,13 @@ def dispatch_feedback_link_now(db: Session, link: CustomerFeedbackFormLink) -> D
 
 def process_due_feedback_links(db: Session) -> int:
     """Processes all PENDING feedback links whose 12-hour scheduled_send_at has elapsed."""
+    if branch_id is None and branch_name and branch_name.strip():
+        from sqlalchemy import func
+        from backend.app.models.branch import Branch
+        b_row = db.query(Branch).filter(func.lower(Branch.name) == branch_name.strip().lower()).first()
+        if b_row:
+            branch_id = b_row.id
+
     now = datetime.now(timezone.utc)
     due_links = (
         db.query(CustomerFeedbackFormLink)

@@ -352,7 +352,7 @@ export const FeedbackFormResponsesPage: React.FC = () => {
                           {r.branch_name || 'Showroom'}
                         </span>
                       </td>
-                      <td className="px-3 py-3 font-bold text-[#7E22CE]">{r.staff_name}</td>
+                      <td className="px-3 py-3 font-bold text-[#7E22CE]">{r.staff_name || '—'}</td>
                       <td className="px-3 py-3">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${

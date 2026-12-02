@@ -91,7 +91,7 @@ def submit_public_feedback_form(
         phone_number=link.phone_number,
         whatsapp_number=link.whatsapp_number,
         branch_name=link.branch_name,
-        staff_name=payload.staff_name.strip(),
+        staff_name=(payload.staff_name or "").strip(),
         staff_supported=payload.staff_supported,
         product_explained=payload.product_explained,
         how_did_you_know=payload.how_did_you_know.strip(),
@@ -131,11 +131,25 @@ def submit_public_feedback_form(
 # =========================================================================
 # 2. Manager / HR / Super Admin Dashboard Endpoints
 # =========================================================================
-def _resolve_scope_branch_id(current_user, branch_id: Optional[int]) -> Optional[int]:
+def _apply_branch_scope(q, model, current_user, branch_id: Optional[int], db: Session):
     role = str(getattr(current_user, "role", "") or "").upper()
     if role == "MANAGER":
-        return getattr(current_user, "branch_id", None)
-    return branch_id
+        mgr_branch_id = getattr(current_user, "branch_id", None)
+        if mgr_branch_id:
+            from backend.app.models.branch import Branch
+            b_row = db.query(Branch).filter(Branch.id == mgr_branch_id).first()
+            if b_row and b_row.name:
+                return q.filter(
+                    or_(
+                        model.branch_id == mgr_branch_id,
+                        (model.branch_id.is_(None) & (func.lower(model.branch_name) == b_row.name.strip().lower())),
+                    )
+                )
+            return q.filter(model.branch_id == mgr_branch_id)
+        return q
+    if branch_id:
+        return q.filter(model.branch_id == branch_id)
+    return q
 
 
 @router.get("/stats", response_model=FeedbackFormStatsResponse, summary="Feedback form summary KPIs")
@@ -144,12 +158,8 @@ def get_feedback_form_stats(
     current_user=Depends(get_current_manager_hr_or_admin),
     db: Session = Depends(get_db),
 ):
-    eff_branch = _resolve_scope_branch_id(current_user, branch_id)
-    resp_q = db.query(CustomerFeedbackFormResponse)
-    link_q = db.query(CustomerFeedbackFormLink)
-    if eff_branch:
-        resp_q = resp_q.filter(CustomerFeedbackFormResponse.branch_id == eff_branch)
-        link_q = link_q.filter(CustomerFeedbackFormLink.branch_id == eff_branch)
+    resp_q = _apply_branch_scope(db.query(CustomerFeedbackFormResponse), CustomerFeedbackFormResponse, current_user, branch_id, db)
+    link_q = _apply_branch_scope(db.query(CustomerFeedbackFormLink), CustomerFeedbackFormLink, current_user, branch_id, db)
 
     responses = resp_q.all()
     total = len(responses)
@@ -183,10 +193,7 @@ def list_feedback_form_responses(
     current_user=Depends(get_current_manager_hr_or_admin),
     db: Session = Depends(get_db),
 ):
-    eff_branch = _resolve_scope_branch_id(current_user, branch_id)
-    q = db.query(CustomerFeedbackFormResponse)
-    if eff_branch:
-        q = q.filter(CustomerFeedbackFormResponse.branch_id == eff_branch)
+    q = _apply_branch_scope(db.query(CustomerFeedbackFormResponse), CustomerFeedbackFormResponse, current_user, branch_id, db)
     if rating:
         q = q.filter(CustomerFeedbackFormResponse.overall_rating == rating)
     if recommend and recommend in ("Yes", "No"):
@@ -246,10 +253,7 @@ def list_feedback_form_links(
     current_user=Depends(get_current_manager_hr_or_admin),
     db: Session = Depends(get_db),
 ):
-    eff_branch = _resolve_scope_branch_id(current_user, branch_id)
-    q = db.query(CustomerFeedbackFormLink)
-    if eff_branch:
-        q = q.filter(CustomerFeedbackFormLink.branch_id == eff_branch)
+    q = _apply_branch_scope(db.query(CustomerFeedbackFormLink), CustomerFeedbackFormLink, current_user, branch_id, db)
     if status_filter and status_filter.lower() != "all":
         q = q.filter(CustomerFeedbackFormLink.feedback_whatsapp_status == status_filter.upper())
     if search and search.strip():

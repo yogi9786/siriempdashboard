@@ -73,6 +73,7 @@ class Settings(BaseSettings):
     BACKUP_DIR: Optional[str] = None
     BACKUP_RETENTION_DAYS: int = 30
     BACKUP_HOUR_LOCAL: int = 2
+    GDRIVE_RCLONE_REMOTE: Optional[str] = None
 
     # =========================================================================
     # AiSensy WhatsApp Configuration & Outcome Status Templates

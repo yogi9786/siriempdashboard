@@ -86,4 +86,19 @@ unset PGPASSWORD
 
 # Prune backups older than RETENTION_DAYS
 DELETED_COUNT="$(find "$BACKUP_DIR" -type f -name "*.sql.gz" -mtime +"$RETENTION_DAYS" -print -delete | wc -l)"
-log "Cleanup complete: removed $DELETED_COUNT backup(s) older than $RETENTION_DAYS days."
+log "Cleanup complete: removed $DELETED_COUNT local backup(s) older than $RETENTION_DAYS days."
+
+# Optional: Upload to Google Drive via rclone (set GDRIVE_RCLONE_REMOTE in backend/.env, e.g. gdrive:siriempdashboard_backups)
+GDRIVE_REMOTE="${GDRIVE_RCLONE_REMOTE:-$(grep -E '^GDRIVE_RCLONE_REMOTE=' "$ENV_FILE" | head -n 1 | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r' || true)}"
+if [[ -n "$GDRIVE_REMOTE" ]]; then
+  if command -v rclone >/dev/null 2>&1; then
+    if rclone copy "$BACKUP_FILE" "$GDRIVE_REMOTE/" >> "$LOG_FILE" 2>&1; then
+      log "SUCCESS: Uploaded $BACKUP_FILE to Google Drive ($GDRIVE_REMOTE/)"
+      rclone delete "$GDRIVE_REMOTE/" --min-age "${RETENTION_DAYS}d" >> "$LOG_FILE" 2>&1 || true
+    else
+      log "WARNING: Google Drive upload failed for $BACKUP_FILE"
+    fi
+  else
+    log "WARNING: GDRIVE_RCLONE_REMOTE is set ($GDRIVE_REMOTE) but rclone is not installed."
+  fi
+fi

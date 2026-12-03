@@ -45,6 +45,38 @@ def _prune_old_backups(backup_dir: Path, retention_days: int) -> int:
     return removed
 
 
+def _upload_to_gdrive_rclone(file_path: Path, retention_days: int) -> Dict[str, Any]:
+    remote = (getattr(settings, "GDRIVE_RCLONE_REMOTE", None) or "").strip().rstrip("/")
+    if not remote:
+        return {"gdrive_enabled": False}
+    try:
+        up = subprocess.run(
+            ["rclone", "copy", str(file_path), f"{remote}/"],
+            capture_output=True,
+            check=False,
+            timeout=300,
+        )
+        if up.returncode != 0:
+            err = up.stderr.decode("utf-8", errors="ignore").strip()
+            logger.warning(f"[Backup] Google Drive upload failed: {err}")
+            return {"gdrive_enabled": True, "gdrive_uploaded": False, "gdrive_error": err}
+        subprocess.run(
+            ["rclone", "delete", f"{remote}/", "--min-age", f"{retention_days}d"],
+            capture_output=True,
+            check=False,
+            timeout=120,
+        )
+        logger.info(f"[Backup] Uploaded {file_path.name} to Google Drive ({remote}/)")
+        return {"gdrive_enabled": True, "gdrive_uploaded": True, "gdrive_remote": remote}
+    except FileNotFoundError:
+        msg = "rclone binary not found on PATH."
+        logger.warning(f"[Backup] {msg}")
+        return {"gdrive_enabled": True, "gdrive_uploaded": False, "gdrive_error": msg}
+    except Exception as exc:
+        logger.warning(f"[Backup] Google Drive upload error: {exc}")
+        return {"gdrive_enabled": True, "gdrive_uploaded": False, "gdrive_error": str(exc)}
+
+
 def run_database_backup() -> Dict[str, Any]:
     """
     Creates a compressed daily backup (.sql.gz for PostgreSQL, .db.gz for SQLite)
@@ -97,6 +129,7 @@ def run_database_backup() -> Dict[str, Any]:
             pruned = _prune_old_backups(backup_dir, retention_days)
             size_bytes = out_path.stat().st_size
             logger.info(f"[Backup] PostgreSQL backup saved to {out_path} ({size_bytes} bytes), pruned {pruned} old file(s).")
+            gdrive_info = _upload_to_gdrive_rclone(out_path, retention_days)
             return {
                 "success": True,
                 "engine": "postgresql",
@@ -104,6 +137,7 @@ def run_database_backup() -> Dict[str, Any]:
                 "filename": out_path.name,
                 "size_bytes": size_bytes,
                 "pruned": pruned,
+                **gdrive_info,
             }
         except FileNotFoundError:
             msg = "pg_dump binary not found on PATH."
@@ -139,6 +173,7 @@ def run_database_backup() -> Dict[str, Any]:
         pruned = _prune_old_backups(backup_dir, retention_days)
         size_bytes = out_path.stat().st_size
         logger.info(f"[Backup] SQLite backup saved to {out_path} ({size_bytes} bytes), pruned {pruned} old file(s).")
+        gdrive_info = _upload_to_gdrive_rclone(out_path, retention_days)
         return {
             "success": True,
             "engine": "sqlite",
@@ -146,6 +181,7 @@ def run_database_backup() -> Dict[str, Any]:
             "filename": out_path.name,
             "size_bytes": size_bytes,
             "pruned": pruned,
+            **gdrive_info,
         }
     except Exception as exc:
         tmp_db.unlink(missing_ok=True)

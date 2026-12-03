@@ -68,6 +68,12 @@ class Settings(BaseSettings):
     MEDIA_DIR: str = "uploads"
     MAX_UPLOAD_SIZE_MB: int = 10
 
+    # Daily Database Backups
+    BACKUP_ENABLED: bool = True
+    BACKUP_DIR: Optional[str] = None
+    BACKUP_RETENTION_DAYS: int = 30
+    BACKUP_HOUR_LOCAL: int = 2
+
     # =========================================================================
     # AiSensy WhatsApp Configuration & Outcome Status Templates
     # =========================================================================

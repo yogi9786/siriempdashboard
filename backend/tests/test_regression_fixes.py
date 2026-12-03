@@ -668,3 +668,37 @@ def test_admin_employee_customers_points_and_feedback_form_flow(
         res = client.get("/api/v1/feedback-forms/responses", headers=hdrs)
         assert res.status_code == 200
         assert any(r["form_link_id"] == link_id and r["customer_name"] == "Admin Test Patron" for r in res.json())
+
+
+def test_admin_database_backup_endpoints(client, admin_auth_headers, tmp_path):
+    import sqlite3
+    from backend.app.core.config import settings
+
+    orig_dir = settings.BACKUP_DIR
+    orig_db_url = settings.DATABASE_URL
+    orig_sqlite_url = settings.SQLITE_FALLBACK_URL
+    try:
+        sample_db = tmp_path / "sample.db"
+        conn = sqlite3.connect(str(sample_db))
+        conn.execute("CREATE TABLE test_t (id INTEGER PRIMARY KEY, name TEXT)")
+        conn.execute("INSERT INTO test_t (name) VALUES ('ok')")
+        conn.commit()
+        conn.close()
+
+        backup_dir = tmp_path / "backups"
+        settings.BACKUP_DIR = str(backup_dir)
+        settings.DATABASE_URL = ""
+        settings.SQLITE_FALLBACK_URL = f"sqlite:///{sample_db}"
+
+        run_res = client.post("/api/v1/admin/backups/run", headers=admin_auth_headers)
+        assert run_res.status_code == 200
+        assert run_res.json()["success"] is True
+        assert run_res.json()["filename"].endswith(".db.gz")
+
+        list_res = client.get("/api/v1/admin/backups", headers=admin_auth_headers)
+        assert list_res.status_code == 200
+        assert len(list_res.json()["backups"]) == 1
+    finally:
+        settings.BACKUP_DIR = orig_dir
+        settings.DATABASE_URL = orig_db_url
+        settings.SQLITE_FALLBACK_URL = orig_sqlite_url

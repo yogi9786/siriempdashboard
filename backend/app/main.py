@@ -76,8 +76,10 @@ async def lifespan(app: FastAPI):
         logger.warning(f"Manager / Stock sync note: {e}")
 
     async def _feedback_scheduler_loop():
+        from datetime import datetime as _dt
         from backend.app.core.database import SessionLocal
         from backend.app.services.feedback_form_service import process_due_feedback_links
+        from backend.app.services.backup_service import has_todays_backup, run_database_backup
         while True:
             try:
                 await asyncio.sleep(60)
@@ -85,6 +87,10 @@ async def lifespan(app: FastAPI):
                     dispatched = process_due_feedback_links(db_session)
                     if dispatched > 0:
                         logger.info(f"[Feedback Scheduler] Dispatched {dispatched} 12h delayed feedback form link(s).")
+                if getattr(settings, "BACKUP_ENABLED", True):
+                    target_hour = int(getattr(settings, "BACKUP_HOUR_LOCAL", 2) or 2)
+                    if _dt.now().hour >= target_hour and not has_todays_backup():
+                        await asyncio.to_thread(run_database_backup)
             except asyncio.CancelledError:
                 break
             except Exception as sched_err:

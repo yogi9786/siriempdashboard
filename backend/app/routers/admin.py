@@ -3280,3 +3280,18 @@ def get_admin_outdoor_leads_alias(
 ):
     return get_admin_outdoor_customers(branch_id=branch_id, date_filter=None, status=None, search=None, current_admin=current_admin, db=db)
 
+
+@router.get("/backups", summary="List database backups")
+def get_admin_backups(current_admin: SuperAdminIdentity = Depends(get_current_super_admin)):
+    from backend.app.services.backup_service import get_backup_dir, list_backups
+    return {
+        "backup_dir": str(get_backup_dir()),
+        "backups": list_backups(),
+    }
+
+
+@router.post("/backups/run", summary="Trigger an immediate database backup")
+def trigger_admin_backup(current_admin: SuperAdminIdentity = Depends(get_current_super_admin)):
+    from backend.app.services.backup_service import run_database_backup
+    return run_database_backup()
+

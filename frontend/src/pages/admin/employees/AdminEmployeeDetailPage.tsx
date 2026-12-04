@@ -536,6 +536,7 @@ export const AdminEmployeeDetailPage: React.FC = () => {
                 <option value="Tele Calling">Tele Calling</option>
                 <option value="Social Media">Social Media</option>
                 <option value="Direct Walk-in">Direct Walk-in</option>
+                <option value="Outdoor Marketing">Outdoor Marketing</option>
                 <option value="Reference">Reference</option>
               </select>
               <input

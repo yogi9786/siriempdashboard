@@ -324,6 +324,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
             <option value="Tele Calling">Tele Calling</option>
             <option value="Social Media">Social Media</option>
             <option value="Direct Walk-in">Direct Walk-in</option>
+            <option value="Outdoor Marketing">Outdoor Marketing</option>
             <option value="Reference">Reference</option>
           </select>
 
@@ -478,9 +479,18 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                               WA: {a.whatsapp_number}
                             </div>
                           )}
-                          {a.visit_source && (
+                          {(a.visit_source || a.visit_source_note) && (
                             <div className="text-[10px] text-[#7E22CE] font-semibold">
-                              Source: {a.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : a.visit_source}
+                              Source: {a.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : (a.visit_source || '—')}
+                              {a.visit_source_note ? ` (${a.visit_source === 'Reference' ? 'Ref: ' : ''}${a.visit_source_note})` : ''}
+                            </div>
+                          )}
+                          {(customerItems.some((ci) => ci.notes) || a.notes) && (
+                            <div
+                              className="text-[10px] text-[#5E5A52] font-normal italic max-w-[240px] truncate"
+                              title={customerItems.map((ci) => ci.notes).filter(Boolean).join(' | ') || a.notes || ''}
+                            >
+                              Note: {customerItems.map((ci) => ci.notes).filter(Boolean).join(' | ') || a.notes}
                             </div>
                           )}
                         </div>

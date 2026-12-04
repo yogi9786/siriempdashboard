@@ -945,10 +945,10 @@ def create_outdoor_customer(
     )
     try:
         db.add(record)
-        db.commit()
-        db.refresh(record)
+        db.flush()
         _sync_outdoor_customer_to_activity(record, db, approval_status="PENDING")
         db.commit()
+        db.refresh(record)
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -1059,10 +1059,10 @@ def update_outdoor_customer(
     record.updated_by_manager = True
 
     try:
-        db.commit()
-        db.refresh(record)
+        db.flush()
         _sync_outdoor_customer_to_activity(record, db)
         db.commit()
+        db.refresh(record)
     except Exception as e:
         db.rollback()
         raise HTTPException(

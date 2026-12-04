@@ -184,6 +184,11 @@ class Settings(BaseSettings):
     HR_USERNAME: str = "hr_admin"
     HR_PASSWORD: str = "hr_siri_2026"
 
+    # Telecaller Portal (ENV-Configured Identity)
+    TELECALLER_NAME: str = "Telecaller Executive"
+    TELECALLER_USERNAME: str = "telecaller_siri"
+    TELECALLER_PASSWORD: str = "telecaller@siri2026"
+
     # Default Employee Password for Showroom Sales Staff
 
 

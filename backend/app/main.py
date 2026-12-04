@@ -45,6 +45,7 @@ from backend.app.routers import (
     hr,
     products,
     feedback_forms,
+    telecaller,
 )
 
 # Setup structured logging
@@ -253,4 +254,5 @@ app.include_router(whatsapp.router)
 app.include_router(hr.router)
 app.include_router(products.router)
 app.include_router(feedback_forms.router)
+app.include_router(telecaller.router)
 

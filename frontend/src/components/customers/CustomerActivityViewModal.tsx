@@ -305,12 +305,20 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
                   </div>
 
                   {/* How Did Customer Visit Store */}
-                  {cust.visit_source && (
+                  {(cust.visit_source || cust.visit_source_note) && (
                     <div className="p-2.5 rounded-xl bg-[#FAF5FF] border border-[#E9D5FF] text-xs flex flex-wrap items-center gap-2">
                       <span className="text-[10px] uppercase font-bold text-[#7E22CE]">Visit Source:</span>
-                      <span className="px-2 py-0.5 rounded-full bg-white border border-[#D8B4FE] text-[#7E22CE] font-bold text-[11px]">
-                        {cust.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : cust.visit_source}
-                      </span>
+                      {cust.visit_source && (
+                        <span className="px-2 py-0.5 rounded-full bg-white border border-[#D8B4FE] text-[#7E22CE] font-bold text-[11px]">
+                          {cust.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : cust.visit_source}
+                        </span>
+                      )}
+                      {cust.visit_source_note && (
+                        <span className="text-[11px] font-semibold text-[#5E5A52]">
+                          ({cust.visit_source === 'Reference' ? 'Referred by: ' : 'Note: '}
+                          {cust.visit_source_note})
+                        </span>
+                      )}
                     </div>
                   )}
 

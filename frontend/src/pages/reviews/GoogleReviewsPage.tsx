@@ -178,15 +178,15 @@ export const GoogleReviewsPage: React.FC = () => {
   };
 
   const getEmployeeGoogleReviews = (empId: number) => {
-    return reviews.filter((r) => r.employee_id === empId);
+    return reviews.filter((r) => r.employee_id === empId && (r.status || '').toUpperCase() !== 'REJECTED');
   };
 
   const getEmployeeVideoReviews = (empId: number) => {
-    return videoReviews.filter((v) => v.employee_id === empId);
+    return videoReviews.filter((v) => v.employee_id === empId && (v.status || '').toUpperCase() !== 'REJECTED');
   };
 
   const getEmployeeFeedbacks = (empId: number) => {
-    return customerFeedbacks.filter((f) => f.employee_id === empId);
+    return customerFeedbacks.filter((f) => f.employee_id === empId && (f.status || '').toUpperCase() !== 'REJECTED');
   };
 
   const getEmployeeGooglePoints = (empId: number) => {

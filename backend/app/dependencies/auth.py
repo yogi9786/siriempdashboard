@@ -81,30 +81,36 @@ def get_current_manager(
 
         env_mgr = get_env_manager_by_username(token_username)
         if env_mgr:
-            branch = db.query(Branch).filter(Branch.code == env_mgr["branch_code"].upper()).first()
-            if not branch:
-                branch = Branch(
-                    name=env_mgr["branch_name"],
-                    code=env_mgr["branch_code"].upper(),
-                    city=env_mgr["branch_name"],
+            try:
+                branch = db.query(Branch).filter(Branch.code == env_mgr["branch_code"].upper()).first()
+                if not branch:
+                    branch = Branch(
+                        name=env_mgr["branch_name"],
+                        code=env_mgr["branch_code"].upper(),
+                        city=env_mgr["branch_name"],
+                        is_active=True,
+                    )
+                    db.add(branch)
+                    db.flush()
+
+                user = User(
+                    branch_id=branch.id,
+                    full_name=env_mgr["full_name"],
+                    username=env_mgr["username"].strip(),
+                    email=f"{env_mgr['username'].strip().lower()}@sirisamruddhigold.com",
+                    hashed_password=get_password_hash(env_mgr["password"]),
+                    role="MANAGER",
                     is_active=True,
                 )
-                db.add(branch)
+                db.add(user)
                 db.commit()
-                db.refresh(branch)
-
-            user = User(
-                branch_id=branch.id,
-                full_name=env_mgr["full_name"],
-                username=env_mgr["username"].strip(),
-                email=f"{env_mgr['username'].strip().lower()}@sirisamruddhigold.com",
-                hashed_password=get_password_hash(env_mgr["password"]),
-                role="MANAGER",
-                is_active=True,
-            )
-            db.add(user)
-            db.commit()
-            db.refresh(user)
+                db.refresh(user)
+            except Exception as exc:
+                db.rollback()
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail=f"Failed to provision manager account: {str(exc)}",
+                )
 
     if user is None or not user.is_active:
         raise credentials_exception
@@ -129,6 +135,45 @@ def get_current_manager(
             )
 
     return user
+
+
+class TelecallerIdentity:
+    """Virtual identity for ENV-configured Telecaller authentication."""
+    def __init__(self, username: str, full_name: str):
+        self.id = 0
+        self.username = username
+        self.full_name = full_name
+        self.role = "TELECALLER"
+        self.user_type = "env_telecaller"
+        self.is_active = True
+
+
+def get_current_telecaller(
+    token: Optional[str] = Depends(oauth2_scheme),
+) -> TelecallerIdentity:
+    """Strictly authenticate Telecaller portal requests."""
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate telecaller credentials or session has expired.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if not token:
+        raise credentials_exception
+
+    payload = decode_access_token(token)
+    if payload is None:
+        raise credentials_exception
+
+    role = str(payload.get("role", "")).upper()
+    if role != "TELECALLER":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Telecaller Portal access required.",
+        )
+
+    username = payload.get("username") or settings.TELECALLER_USERNAME
+    full_name = payload.get("full_name") or settings.TELECALLER_NAME
+    return TelecallerIdentity(username=username, full_name=full_name)
 
 
 def get_current_super_admin(
@@ -377,6 +422,45 @@ def get_current_hr(
     return user
 
 
+class TelecallerIdentity:
+    """Virtual identity for ENV-configured Telecaller authentication."""
+    def __init__(self, username: str, full_name: str):
+        self.id = 0
+        self.username = username
+        self.full_name = full_name
+        self.role = "TELECALLER"
+        self.user_type = "env_telecaller"
+        self.is_active = True
+
+
+def get_current_telecaller(
+    token: Optional[str] = Depends(oauth2_scheme),
+) -> TelecallerIdentity:
+    """Strictly authenticate Telecaller portal requests."""
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate telecaller credentials or session has expired.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if not token:
+        raise credentials_exception
+
+    payload = decode_access_token(token)
+    if payload is None:
+        raise credentials_exception
+
+    role = str(payload.get("role", "")).upper()
+    if role != "TELECALLER":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Telecaller Portal access required.",
+        )
+
+    username = payload.get("username") or settings.TELECALLER_USERNAME
+    full_name = payload.get("full_name") or settings.TELECALLER_NAME
+    return TelecallerIdentity(username=username, full_name=full_name)
+
+
 def get_current_manager_or_hr(
     token: Optional[str] = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
@@ -443,5 +527,44 @@ def get_current_manager_or_hr(
             raise credentials_exception
 
     return user
+
+
+class TelecallerIdentity:
+    """Virtual identity for ENV-configured Telecaller authentication."""
+    def __init__(self, username: str, full_name: str):
+        self.id = 0
+        self.username = username
+        self.full_name = full_name
+        self.role = "TELECALLER"
+        self.user_type = "env_telecaller"
+        self.is_active = True
+
+
+def get_current_telecaller(
+    token: Optional[str] = Depends(oauth2_scheme),
+) -> TelecallerIdentity:
+    """Strictly authenticate Telecaller portal requests."""
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate telecaller credentials or session has expired.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if not token:
+        raise credentials_exception
+
+    payload = decode_access_token(token)
+    if payload is None:
+        raise credentials_exception
+
+    role = str(payload.get("role", "")).upper()
+    if role != "TELECALLER":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Telecaller Portal access required.",
+        )
+
+    username = payload.get("username") or settings.TELECALLER_USERNAME
+    full_name = payload.get("full_name") or settings.TELECALLER_NAME
+    return TelecallerIdentity(username=username, full_name=full_name)
 
 

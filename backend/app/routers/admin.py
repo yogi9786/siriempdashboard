@@ -7,7 +7,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_, desc, asc
 
-from backend.app.core.database import get_db, engine
+from backend.app.core.database import get_db, engine, commit_or_rollback
 from backend.app.core.security import get_password_hash
 from backend.app.core.config import settings
 from backend.app.models.branch import Branch, User
@@ -802,8 +802,7 @@ def update_admin_branch(
     if data.is_active is not None:
         b.is_active = data.is_active
 
-    db.commit()
-    db.refresh(b)
+    db.flush()
 
     client_ip = request.client.host if request.client else None
     audit = AuditLog(
@@ -817,7 +816,8 @@ def update_admin_branch(
         details=f"Admin updated branch {b.name} ({b.code})",
     )
     db.add(audit)
-    db.commit()
+    commit_or_rollback(db, "Failed to update branch.")
+    db.refresh(b)
 
     return get_admin_branch_detail(b.id, current_admin, db).branch
 
@@ -893,8 +893,7 @@ def create_admin_manager(
         is_active=data.is_active,
     )
     db.add(new_mgr)
-    db.commit()
-    db.refresh(new_mgr)
+    db.flush()
 
     client_ip = request.client.host if request.client else None
     audit = AuditLog(
@@ -908,7 +907,8 @@ def create_admin_manager(
         details=f"Admin created Manager {new_mgr.full_name} (@{new_mgr.username}) for {branch.name}",
     )
     db.add(audit)
-    db.commit()
+    commit_or_rollback(db, "Failed to create manager.")
+    db.refresh(new_mgr)
 
     return AdminManagerResponse(
         id=new_mgr.id,
@@ -951,8 +951,7 @@ def update_admin_manager(
     if data.is_active is not None:
         mgr.is_active = data.is_active
 
-    db.commit()
-    db.refresh(mgr)
+    db.flush()
 
     b = db.query(Branch).filter(Branch.id == mgr.branch_id).first() if mgr.branch_id else None
 
@@ -968,7 +967,8 @@ def update_admin_manager(
         details=f"Admin updated manager {mgr.full_name}",
     )
     db.add(audit)
-    db.commit()
+    commit_or_rollback(db, "Failed to update manager.")
+    db.refresh(mgr)
 
     return AdminManagerResponse(
         id=mgr.id,
@@ -1001,7 +1001,7 @@ def reset_manager_password(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Password must be at least 6 characters.")
 
     mgr.hashed_password = get_password_hash(data.new_password.strip())
-    db.commit()
+    db.flush()
 
     client_ip = request.client.host if request.client else None
     audit = AuditLog(
@@ -1015,7 +1015,7 @@ def reset_manager_password(
         details=f"Admin reset password for manager {mgr.full_name} (@{mgr.username})",
     )
     db.add(audit)
-    db.commit()
+    commit_or_rollback(db, "Failed to reset manager password.")
 
     return MessageResponse(message=f"Password for manager {mgr.full_name} successfully reset.")
 
@@ -1032,7 +1032,7 @@ def delete_admin_manager(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Manager not found.")
 
     mgr.is_active = False
-    db.commit()
+    db.flush()
 
     client_ip = request.client.host if request.client else None
     audit = AuditLog(
@@ -1046,7 +1046,7 @@ def delete_admin_manager(
         details=f"Admin deactivated manager {mgr.full_name}",
     )
     db.add(audit)
-    db.commit()
+    commit_or_rollback(db, "Failed to deactivate manager.")
 
     return MessageResponse(message=f"Manager {mgr.full_name} deactivated successfully.")
 
@@ -1189,8 +1189,7 @@ def create_admin_employee(
         notes=data.notes,
     )
     db.add(emp)
-    db.commit()
-    db.refresh(emp)
+    db.flush()
 
     client_ip = request.client.host if request.client else None
     audit = AuditLog(
@@ -1204,7 +1203,8 @@ def create_admin_employee(
         details=f"Admin created employee {emp.full_name} [{emp.employee_code}] in {branch.name}",
     )
     db.add(audit)
-    db.commit()
+    commit_or_rollback(db, "Failed to create employee.")
+    db.refresh(emp)
 
     return list_admin_employees(branch_id=branch.id, search=emp.employee_code, current_admin=current_admin, db=db)[0]
 
@@ -1249,8 +1249,7 @@ def update_admin_employee(
     if data.notes is not None:
         emp.notes = data.notes
 
-    db.commit()
-    db.refresh(emp)
+    db.flush()
 
     client_ip = request.client.host if request.client else None
     audit = AuditLog(
@@ -1264,7 +1263,8 @@ def update_admin_employee(
         details=f"Admin updated employee {emp.full_name}",
     )
     db.add(audit)
-    db.commit()
+    commit_or_rollback(db, "Failed to update employee.")
+    db.refresh(emp)
 
     return list_admin_employees(branch_id=emp.branch_id, search=emp.employee_code, current_admin=current_admin, db=db)[0]
 
@@ -1293,8 +1293,7 @@ def reassign_employee_branch(
         first_mgr = db.query(User).filter(User.branch_id == new_branch.id, User.role == "MANAGER", User.is_active == True).first()
         emp.manager_id = first_mgr.id if first_mgr else None
 
-    db.commit()
-    db.refresh(emp)
+    db.flush()
 
     client_ip = request.client.host if request.client else None
     audit = AuditLog(
@@ -1308,7 +1307,8 @@ def reassign_employee_branch(
         details=f"Admin transferred employee {emp.full_name} from {old_branch_name} to {new_branch.name}",
     )
     db.add(audit)
-    db.commit()
+    commit_or_rollback(db, "Failed to reassign employee branch.")
+    db.refresh(emp)
 
     return list_admin_employees(branch_id=new_branch.id, search=emp.employee_code, current_admin=current_admin, db=db)[0]
 
@@ -1417,9 +1417,33 @@ def get_admin_employee_detail(
     schemes_amt = sum(s.amount for s in schemes)
 
     approved_statuses = {"APPROVED", "VERIFIED", "PUBLISHED"}
-    reviews = db.query(GoogleReview).filter(GoogleReview.employee_id == emp.id).order_by(GoogleReview.review_date.desc(), GoogleReview.id.desc()).all()
-    v_reviews = db.query(VideoReview).filter(VideoReview.employee_id == emp.id).order_by(VideoReview.review_date.desc(), VideoReview.id.desc()).all()
-    f_reviews = db.query(CustomerFeedback).filter(CustomerFeedback.employee_id == emp.id).order_by(CustomerFeedback.feedback_date.desc(), CustomerFeedback.id.desc()).all()
+    reviews = (
+        db.query(GoogleReview)
+        .filter(
+            GoogleReview.employee_id == emp.id,
+            or_(GoogleReview.status.is_(None), func.upper(GoogleReview.status) != "REJECTED"),
+        )
+        .order_by(GoogleReview.review_date.desc(), GoogleReview.id.desc())
+        .all()
+    )
+    v_reviews = (
+        db.query(VideoReview)
+        .filter(
+            VideoReview.employee_id == emp.id,
+            or_(VideoReview.status.is_(None), func.upper(VideoReview.status) != "REJECTED"),
+        )
+        .order_by(VideoReview.review_date.desc(), VideoReview.id.desc())
+        .all()
+    )
+    f_reviews = (
+        db.query(CustomerFeedback)
+        .filter(
+            CustomerFeedback.employee_id == emp.id,
+            or_(CustomerFeedback.status.is_(None), func.upper(CustomerFeedback.status) != "REJECTED"),
+        )
+        .order_by(CustomerFeedback.feedback_date.desc(), CustomerFeedback.id.desc())
+        .all()
+    )
     g_pts = sum(max(1, r.customers_count or 1) for r in reviews if (r.status or "").upper() in approved_statuses)
     v_pts = sum(max(1, v.videos_count or 1) * 5 for v in v_reviews if (v.status or "").upper() in approved_statuses)
     f_pts = sum(1 for f in f_reviews if (f.status or "").upper() in approved_statuses)
@@ -1548,6 +1572,7 @@ def get_admin_employee_detail(
             "screenshot_url": r.screenshot_url,
             "customers_count": r.customers_count or 1,
             "notes": r.notes,
+            "status": r.status,
         }
         for r in reviews
     ]
@@ -2380,6 +2405,7 @@ def get_admin_google_reviews(
                 "employee_id": r.employee_id,
                 "employee_name": emp.full_name if emp else "Unassigned",
                 "customer_name": r.customer_name,
+                "reviewer_name": r.customer_name,
                 "review_date": r.review_date.strftime("%Y-%m-%d"),
                 "rating": r.rating,
                 "review_text": r.review_text,
@@ -2413,7 +2439,7 @@ def verify_admin_google_review(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Google review not found.")
 
     rev.status = "Verified"
-    db.commit()
+    db.flush()
 
     client_ip = request.client.host if request.client else None
     audit = AuditLog(
@@ -2427,7 +2453,7 @@ def verify_admin_google_review(
         details=f"Admin verified review by {rev.customer_name}",
     )
     db.add(audit)
-    db.commit()
+    commit_or_rollback(db, "Failed to verify Google review.")
 
     return MessageResponse(message="Google review marked as verified.")
 
@@ -2506,7 +2532,7 @@ def verify_admin_video_review(
 
     rev.status = "APPROVED"
     rev.reviewed_at = datetime.now(timezone.utc)
-    db.commit()
+    db.flush()
 
     client_ip = request.client.host if request.client else None
     audit = AuditLog(
@@ -2520,7 +2546,7 @@ def verify_admin_video_review(
         details=f"Admin verified video review by {rev.customer_name} ({rev.videos_count} pts)",
     )
     db.add(audit)
-    db.commit()
+    commit_or_rollback(db, "Failed to verify video review.")
 
     return MessageResponse(message="Video review marked as verified & approved.")
 

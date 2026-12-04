@@ -89,7 +89,7 @@ export interface DetailedReviewItem {
   productId?: string;
   productValue?: number | string;
   customerStatus: string;
-  reviewType: 'GOOGLE' | 'VIDEO';
+  reviewType: 'GOOGLE' | 'VIDEO' | 'FEEDBACK';
   rating?: number;
   reviewText?: string;
   videosCount?: number;
@@ -340,7 +340,7 @@ export const EmployeePortalPage: React.FC = () => {
   const [employeeVideoReviews, setEmployeeVideoReviews] = useState<VideoReview[]>([]);
   const [isLoadingReviews, setIsLoadingReviews] = useState<boolean>(false);
   const [reviewSearch, setReviewSearch] = useState<string>('');
-  const [reviewTypeFilter, setReviewTypeFilter] = useState<'ALL' | 'GOOGLE' | 'VIDEO'>('ALL');
+  const [reviewTypeFilter, setReviewTypeFilter] = useState<'ALL' | 'GOOGLE' | 'VIDEO' | 'FEEDBACK'>('ALL');
   const [reviewStatusFilter, setReviewStatusFilter] = useState<'ALL' | 'APPROVED' | 'PENDING' | 'REJECTED'>('ALL');
 
   // Modals & Proof Preview
@@ -1620,7 +1620,7 @@ export const EmployeePortalPage: React.FC = () => {
 
           {/* 6 Distinct Solid Colored Metric Blocks (Exact Manager Dashboard Palette - Fully Mobile Responsive) */}
           <div className="p-4 sm:p-6 lg:p-7 bg-[#FAF9F6]/60">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
             {/* Block 1: Total Points Earned (Warm Terracotta #FAF1EC & #B97855 - matching Manager Rating card) */}
             <div
               onClick={() => setActiveTab('REVIEWS')}
@@ -1708,35 +1708,6 @@ export const EmployeePortalPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Block 4: Call Activities (Slate Blue #EDF2F8 & #526F91 - matching Manager Footfall card) */}
-            <div
-              onClick={() => setActiveTab('CALLS')}
-              className="bg-[#EDF2F8] border border-[#C6D4E3] hover:border-[#526F91] rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-5 shadow-[0_4px_18px_rgba(40,35,25,0.045)] hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer group flex flex-col justify-between min-w-0"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-1">
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] sm:text-[11px] font-bold text-[#526F91] uppercase tracking-wider block mb-0.5 sm:mb-1 truncate">
-                      Call Activities
-                    </span>
-                    <div className="text-xl sm:text-2xl md:text-3xl font-bold text-[#1D1D1B] font-mono tracking-tight leading-none truncate">
-                      {dashboardSummary?.total_calls ?? callLogs.length}
-                    </div>
-                    <span className="text-[10px] sm:text-xs text-[#8A8479] font-medium mt-0.5 sm:mt-1 block truncate">Client Outreach</span>
-                  </div>
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-xl sm:rounded-2xl bg-white border border-[#C6D4E3] text-[#526F91] flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
-                    <PhoneCall className="w-4 h-4 sm:w-5 sm:h-5 text-[#526F91]" />
-                  </div>
-                </div>
-
-                <div className="mt-2.5 sm:mt-3.5 pt-2 sm:pt-2.5 border-t border-[#C6D4E3] flex items-center justify-between text-[9px] sm:text-[10px] font-bold text-[#526F91] flex-wrap gap-x-1 leading-tight">
-                  <span className="truncate">{dashboardSummary?.completed_calls ?? 0} Done</span>
-                  <span className="hidden xs:inline">•</span>
-                  <span className="truncate">{dashboardSummary?.pending_calls ?? 0} Sched</span>
-                </div>
-              </div>
-            </div>
-
             {/* Block 5: Pending Verification (Yellow #FEFCE8 & #EAB308 - matching Manager Pending card) */}
             <div
               onClick={() => {
@@ -1816,17 +1787,6 @@ export const EmployeePortalPage: React.FC = () => {
                 badgeActiveCls: 'bg-[#E5C378] text-[#18181B]',
                 badgeInactiveCls: 'bg-[#F4EEDC] text-[#9A782F] border border-[#DFCFA6]',
                 onSelect: () => setActiveTab('CUSTOMERS'),
-              },
-              {
-                id: 'CALLS' as const,
-                label: 'Call Activities',
-                count: callLogs.length,
-                icon: PhoneCall,
-                activeCls: 'bg-[#526F91] text-white border-[#526F91] shadow-sm',
-                inactiveCls: 'bg-[#FAF8F5] text-[#4B473F] border-[#EAE4D7] hover:bg-[#EDF2F8] hover:text-[#1E3A5F] hover:border-[#C6D4E3]',
-                badgeActiveCls: 'bg-white/20 text-white',
-                badgeInactiveCls: 'bg-[#EDF2F8] text-[#526F91] border border-[#C6D4E3]',
-                onSelect: () => setActiveTab('CALLS'),
               },
               {
                 id: 'REVIEWS' as const,
@@ -1914,15 +1874,6 @@ export const EmployeePortalPage: React.FC = () => {
             >
               <Plus className="w-4 h-4 text-[#E5C378]" />
               <span>Add Customer Log</span>
-            </Button>
-          )}
-          {activeTab === 'CALLS' && (
-            <Button
-              onClick={() => setShowAddCallModal(true)}
-              className="w-full lg:w-auto min-h-[44px] bg-[#526F91] hover:bg-[#425B78] text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-sm rounded-xl px-5 py-2.5 hover:scale-[1.02] active:scale-98 transition-all cursor-pointer shrink-0"
-            >
-              <Plus className="w-4 h-4 text-white" />
-              <span>Log Customer Call</span>
             </Button>
           )}
           {activeTab === 'OUTDOOR' && (
@@ -3047,7 +2998,7 @@ export const EmployeePortalPage: React.FC = () => {
               <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 w-full md:w-auto">
                 {/* Type Filter */}
                 <div className="flex items-center gap-1 p-0.5 bg-[#F4EFE6] rounded-xl border border-[#E5DFD4] shrink-0">
-                  {(['ALL', 'GOOGLE', 'VIDEO'] as const).map((t) => (
+                  {(['ALL', 'GOOGLE', 'VIDEO', 'FEEDBACK'] as const).map((t) => (
                     <button
                       key={t}
                       onClick={() => setReviewTypeFilter(t)}
@@ -3057,7 +3008,13 @@ export const EmployeePortalPage: React.FC = () => {
                           : 'text-[#6B6559] hover:text-[#1D1D1B]'
                       }`}
                     >
-                      {t === 'ALL' ? 'All Points' : t === 'GOOGLE' ? '⭐ Google (1 pt)' : '🎬 Video (5 pts)'}
+                      {t === 'ALL'
+                        ? 'All Points'
+                        : t === 'GOOGLE'
+                        ? '⭐ Google (1 pt)'
+                        : t === 'VIDEO'
+                        ? '🎬 Video (5 pts)'
+                        : '💬 Feedback (1 pt)'}
                     </button>
                   ))}
                 </div>
@@ -3142,6 +3099,36 @@ export const EmployeePortalPage: React.FC = () => {
                           reviewedByName: act.reviewed_by_name || undefined,
                           rejectionReason: act.rejection_reason,
                           pointsEarned: vCount * 5, // Exactly 5 points per video!
+                          notes: item.notes || act.notes,
+                          rawActivity: act,
+                        });
+                      }
+
+                      // 3. Direct Customer Feedback (from Customer Log Entry = 1 pt)
+                      if (
+                        item.has_customer_feedback ||
+                        item.feedback_text ||
+                        item.feedback_screenshot ||
+                        item.customer_feedback_proof
+                      ) {
+                        customerReviewItems.push({
+                          id: `cust-act-${act.id}-f-${idx}`,
+                          activityId: act.id,
+                          activityDate: act.activity_date,
+                          customerName: item.name || act.customer_name || `Customer #${idx + 1}`,
+                          phoneNumber: item.phone || act.phone_number,
+                          productId: item.product_id,
+                          productValue: item.product_value ?? act.product_value,
+                          customerStatus: item.status || act.status || 'Walkin',
+                          reviewType: 'FEEDBACK',
+                          rating: item.feedback_rating ? Number(item.feedback_rating) : 5,
+                          reviewText: item.feedback_text || '',
+                          photoProofUrl:
+                            item.feedback_screenshot || item.customer_feedback_proof || item.screenshot_url || '',
+                          approvalStatus: (act.approval_status || 'PENDING') as any,
+                          reviewedByName: act.reviewed_by_name || undefined,
+                          rejectionReason: act.rejection_reason,
+                          pointsEarned: 1,
                           notes: item.notes || act.notes,
                           rawActivity: act,
                         });
@@ -3308,6 +3295,11 @@ export const EmployeePortalPage: React.FC = () => {
                                 <Star className="w-3.5 h-3.5 fill-[#B8943D] text-[#B8943D]" />
                                 Google Review
                               </span>
+                            ) : item.reviewType === 'FEEDBACK' ? (
+                              <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#FDF2F8] text-[#BE185D] border border-[#FBCFE8] flex items-center gap-1.5">
+                                <MessageSquareHeart className="w-3.5 h-3.5 text-[#BE185D]" />
+                                Customer Feedback
+                              </span>
                             ) : (
                               <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#EDF2F8] text-[#3B5574] border border-[#C6D4E3] flex items-center gap-1.5">
                                 <Video className="w-3.5 h-3.5 text-[#526F91]" />
@@ -3393,7 +3385,7 @@ export const EmployeePortalPage: React.FC = () => {
                           )}
 
                           {/* Review Details */}
-                          {item.reviewType === 'GOOGLE' ? (
+                          {item.reviewType === 'GOOGLE' || item.reviewType === 'FEEDBACK' ? (
                             <div className="space-y-1.5">
                               <div className="flex items-center gap-1">
                                 {Array.from({ length: 5 }, (_, i) => (
@@ -3407,7 +3399,8 @@ export const EmployeePortalPage: React.FC = () => {
                                   />
                                 ))}
                                 <span className="text-[10px] font-bold text-[#8A8479] ml-1">
-                                  {item.rating || 5} Stars Google Review
+                                  {item.rating || 5} Stars{' '}
+                                  {item.reviewType === 'FEEDBACK' ? 'Customer Feedback' : 'Google Review'}
                                 </span>
                               </div>
                               {item.reviewText && (

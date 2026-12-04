@@ -10,10 +10,12 @@ interface AuthContextType {
   isSuperAdmin: boolean;
   isEmployee: boolean;
   isHR: boolean;
+  isTelecaller: boolean;
   isLoading: boolean;
   login: (username: string, password: string, branchCode?: string, rememberMe?: boolean) => Promise<boolean>;
   loginEmployee: (username: string, password: string, branchCode?: string, rememberMe?: boolean) => Promise<boolean>;
   loginAdmin: (username: string, password: string, rememberMe?: boolean) => Promise<boolean>;
+  loginTelecaller: (username: string, password: string, rememberMe?: boolean) => Promise<boolean>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
   setSelectedBranch: (branch: Branch | null) => void;
@@ -216,6 +218,48 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  const loginTelecaller = async (
+    username: string,
+    password: string,
+    rememberMe = false
+  ): Promise<boolean> => {
+    const response = await api.post('/api/v1/telecaller/auth/login', {
+      username: username.trim(),
+      password: password.trim(),
+      remember_me: rememberMe,
+    });
+    const data = response.data;
+    const userProfile: User = {
+      id: data.user_id ?? 0,
+      username: data.username,
+      full_name: data.full_name,
+      role: 'TELECALLER' as any,
+      branch_id: 0,
+      branch_code: 'ALL',
+      branch_name: 'All Branches',
+      is_active: true,
+    };
+    const branchObj: Branch = {
+      id: 0,
+      code: 'ALL',
+      name: 'All Branches',
+      city: 'All Locations',
+      is_active: true,
+    };
+    const durationSeconds = data.expires_in || (2 * 24 * 60 * 60);
+    const expiresAt = Date.now() + durationSeconds * 1000;
+    setToken(data.access_token);
+    setUser(userProfile);
+    setSelectedBranch(branchObj);
+    localStorage.removeItem('siri_admin_refresh_token');
+    localStorage.setItem('siri_auth_token', data.access_token);
+    localStorage.setItem('siri_auth_user', JSON.stringify(userProfile));
+    localStorage.setItem('siri_selected_branch', JSON.stringify(branchObj));
+    localStorage.setItem('siri_auth_expires_at', expiresAt.toString());
+    localStorage.setItem('siri_auth_timestamp', Date.now().toString());
+    return true;
+  };
+
   const logout = () => {
     try {
       if (user?.role === 'SUPER_ADMIN') {
@@ -332,7 +376,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
                 ? '/api/v1/auth/employee/me'
                 : (parsedUser.role || '').toUpperCase() === 'HR'
                   ? '/api/v1/hr/me'
-                  : '/api/v1/auth/me';
+                  : (parsedUser.role || '').toUpperCase() === 'TELECALLER'
+                    ? '/api/v1/telecaller/me'
+                    : '/api/v1/auth/me';
           api.get<any>(endpoint)
             .then((res) => {
               if (res.data) {
@@ -369,10 +415,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isSuperAdmin: user?.role === 'SUPER_ADMIN',
         isEmployee: user?.role === 'EMPLOYEE',
         isHR: (user?.role || '').toUpperCase() === 'HR',
+        isTelecaller: (user?.role || '').toUpperCase() === 'TELECALLER',
         isLoading,
         login,
         loginEmployee,
         loginAdmin,
+        loginTelecaller,
         logout,
         refreshProfile,
         setSelectedBranch,

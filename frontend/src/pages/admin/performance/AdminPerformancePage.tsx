@@ -1,36 +1,46 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Award,
   Crown,
   Trophy,
   Medal,
   Star,
+  Video,
+  MessageSquareHeart,
+  Clock,
   Search,
-  Filter,
-  Building2,
-  Users,
-  Shirt,
-  UserCheck,
-  Compass,
-  ArrowRight,
-  Sparkles,
   Info,
 } from 'lucide-react';
-import { AdminEmployeePerformance } from '../../../types';
-import { PerformanceScoreBadge } from '../../../components/admin/ui/PerformanceScoreBadge';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { useAdminBranch } from '../../../context/AdminBranchContext';
 import { useToast } from '../../../context/ToastContext';
 import api from '../../../api/client';
 
+interface StaffPointsLeaderboardItem {
+  employee_id: number;
+  employee_code: string;
+  full_name: string;
+  designation: string;
+  department: string;
+  branch_id: number;
+  branch_name: string;
+  branch_code: string;
+  city: string;
+  google_review_points: number;
+  video_review_points: number;
+  feedback_points: number;
+  total_points: number;
+  pending_points: number;
+  rank: number;
+}
+
 export const AdminPerformancePage: React.FC = () => {
   const navigate = useNavigate();
   const { branches, selectedBranchId } = useAdminBranch();
   const { error: toastError } = useToast();
 
-  const [leaderboard, setLeaderboard] = useState<AdminEmployeePerformance[]>([]);
+  const [rawLeaderboard, setRawLeaderboard] = useState<StaffPointsLeaderboardItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [branchFilter, setBranchFilter] = useState<string>(selectedBranchId?.toString() || 'all');
@@ -40,15 +50,13 @@ export const AdminPerformancePage: React.FC = () => {
     try {
       setIsLoading(true);
       const params: Record<string, any> = {};
-      if (searchTerm.trim()) params.search = searchTerm.trim();
-      if (branchFilter !== 'all') params.branch_id = parseInt(branchFilter);
-      if (deptFilter !== 'all') params.department = deptFilter;
+      if (branchFilter !== 'all') params.branch_id = parseInt(branchFilter, 10);
 
-      const res = await api.get<AdminEmployeePerformance[]>('/api/v1/admin/performance/leaderboard', { params });
-      setLeaderboard(res.data);
+      const res = await api.get<StaffPointsLeaderboardItem[]>('/api/v1/admin/points-leaderboard', { params });
+      setRawLeaderboard(res.data || []);
     } catch (err) {
-      console.error('Failed to load performance leaderboard:', err);
-      toastError('Failed to fetch staff performance rankings.');
+      console.error('Failed to load staff points leaderboard:', err);
+      toastError('Failed to fetch staff points leaderboard.');
     } finally {
       setIsLoading(false);
     }
@@ -56,7 +64,29 @@ export const AdminPerformancePage: React.FC = () => {
 
   useEffect(() => {
     fetchLeaderboard();
-  }, [searchTerm, branchFilter, deptFilter]);
+  }, [branchFilter]);
+
+  const leaderboard = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return rawLeaderboard.filter((emp) => {
+      if (deptFilter !== 'all') {
+        const dept = (emp.department || '').toLowerCase();
+        if (deptFilter === 'Marketing') {
+          if (!dept.includes('marketing') && !dept.includes('outdoor')) return false;
+        } else if (!dept.includes(deptFilter.toLowerCase())) {
+          return false;
+        }
+      }
+      if (q) {
+        return (
+          emp.full_name.toLowerCase().includes(q) ||
+          emp.employee_code.toLowerCase().includes(q) ||
+          (emp.branch_name || '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [rawLeaderboard, searchTerm, deptFilter]);
 
   const top1 = leaderboard[0];
   const top2 = leaderboard[1];
@@ -68,42 +98,37 @@ export const AdminPerformancePage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EBE6DC] pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-[#21845F] bg-[#E8F4EE] px-2.5 py-1 rounded-full border border-[#C5E3D5]">
-              Executive Evaluation Engine
+            <span className="text-xs font-bold text-[#92400E] bg-[#FEF3C7] px-2.5 py-1 rounded-full border border-[#FDE68A] inline-flex items-center gap-1">
+              <Trophy className="w-3.5 h-3.5 text-[#D97706]" />
+              <span>Points Earned Ranking</span>
             </span>
-            <span className="text-xs text-[#8A8479] font-medium">{leaderboard.length} Staff Evaluated</span>
+            <span className="text-xs text-[#8A8479] font-medium">{leaderboard.length} Staff Ranked</span>
           </div>
           <h1 className="text-2xl font-extrabold text-[#1D1D1B] tracking-tight mt-1">
-            Staff Performance Leaderboard
+            Staff Points Leaderboard
           </h1>
           <p className="text-xs text-[#8A8479] font-medium mt-0.5">
-            5-Dimension weighted evaluation covering Engagement, Gold Schemes, Google Reviews, Attire, and Field Drives
+            Showroom staff ranked by total verified points earned from Google Reviews, Customer Feedbacks, and Video Reviews
           </p>
         </div>
       </div>
 
-      {/* Evaluation Weights Notice */}
-      <div className="p-4 rounded-2xl bg-linear-to-r from-[#FAF5FF] via-white to-[#FAF8F3] border border-[#D8B4FE] flex items-start gap-3 shadow-2xs">
-        <div className="w-8 h-8 rounded-xl bg-[#F3E8FF] border border-[#D8B4FE] text-[#7E22CE] flex items-center justify-center shrink-0 mt-0.5">
+      {/* Points Calculation Notice */}
+      <div className="p-4 rounded-2xl bg-linear-to-r from-[#FEF9E7] via-white to-[#FAF8F3] border border-[#FDE68A] flex items-start gap-3 shadow-2xs">
+        <div className="w-8 h-8 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] text-[#D97706] flex items-center justify-center shrink-0 mt-0.5">
           <Info className="w-4 h-4" />
         </div>
         <div className="space-y-1 text-xs">
-          <p className="font-bold text-[#1D1D1B]">Multi-Dimensional Scoring Formulation:</p>
+          <p className="font-bold text-[#1D1D1B]">Staff Points Formula:</p>
           <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-[#5E5A52]">
-            <span className="bg-white px-2 py-0.5 rounded-md border border-[#E4DFD4]">
-              Customer Engagement: <b className="text-[#7E22CE]">30%</b>
+            <span className="bg-white px-2.5 py-0.5 rounded-md border border-[#E4DFD4]">
+              Google Review: <b className="text-[#7E22CE]">1 Point</b>
             </span>
-            <span className="bg-white px-2 py-0.5 rounded-md border border-[#E4DFD4]">
-              Gold Schemes Closed: <b className="text-[#21845F]">30%</b>
+            <span className="bg-white px-2.5 py-0.5 rounded-md border border-[#E4DFD4]">
+              Customer Feedback: <b className="text-[#BE185D]">1 Point</b>
             </span>
-            <span className="bg-white px-2 py-0.5 rounded-md border border-[#E4DFD4]">
-              Google Reviews: <b className="text-[#B97855]">15%</b>
-            </span>
-            <span className="bg-white px-2 py-0.5 rounded-md border border-[#E4DFD4]">
-              Attire Compliance: <b className="text-[#526F91]">15%</b>
-            </span>
-            <span className="bg-white px-2 py-0.5 rounded-md border border-[#E4DFD4]">
-              Outdoor Marketing: <b className="text-[#21845F]">10%</b>
+            <span className="bg-white px-2.5 py-0.5 rounded-md border border-[#E4DFD4]">
+              Video Review: <b className="text-[#2563EB]">5 Points</b>
             </span>
           </div>
         </div>
@@ -120,7 +145,7 @@ export const AdminPerformancePage: React.FC = () => {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="w-8 h-8 rounded-xl bg-[#F1F5F9] border border-[#CBD5E1] text-[#475569] font-extrabold text-sm flex items-center justify-center shadow-2xs">
-                  #2
+                  #{top2.rank}
                 </span>
                 <Medal className="w-5 h-5 text-[#94A3B8]" />
               </div>
@@ -131,8 +156,10 @@ export const AdminPerformancePage: React.FC = () => {
                 <p className="text-xs text-[#8A8479] font-medium">{top2.designation} • {top2.branch_name}</p>
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-[#EBE6DC]">
-                <span className="text-xs text-[#8A8479] font-medium">Overall Score</span>
-                <PerformanceScoreBadge score={top2.overall_score} size="md" />
+                <span className="text-xs text-[#8A8479] font-medium">Points Earned</span>
+                <span className="px-3 py-1 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#334155] font-black text-sm">
+                  {top2.total_points} Pts
+                </span>
               </div>
             </div>
           </div>
@@ -146,10 +173,10 @@ export const AdminPerformancePage: React.FC = () => {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="w-10 h-10 rounded-2xl bg-linear-to-br from-[#F59E0B] to-[#D97706] text-white font-extrabold text-base flex items-center justify-center shadow-md">
-                  #1
+                  #{top1.rank}
                 </span>
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#B45309] font-extrabold text-xs">
-                  <Crown className="w-3.5 h-3.5 fill-[#B45309]" /> Top Performer
+                  <Crown className="w-3.5 h-3.5 fill-[#B45309]" /> Top Points Earner
                 </span>
               </div>
               <div>
@@ -160,12 +187,14 @@ export const AdminPerformancePage: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#FDE68A]">
                 <div className="p-2 rounded-xl bg-white/80 border border-[#FDE68A] text-center">
-                  <span className="text-[10px] font-bold text-[#78350F] block">Schemes</span>
-                  <span className="text-sm font-extrabold text-[#1D1D1B]">{top1.schemes_count} Closed</span>
+                  <span className="text-[10px] font-bold text-[#78350F] block">Reviews / Videos</span>
+                  <span className="text-xs font-extrabold text-[#1D1D1B]">
+                    {top1.google_review_points}G • {top1.video_review_points}V • {top1.feedback_points}F
+                  </span>
                 </div>
                 <div className="p-2 rounded-xl bg-white/80 border border-[#FDE68A] text-center">
-                  <span className="text-[10px] font-bold text-[#78350F] block">Overall Score</span>
-                  <span className="text-sm font-extrabold text-[#B45309]">{top1.overall_score}%</span>
+                  <span className="text-[10px] font-bold text-[#78350F] block">Total Earned</span>
+                  <span className="text-base font-black text-[#B45309]">{top1.total_points} Pts</span>
                 </div>
               </div>
             </div>
@@ -179,7 +208,7 @@ export const AdminPerformancePage: React.FC = () => {
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="w-8 h-8 rounded-xl bg-[#FAF1EC] border border-[#ECCFC0] text-[#B97855] font-extrabold text-sm flex items-center justify-center shadow-2xs">
-                  #3
+                  #{top3.rank}
                 </span>
                 <Trophy className="w-5 h-5 text-[#B97855]" />
               </div>
@@ -190,8 +219,10 @@ export const AdminPerformancePage: React.FC = () => {
                 <p className="text-xs text-[#8A8479] font-medium">{top3.designation} • {top3.branch_name}</p>
               </div>
               <div className="flex items-center justify-between pt-2 border-t border-[#EBE6DC]">
-                <span className="text-xs text-[#8A8479] font-medium">Overall Score</span>
-                <PerformanceScoreBadge score={top3.overall_score} size="md" />
+                <span className="text-xs text-[#8A8479] font-medium">Points Earned</span>
+                <span className="px-3 py-1 rounded-full bg-[#FAF1EC] border border-[#ECCFC0] text-[#B97855] font-black text-sm">
+                  {top3.total_points} Pts
+                </span>
               </div>
             </div>
           </div>
@@ -206,7 +237,7 @@ export const AdminPerformancePage: React.FC = () => {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search leaderboard by staff name or code..."
+            placeholder="Search leaderboard by staff name, code, or branch..."
             className="w-full pl-10 pr-4 py-2 input-luxury-purple rounded-xl text-xs"
           />
         </div>
@@ -238,13 +269,13 @@ export const AdminPerformancePage: React.FC = () => {
         </div>
       </div>
 
-      {/* Performance Matrix Table */}
+      {/* Points Leaderboard Table */}
       <div className="bg-white border border-[#E4DFD4] rounded-3xl p-6 shadow-[0_4px_18px_rgba(40,35,25,0.045)]">
         {isLoading ? (
-          <LoadingSpinner message="Calculating rankings..." />
+          <LoadingSpinner message="Calculating staff points..." />
         ) : leaderboard.length === 0 ? (
           <EmptyState
-            title="No staff evaluations"
+            title="No staff rankings found"
             description="No employee records found matching your filters."
           />
         ) : (
@@ -255,12 +286,11 @@ export const AdminPerformancePage: React.FC = () => {
                   <th className="px-4 py-3">Rank</th>
                   <th className="px-4 py-3">Employee</th>
                   <th className="px-4 py-3">Branch</th>
-                  <th className="px-4 py-3">Engagement (30%)</th>
-                  <th className="px-4 py-3">Schemes (30%)</th>
-                  <th className="px-4 py-3">Reviews (15%)</th>
-                  <th className="px-4 py-3">Compliance (15%)</th>
-                  <th className="px-4 py-3">Outdoor (10%)</th>
-                  <th className="px-4 py-3 text-center">Overall Score</th>
+                  <th className="px-4 py-3">Google Reviews (1 Pt)</th>
+                  <th className="px-4 py-3">Video Reviews (5 Pts)</th>
+                  <th className="px-4 py-3">Feedbacks (1 Pt)</th>
+                  <th className="px-4 py-3">Pending</th>
+                  <th className="px-4 py-3 text-center">Total Points Earned</th>
                   <th className="px-4 py-3 text-right">Profile</th>
                 </tr>
               </thead>
@@ -295,7 +325,9 @@ export const AdminPerformancePage: React.FC = () => {
                           <span className="font-bold text-[#1D1D1B] group-hover:text-[#7E22CE] transition-colors block">
                             {emp.full_name}
                           </span>
-                          <span className="text-[10px] text-[#8A8479] font-mono whitespace-nowrap inline-flex items-center shrink-0">{emp.employee_code}</span>
+                          <span className="text-[10px] text-[#8A8479] font-mono whitespace-nowrap inline-flex items-center shrink-0">
+                            {emp.employee_code}
+                          </span>
                         </div>
                       </div>
                     </td>
@@ -304,26 +336,38 @@ export const AdminPerformancePage: React.FC = () => {
                         {emp.branch_name}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 font-bold text-[#1D1D1B]">
-                      {emp.customer_engagement_score}%
-                      <span className="text-[10px] font-normal text-[#8A8479] block">({emp.customers_attended} cust)</span>
+                    <td className="px-4 py-3.5 font-bold text-[#7E22CE]">
+                      <span className="inline-flex items-center gap-1">
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        {emp.google_review_points} Pts
+                      </span>
                     </td>
-                    <td className="px-4 py-3.5 font-bold text-[#21845F]">
-                      {emp.gold_schemes_score}%
-                      <span className="text-[10px] font-normal text-[#8A8479] block">({emp.schemes_count} plans)</span>
+                    <td className="px-4 py-3.5 font-bold text-[#2563EB]">
+                      <span className="inline-flex items-center gap-1">
+                        <Video className="w-3.5 h-3.5" />
+                        {emp.video_review_points} Pts
+                      </span>
                     </td>
-                    <td className="px-4 py-3.5 font-bold text-[#B97855]">
-                      {emp.google_reviews_score}%
-                      <span className="text-[10px] font-normal text-[#8A8479] block">({emp.reviews_count} rev)</span>
+                    <td className="px-4 py-3.5 font-bold text-[#BE185D]">
+                      <span className="inline-flex items-center gap-1">
+                        <MessageSquareHeart className="w-3.5 h-3.5" />
+                        {emp.feedback_points} Pts
+                      </span>
                     </td>
-                    <td className="px-4 py-3.5 font-bold text-[#526F91]">
-                      {emp.compliance_score}%
-                    </td>
-                    <td className="px-4 py-3.5 font-bold text-[#21845F]">
-                      {emp.outdoor_marketing_score}%
+                    <td className="px-4 py-3.5">
+                      {emp.pending_points > 0 ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[10px] font-bold">
+                          <Clock className="w-3 h-3" /> {emp.pending_points} Pending
+                        </span>
+                      ) : (
+                        <span className="text-[#8A8479] text-[11px]">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3.5 text-center">
-                      <PerformanceScoreBadge score={emp.overall_score} size="md" />
+                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] font-black text-xs">
+                        <Trophy className="w-3.5 h-3.5 text-[#D97706]" />
+                        {emp.total_points} Pts
+                      </span>
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <span className="text-xs font-bold text-[#7E22CE] group-hover:underline">

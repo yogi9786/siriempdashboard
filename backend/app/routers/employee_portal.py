@@ -15,7 +15,7 @@ from backend.app.routers.outdoor_marketing import format_duty_response, _sync_ou
 
 
 from backend.app.core.config import settings
-from backend.app.core.database import get_db
+from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.models.branch import Branch, User
 from backend.app.models.employee import Employee
 from backend.app.models.activity import CustomerActivity, EmployeeCallLog, GoogleReview, VideoReview, SchemeRecord, AttireRecord
@@ -389,9 +389,10 @@ def create_employee_customer_activity(
     )
     try:
         db.add(record)
+        db.flush()
+        _sync_activity_subrecords(record, db)
         db.commit()
         db.refresh(record)
-        _sync_activity_subrecords(record, db)
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -443,9 +444,10 @@ def update_employee_customer_activity(
     record.rejection_reason = None
 
     try:
+        db.flush()
+        _sync_activity_subrecords(record, db)
         db.commit()
         db.refresh(record)
-        _sync_activity_subrecords(record, db)
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -551,7 +553,7 @@ def delete_employee_customer_activity(
     StockService.clear_activity_sold_products(db, record.id)
 
     db.delete(record)
-    db.commit()
+    commit_or_rollback(db, "Failed to delete customer activity.")
     return {"message": "Customer activity deleted successfully."}
 
 
@@ -633,7 +635,7 @@ def create_employee_call(
         notes=call_in.notes,
     )
     db.add(log)
-    db.commit()
+    commit_or_rollback(db, "Failed to create call log.")
     db.refresh(log)
 
     return EmployeeCallLogResponse(
@@ -668,7 +670,7 @@ def toggle_employee_call(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Call log not found.")
 
     log.call_status = "Pending" if log.call_status == "Done" else "Done"
-    db.commit()
+    commit_or_rollback(db, "Failed to update call log status.")
     db.refresh(log)
 
     return EmployeeCallLogResponse(
@@ -703,7 +705,7 @@ def delete_employee_call(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Call log not found.")
 
     db.delete(log)
-    db.commit()
+    commit_or_rollback(db, "Failed to delete call log.")
     return {"message": "Call log deleted successfully."}
 
 
@@ -884,7 +886,7 @@ def create_employee_google_review(
         submitted_by_role="EMPLOYEE",
     )
     db.add(record)
-    db.commit()
+    commit_or_rollback(db, "Failed to create Google review submission.")
     db.refresh(record)
 
     return GoogleReviewResponse(
@@ -930,7 +932,7 @@ def delete_employee_google_review(
         )
 
     db.delete(record)
-    db.commit()
+    commit_or_rollback(db, "Failed to delete Google review submission.")
     return {"message": "Google review submission deleted successfully."}
 
 
@@ -1010,7 +1012,7 @@ def create_employee_video_review(
         submitted_by_role="EMPLOYEE",
     )
     db.add(record)
-    db.commit()
+    commit_or_rollback(db, "Failed to create Google review submission.")
     db.refresh(record)
 
     return VideoReviewResponse(
@@ -1056,7 +1058,7 @@ def delete_employee_video_review(
         )
 
     db.delete(record)
-    db.commit()
+    commit_or_rollback(db, "Failed to delete video review submission.")
     return {"message": "Video review submission deleted successfully."}
 
 
@@ -1802,7 +1804,7 @@ def save_individual_outdoor_customer(
     duty.converted_customers_count = conv_count
     duty.google_ratings_count = rev_count
 
-    db.commit()
+    commit_or_rollback(db, "Failed to save outdoor customer.")
     db.refresh(customer)
     return {"message": "Outdoor customer saved successfully", "id": customer.id}
 
@@ -1847,7 +1849,7 @@ def delete_individual_outdoor_customer(
             duty.converted_customers_count = db.query(OutdoorMarketingCustomer).filter(OutdoorMarketingCustomer.duty_id == duty.id, OutdoorMarketingCustomer.is_converted == True).count()
             duty.google_ratings_count = db.query(OutdoorMarketingCustomer).filter(OutdoorMarketingCustomer.duty_id == duty.id, OutdoorMarketingCustomer.has_google_review == True).count()
 
-    db.commit()
+    commit_or_rollback(db, "Failed to delete outdoor customer.")
     return {"message": "Outdoor customer deleted successfully"}
 
 
@@ -2020,7 +2022,7 @@ def submit_my_leave_request(
         status="PENDING",
     )
     db.add(leave_req)
-    db.commit()
+    commit_or_rollback(db, "Failed to submit leave request.")
     db.refresh(leave_req)
 
     return {

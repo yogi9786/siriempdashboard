@@ -60,6 +60,7 @@ api.interceptors.response.use(
           pathname !== '/login' &&
           pathname !== '/' &&
           !pathname.startsWith('/admin/login') &&
+          !pathname.startsWith('/telecaller/login') &&
           !pathname.startsWith('/feedback/')
         ) {
           localStorage.removeItem('siri_auth_token');
@@ -67,7 +68,11 @@ api.interceptors.response.use(
           localStorage.removeItem('siri_auth_user');
           localStorage.removeItem('siri_auth_expires_at');
           localStorage.removeItem('siri_auth_timestamp');
-          window.location.href = pathname.startsWith('/admin') ? '/admin/login' : '/login';
+          window.location.href = pathname.startsWith('/admin')
+            ? '/admin/login'
+            : pathname.startsWith('/telecaller')
+              ? '/telecaller/login'
+              : '/login';
         }
       } else if (status >= 400 && status !== 404 && typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('api:error', { detail: { message: errorMsg } }));

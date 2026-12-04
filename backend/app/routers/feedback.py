@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 
 from backend.app.core.config import settings
-from backend.app.core.database import get_db
+from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.models.branch import User, Branch
 from backend.app.models.employee import Employee
 from backend.app.models.feedback import CustomerFeedback
@@ -168,7 +168,7 @@ def create_customer_feedback(
         status=payload.status or "Verified",
     )
     db.add(rec)
-    db.commit()
+    commit_or_rollback(db, "Failed to create customer feedback.")
     db.refresh(rec)
 
     return FeedbackResponse(
@@ -227,7 +227,7 @@ def update_customer_feedback(
     if payload.status is not None:
         rec.status = payload.status
 
-    db.commit()
+    commit_or_rollback(db, "Failed to update customer feedback.")
     db.refresh(rec)
 
     branch = db.query(Branch).filter(Branch.id == rec.branch_id).first()
@@ -281,7 +281,7 @@ def review_customer_feedback(
     else:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Action must be APPROVE or REJECT.")
 
-    db.commit()
+    commit_or_rollback(db, "Failed to review customer feedback.")
     db.refresh(rec)
     return {"id": rec.id, "status": rec.status, "points": rec.points, "message": f"Feedback #{rec.id} marked as {rec.status}."}
 
@@ -300,7 +300,7 @@ def delete_customer_feedback(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Feedback record not found.")
 
     db.delete(rec)
-    db.commit()
+    commit_or_rollback(db, "Failed to delete customer feedback.")
     return {"message": "Customer feedback deleted successfully."}
 
 

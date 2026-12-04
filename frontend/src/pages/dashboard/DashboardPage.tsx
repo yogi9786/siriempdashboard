@@ -644,7 +644,7 @@ export const DashboardPage: React.FC = () => {
                 Daily Closing Forms
               </h3>
               <p className="text-xs text-[#8A8479] font-medium mt-0.5">
-                {totalFormMediaCount} Camera snapshots and closing sheets
+                {totalFormMediaCount} Uploaded photos and daily forms
               </p>
             </div>
           </div>
@@ -681,35 +681,48 @@ export const DashboardPage: React.FC = () => {
           <div className="flex items-center justify-between border-b border-[#EBE6DC] pb-4">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-[#1D1D1B] tracking-tight">
-                Active Showroom Staff Roster
+                Showroom Staff Points Leaderboard
               </h2>
               <p className="text-xs text-[#8A8479] font-medium mt-0.5">
-                Assigned floor staff and field representatives for {selectedBranch?.name || 'Showroom'}
+                Top staff ranked by verified points earned for {selectedBranch?.name || 'Showroom'}
               </p>
             </div>
-            <button
-              onClick={() => navigate('/employees')}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-[#FAF5FF] border border-[#D8B4FE] text-[#7E22CE] text-xs font-bold shadow-2xs transition-all cursor-pointer"
-            >
-              <span>Full Directory</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => navigate('/google-reviews')}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#F59E0B]/40 text-[#92400E] text-xs font-bold shadow-2xs transition-all cursor-pointer"
+              >
+                <span>Points Leaderboard</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => navigate('/employees')}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-[#FAF5FF] border border-[#D8B4FE] text-[#7E22CE] text-xs font-bold shadow-2xs transition-all cursor-pointer"
+              >
+                <span>Full Directory</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#5E5A52] uppercase tracking-wider font-bold text-[11px]">
                 <tr>
-                  <th className="px-4 py-3 w-12 text-center text-[#8A8479]">#</th>
+                  <th className="px-4 py-3 w-12 text-center text-[#8A8479]">Rank</th>
                   <th className="px-4 py-3">Employee Name</th>
                   <th className="px-4 py-3">Badge Code</th>
-                  <th className="px-4 py-3">Designation</th>
                   <th className="px-4 py-3">Department</th>
+                  <th className="px-4 py-3 text-center">Points Earned</th>
                   <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EBE6DC] font-medium">
-                {employees.slice(0, 6).map((emp, index) => {
+                {[...employees]
+                  .filter((e) => !(e.designation || '').toLowerCase().includes('manager'))
+                  .sort((a, b) => (b.total_points || 0) - (a.total_points || 0))
+                  .slice(0, 6)
+                  .map((emp, index) => {
                   const isOutdoor = emp.department === 'Outdoor Marketing' || emp.is_outdoor_marketing_employee;
                   return (
                     <tr
@@ -717,8 +730,8 @@ export const DashboardPage: React.FC = () => {
                       onClick={() => navigate(`/employees/${emp.id}`)}
                       className="hover:bg-[#FAF5FF] transition-colors cursor-pointer group"
                     >
-                      <td className="px-4 py-3 text-center text-[#8A8479] font-mono">
-                        {index + 1}
+                      <td className="px-4 py-3 text-center font-extrabold text-[#B45309] font-mono">
+                        #{index + 1}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
@@ -746,9 +759,6 @@ export const DashboardPage: React.FC = () => {
                           {emp.employee_code}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-[#5E5A52] font-medium">
-                        {emp.designation || (isOutdoor ? 'Field Marketing Executive' : 'Sales Executive')}
-                      </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1.5">
                           <span className="text-[#5E5A52]">{emp.department || 'Sales Department'}</span>
@@ -759,6 +769,11 @@ export const DashboardPage: React.FC = () => {
                             </span>
                           )}
                         </div>
+                      </td>
+                      <td className="px-4 py-3 text-center">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] font-extrabold text-xs">
+                          {emp.total_points || 0} Pts
+                        </span>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <span className="text-xs font-bold text-[#7E22CE] group-hover:underline">

@@ -225,7 +225,7 @@ export const AdminGoogleReviewsPage: React.FC = () => {
           }`}
         >
           <Star className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
-          <span>⭐ Google Maps Online Reviews ({totalReviews})</span>
+          <span>⭐ Google Maps Online Reviews ({reviews.length})</span>
         </button>
 
         <button
@@ -237,7 +237,7 @@ export const AdminGoogleReviewsPage: React.FC = () => {
           }`}
         >
           <Video className="w-3.5 h-3.5" />
-          <span>🎥 Video Reviews & Proofs ({totalVideosCount})</span>
+          <span>🎥 Video Reviews & Proofs ({videoReviews.length})</span>
           {pendingVideosCount > 0 && (
             <span className="px-1.5 py-0.2 rounded-full bg-amber-400 text-black text-[10px] font-black">
               {pendingVideosCount} pending
@@ -254,7 +254,7 @@ export const AdminGoogleReviewsPage: React.FC = () => {
           }`}
         >
           <MessageSquare className="w-3.5 h-3.5" />
-          <span>💬 Customer Direct Feedback ({feedbackOverview?.total_feedbacks || 0})</span>
+          <span>💬 Customer Direct Feedback ({filteredFeedbacks.length})</span>
         </button>
       </div>
 
@@ -341,7 +341,9 @@ export const AdminGoogleReviewsPage: React.FC = () => {
                   <tbody className="divide-y divide-[#EBE6DC] font-medium">
                     {reviews.map((r) => (
                       <tr key={r.id} className="hover:bg-[#FAF5FF] transition-colors">
-                        <td className="px-4 py-3.5 font-bold text-[#1D1D1B]">{r.reviewer_name}</td>
+                        <td className="px-4 py-3.5 font-bold text-[#1D1D1B]">
+                          {r.customer_name || r.reviewer_name || '—'}
+                        </td>
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-1">
                             {Array.from({ length: r.rating }).map((_, i) => (
@@ -797,7 +799,7 @@ export const AdminGoogleReviewsPage: React.FC = () => {
         <Modal
           isOpen={true}
           onClose={() => setPreviewReview(null)}
-          title={`Google Review Proof: ${previewReview.reviewer_name}`}
+          title={`Google Review Proof: ${previewReview.customer_name || previewReview.reviewer_name || 'Customer'}`}
         >
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs font-bold">

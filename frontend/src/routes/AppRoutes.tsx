@@ -56,11 +56,15 @@ const AdminOutdoorMarketingPage = lazy(() => import('../pages/admin/outdoor/Admi
 const AdminGoogleReviewsPage = lazy(() => import('../pages/admin/reviews/AdminGoogleReviewsPage').then(m => ({ default: m.AdminGoogleReviewsPage })));
 const AdminAttirePage = lazy(() => import('../pages/admin/attire/AdminAttirePage').then(m => ({ default: m.AdminAttirePage })));
 const AdminGalleryPage = lazy(() => import('../pages/admin/gallery/AdminGalleryPage').then(m => ({ default: m.AdminGalleryPage })));
-const AdminReportsPage = lazy(() => import('../pages/admin/reports/AdminReportsPage').then(m => ({ default: m.AdminReportsPage })));
 const AdminAuditLogsPage = lazy(() => import('../pages/admin/audit/AdminAuditLogsPage').then(m => ({ default: m.AdminAuditLogsPage })));
-const AdminSettingsPage = lazy(() => import('../pages/admin/settings/AdminSettingsPage').then(m => ({ default: m.AdminSettingsPage })));
 const CustomerFeedbackFormPage = lazy(() => import('../pages/feedback/CustomerFeedbackFormPage').then(m => ({ default: m.CustomerFeedbackFormPage })));
 const FeedbackFormResponsesPage = lazy(() => import('../pages/feedback/FeedbackFormResponsesPage').then(m => ({ default: m.FeedbackFormResponsesPage })));
+import { TelecallerProtectedRoute } from './TelecallerProtectedRoute';
+import { TelecallerLayout } from '../components/telecaller/layout/TelecallerLayout';
+const TelecallerLoginPage = lazy(() => import('../pages/telecaller/TelecallerLoginPage').then(m => ({ default: m.TelecallerLoginPage })));
+const TelecallerDashboardPage = lazy(() => import('../pages/telecaller/TelecallerDashboardPage').then(m => ({ default: m.TelecallerDashboardPage })));
+const TelecallerCallActivitiesPage = lazy(() => import('../pages/telecaller/TelecallerCallActivitiesPage').then(m => ({ default: m.TelecallerCallActivitiesPage })));
+const TelecallerCallsListPage = lazy(() => import('../pages/telecaller/TelecallerCallsListPage').then(m => ({ default: m.TelecallerCallsListPage })));
 
 const SuspenseLoader: React.FC = () => (
   <LoadingSpinner fullPage message="Loading..." />
@@ -75,6 +79,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="/telecaller/login" element={<TelecallerLoginPage />} />
         <Route path="/feedback/:token" element={<CustomerFeedbackFormPage />} />
 
         {/* Protected Employee Portal Routes (Strictly Customer Logs & Call Logs) */}
@@ -152,6 +157,17 @@ export const AppRoutes: React.FC = () => {
             <Route path="/admin/whatsapp" element={<WhatsAppTemplatesPage />} />
             <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />
             <Route path="/admin/settings" element={<Navigate to="/admin/dashboard" replace />} />
+          </Route>
+        </Route>
+
+        {/* Protected Telecaller Follow-Up Portal Routes */}
+        <Route element={<TelecallerProtectedRoute />}>
+          <Route element={<TelecallerLayout />}>
+            <Route path="/telecaller" element={<Navigate to="/telecaller/dashboard" replace />} />
+            <Route path="/telecaller/dashboard" element={<TelecallerDashboardPage />} />
+            <Route path="/telecaller/call-activities" element={<TelecallerCallActivitiesPage />} />
+            <Route path="/telecaller/attended-calls" element={<TelecallerCallsListPage mode="ATTENDED" />} />
+            <Route path="/telecaller/pending-calls" element={<TelecallerCallsListPage mode="PENDING" />} />
           </Route>
         </Route>
 

@@ -728,9 +728,15 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                       ) : (
                         <span className="text-[10px] text-[#A1A1AA] italic">No phone provided</span>
                       )}
-                      {row.visitSource && (
+                      {(row.visitSource || row.visitSourceNote) && (
                         <div className="text-[10.5px] text-[#7E22CE] font-semibold mt-1">
-                          Source: {row.visitSource === 'Direct Walkin' ? 'Direct Walk-in' : row.visitSource}
+                          Source: {row.visitSource === 'Direct Walkin' ? 'Direct Walk-in' : (row.visitSource || '—')}
+                          {row.visitSourceNote ? ` (${row.visitSource === 'Reference' ? 'Ref: ' : ''}${row.visitSourceNote})` : ''}
+                        </div>
+                      )}
+                      {row.notes && (
+                        <div className="text-[10.5px] text-[#5E5A52] italic mt-0.5 max-w-[240px] truncate" title={row.notes}>
+                          Note: {row.notes}
                         </div>
                       )}
 

@@ -76,9 +76,14 @@ def create_feedback_link(
         feedback_whatsapp_status="PENDING",
         is_submitted=False,
     )
-    db.add(link)
-    db.commit()
-    db.refresh(link)
+    try:
+        db.add(link)
+        db.commit()
+        db.refresh(link)
+    except Exception as exc:
+        db.rollback()
+        logger.error(f"Failed to create feedback link: {exc}")
+        raise
     return link
 
 
@@ -142,43 +147,41 @@ def schedule_feedback_links_for_activity(
 def dispatch_feedback_link_now(db: Session, link: CustomerFeedbackFormLink) -> Dict[str, Any]:
     """Dispatches a feedback form link via AiSensy WhatsApp immediately and updates status."""
     destination = link.whatsapp_number or link.phone_number
-    if not destination:
-        link.feedback_whatsapp_status = "SKIPPED"
-        link.feedback_whatsapp_error = "No valid phone or WhatsApp number."
+    try:
+        if not destination:
+            link.feedback_whatsapp_status = "SKIPPED"
+            link.feedback_whatsapp_error = "No valid phone or WhatsApp number."
+            db.commit()
+            db.refresh(link)
+            return {"success": False, "error": link.feedback_whatsapp_error}
+
+        feedback_url = build_feedback_url(link.token)
+        res = AiSensyService.send_feedback_form_whatsapp(
+            destination=destination,
+            customer_name=link.customer_name,
+            feedback_url=feedback_url,
+            staff_name=link.staff_name,
+            branch_name=link.branch_name,
+        )
+        if res.get("success"):
+            link.feedback_whatsapp_status = "SENT"
+            link.feedback_whatsapp_sent_at = datetime.now(timezone.utc)
+            link.feedback_whatsapp_error = None
+        else:
+            link.feedback_whatsapp_status = "FAILED"
+            link.feedback_whatsapp_error = res.get("error") or "WhatsApp dispatch failed."
+
         db.commit()
         db.refresh(link)
-        return {"success": False, "error": link.feedback_whatsapp_error}
-
-    feedback_url = build_feedback_url(link.token)
-    res = AiSensyService.send_feedback_form_whatsapp(
-        destination=destination,
-        customer_name=link.customer_name,
-        feedback_url=feedback_url,
-        staff_name=link.staff_name,
-        branch_name=link.branch_name,
-    )
-    if res.get("success"):
-        link.feedback_whatsapp_status = "SENT"
-        link.feedback_whatsapp_sent_at = datetime.now(timezone.utc)
-        link.feedback_whatsapp_error = None
-    else:
-        link.feedback_whatsapp_status = "FAILED"
-        link.feedback_whatsapp_error = res.get("error") or "WhatsApp dispatch failed."
-
-    db.commit()
-    db.refresh(link)
-    return {**res, "feedback_url": feedback_url}
+        return {**res, "feedback_url": feedback_url}
+    except Exception as exc:
+        db.rollback()
+        logger.error(f"Failed to update feedback link dispatch status: {exc}")
+        raise
 
 
 def process_due_feedback_links(db: Session) -> int:
     """Processes all PENDING feedback links whose 12-hour scheduled_send_at has elapsed."""
-    if branch_id is None and branch_name and branch_name.strip():
-        from sqlalchemy import func
-        from backend.app.models.branch import Branch
-        b_row = db.query(Branch).filter(func.lower(Branch.name) == branch_name.strip().lower()).first()
-        if b_row:
-            branch_id = b_row.id
-
     now = datetime.now(timezone.utc)
     due_links = (
         db.query(CustomerFeedbackFormLink)

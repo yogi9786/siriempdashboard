@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 from backend.app.core.config import settings
-from backend.app.core.database import get_db
+from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.models.branch import User
 from backend.app.models.employee import Employee
 from backend.app.models.activity import CustomerActivity, SchemeRecord, GoogleReview, VideoReview, SchemePaymentReminder
@@ -220,9 +220,17 @@ def review_customer_activity(
         if action_data.notes:
             existing_notes = record.notes or ""
             record.notes = f"{existing_notes}\n[Manager Approval Note]: {action_data.notes}".strip()
-        db.commit()
-        db.refresh(record)
-        _sync_activity_subrecords(record, db)
+        try:
+            db.flush()
+            _sync_activity_subrecords(record, db)
+            db.commit()
+            db.refresh(record)
+        except Exception as exc:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to approve customer activity: {str(exc)}",
+            )
 
         # Check if customer activity has valid phone numbers to dispatch WhatsApp upon manager approval
         should_send_wa = False
@@ -291,9 +299,17 @@ def review_customer_activity(
         if action_data.notes:
             existing_notes = record.notes or ""
             record.notes = f"{existing_notes}\n[Manager Rejection Note]: {action_data.notes}".strip()
-        db.commit()
-        db.refresh(record)
-        _sync_activity_subrecords(record, db)
+        try:
+            db.flush()
+            _sync_activity_subrecords(record, db)
+            db.commit()
+            db.refresh(record)
+        except Exception as exc:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to reject customer activity: {str(exc)}",
+            )
 
     mgr_map = {current_user.id: current_user.full_name}
     return _build_activity_response(record, mgr_map)
@@ -341,9 +357,10 @@ def create_customer_activity(
     )
     try:
         db.add(record)
+        db.flush()
+        _sync_activity_subrecords(record, db)
         db.commit()
         db.refresh(record)
-        _sync_activity_subrecords(record, db)
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -633,8 +650,9 @@ def _sync_activity_subrecords(record: CustomerActivity, db: Session) -> None:
         except Exception as stock_err:
             pass
 
-        db.commit()
+        db.flush()
     except Exception as err:
+        db.rollback()
         logger.warning(f"Failed to sync activity subrecords: {err}")
 
 
@@ -679,9 +697,10 @@ def _apply_activity_update(record: CustomerActivity, update_data: CustomerActivi
 def _commit_activity_update(record: CustomerActivity, db: Session) -> None:
     """Commit update and refresh, rolling back on error."""
     try:
+        db.flush()
+        _sync_activity_subrecords(record, db)
         db.commit()
         db.refresh(record)
-        _sync_activity_subrecords(record, db)
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -1010,7 +1029,7 @@ def review_branch_leave(
         req.rejection_reason = None
     req.updated_at = datetime.now(timezone.utc)
 
-    db.commit()
+    commit_or_rollback(db, "Failed to update scheme payment status.")
     db.refresh(req)
 
     return {

@@ -2742,25 +2742,6 @@ export const EmployeeDetailPage: React.FC = () => {
             content: renderCustomersContent(),
           },
           {
-            key: 'calls',
-            label: 'Calls Done',
-            count: callsDoneCount,
-            subtitle: `${callsDoneCount} Calls Done • ${callsPendingCount} Pending`,
-            icon: PhoneCall,
-            actionButton: (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={openAddCallModal}
-                leftIcon={<PhoneCall className="w-3.5 h-3.5" />}
-                className="text-xs shadow-2xs w-full sm:w-auto"
-              >
-                + Log Customer Call
-              </Button>
-            ),
-            content: renderCallsContent(),
-          },
-          {
             key: 'forms',
             label: 'Daily Forms',
             count: formMediaList.length,
@@ -2857,25 +2838,6 @@ export const EmployeeDetailPage: React.FC = () => {
               </Button>
             ),
             content: renderPromotedSchemesContent(),
-          },
-          {
-            key: 'calls',
-            label: 'Calls Done',
-            count: callsDoneCount,
-            subtitle: `${callsDoneCount} Calls Done • ${callsPendingCount} Pending`,
-            icon: PhoneCall,
-            actionButton: (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={openAddCallModal}
-                leftIcon={<PhoneCall className="w-3.5 h-3.5" />}
-                className="text-xs shadow-2xs w-full sm:w-auto"
-              >
-                + Log Customer Call
-              </Button>
-            ),
-            content: renderCallsContent(),
           },
           {
             key: 'forms',

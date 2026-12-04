@@ -19,7 +19,7 @@ export const MobileBottomNav: React.FC = () => {
       }
     };
     fetchPending();
-    const interval = setInterval(fetchPending, 45000);
+    const interval = setInterval(fetchPending, 120000);
     return () => {
       isMounted = false;
       clearInterval(interval);

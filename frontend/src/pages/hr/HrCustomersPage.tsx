@@ -555,9 +555,15 @@ export const HrCustomersPage: React.FC = () => {
                         ) : (
                           <span className="text-[10px] text-[#8A8479] italic">No phone provided</span>
                         )}
-                        {act.visit_source && (
+                        {(act.visit_source || act.visit_source_note) && (
                           <div className="text-[10px] text-[#7E22CE] font-semibold mt-0.5">
-                            Source: {act.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : act.visit_source}
+                            Source: {act.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : (act.visit_source || '—')}
+                            {act.visit_source_note ? ` (${act.visit_source === 'Reference' ? 'Ref: ' : ''}${act.visit_source_note})` : ''}
+                          </div>
+                        )}
+                        {act.notes && (
+                          <div className="text-[10px] text-[#5E5A52] italic mt-0.5 max-w-[220px] truncate" title={act.notes}>
+                            Note: {act.notes}
                           </div>
                         )}
                       </td>

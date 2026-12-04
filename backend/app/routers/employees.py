@@ -3,7 +3,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
-from backend.app.core.database import get_db
+from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.models.branch import User, Branch
 from backend.app.models.employee import Employee
 from backend.app.models.activity import CustomerActivity, SchemeRecord, EmployeeFormMedia, AttireRecord, GoogleReview, EmployeeCallLog
@@ -551,7 +551,7 @@ def create_employee_call(
         notes=call_in.notes,
     )
     db.add(log)
-    db.commit()
+    commit_or_rollback(db, "Failed to save call log.")
     db.refresh(log)
 
     return EmployeeCallLogResponse(
@@ -612,7 +612,7 @@ def update_employee_call(
     if call_in.notes is not None:
         log.notes = call_in.notes
 
-    db.commit()
+    commit_or_rollback(db, "Failed to update call log.")
     db.refresh(log)
 
     emp = db.query(Employee).filter(Employee.id == employee_id).first()
@@ -650,7 +650,7 @@ def toggle_employee_call_status(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Call log not found.")
 
     log.call_status = "Pending" if log.call_status == "Done" else "Done"
-    db.commit()
+    commit_or_rollback(db, "Failed to toggle call status.")
     db.refresh(log)
 
     emp = db.query(Employee).filter(Employee.id == employee_id).first()
@@ -688,7 +688,7 @@ def delete_employee_call(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Call log not found.")
 
     db.delete(log)
-    db.commit()
+    commit_or_rollback(db, "Failed to delete call log.")
     return {"message": "Call log deleted successfully."}
 
 

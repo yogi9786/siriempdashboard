@@ -226,7 +226,7 @@ export const HrDashboardPage: React.FC = () => {
               </div>
             </div>
             <div className="mt-4 pt-3 border-t border-[#F0ECE1] flex items-center justify-between text-xs font-bold text-[#D97706]">
-              <span>Manage Yelahanka Personnel</span>
+              <span>View Yelahanka Staff</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
             </div>
           </div>

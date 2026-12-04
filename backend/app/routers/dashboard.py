@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status, Body
 from sqlalchemy.orm import Session
-from backend.app.core.database import get_db
+from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.models.branch import User, Branch
 from backend.app.models.employee import Employee
 from backend.app.models.activity import CustomerActivity, SchemePaymentReminder
@@ -182,5 +182,5 @@ def update_scheme_reminder_status(
 
     new_status = payload.get("status", "Paid")
     r.status = new_status
-    db.commit()
+    commit_or_rollback(db, "Failed to update scheme payment reminder.")
     return {"success": True, "message": f"Scheme payment reminder marked as {new_status}."}

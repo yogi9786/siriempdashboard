@@ -7,8 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
-from backend.app.core.database import get_db
-from backend.app.dependencies.auth import get_current_manager_hr_or_admin
+from backend.app.core.database import get_db, commit_or_rollback
+from backend.app.dependencies.auth import get_current_manager_hr_or_admin, get_current_super_admin, SuperAdminIdentity
 from backend.app.models.feedback_form import CustomerFeedbackFormLink, CustomerFeedbackFormResponse
 from backend.app.schemas.feedback_form import (
     FeedbackFormLinkItem,
@@ -103,7 +103,7 @@ def submit_public_feedback_form(
     link.is_submitted = True
     link.submitted_at = now
     db.add(resp)
-    db.commit()
+    commit_or_rollback(db, "Failed to submit customer feedback form.")
     db.refresh(resp)
 
     return FeedbackFormResponseItem(
@@ -169,12 +169,13 @@ def get_feedback_form_stats(
         resp_q = resp_q.filter(func.date(CustomerFeedbackFormResponse.submitted_at) <= to_date)
         link_q = link_q.filter(func.date(CustomerFeedbackFormLink.created_at) <= to_date)
 
-    responses = resp_q.all()
-    total = len(responses)
-    avg_rating = round(sum(r.overall_rating for r in responses) / total, 2) if total > 0 else 0.0
-    sup_yes = round(sum(1 for r in responses if r.staff_supported == "Yes") / total * 100, 1) if total > 0 else 0.0
-    exp_yes = round(sum(1 for r in responses if r.product_explained == "Yes") / total * 100, 1) if total > 0 else 0.0
-    rec_yes = round(sum(1 for r in responses if r.will_recommend == "Yes") / total * 100, 1) if total > 0 else 0.0
+    is_admin = str(getattr(current_user, "role", "") or "").upper() in ("SUPER_ADMIN", "ADMIN")
+    responses = resp_q.all() if is_admin else []
+    total = len(responses) if is_admin else link_q.filter(CustomerFeedbackFormLink.is_submitted == True).count()
+    avg_rating = round(sum(r.overall_rating for r in responses) / total, 2) if (is_admin and total > 0) else 0.0
+    sup_yes = round(sum(1 for r in responses if r.staff_supported == "Yes") / total * 100, 1) if (is_admin and total > 0) else 0.0
+    exp_yes = round(sum(1 for r in responses if r.product_explained == "Yes") / total * 100, 1) if (is_admin and total > 0) else 0.0
+    rec_yes = round(sum(1 for r in responses if r.will_recommend == "Yes") / total * 100, 1) if (is_admin and total > 0) else 0.0
 
     pending_links = link_q.filter(CustomerFeedbackFormLink.feedback_whatsapp_status == "PENDING").count()
     sent_links = link_q.filter(CustomerFeedbackFormLink.feedback_whatsapp_status == "SENT").count()
@@ -190,7 +191,7 @@ def get_feedback_form_stats(
     )
 
 
-@router.get("/responses", response_model=List[FeedbackFormResponseItem], summary="List submitted customer feedback form responses")
+@router.get("/responses", response_model=List[FeedbackFormResponseItem], summary="List submitted customer feedback form responses (Super Admin only)")
 def list_feedback_form_responses(
     branch_id: Optional[int] = Query(None),
     rating: Optional[int] = Query(None),
@@ -198,7 +199,7 @@ def list_feedback_form_responses(
     search: Optional[str] = Query(None),
     from_date: Optional[date] = Query(None),
     to_date: Optional[date] = Query(None),
-    current_user=Depends(get_current_manager_hr_or_admin),
+    current_user: SuperAdminIdentity = Depends(get_current_super_admin),
     db: Session = Depends(get_db),
 ):
     q = _apply_branch_scope(db.query(CustomerFeedbackFormResponse), CustomerFeedbackFormResponse, current_user, branch_id, db)

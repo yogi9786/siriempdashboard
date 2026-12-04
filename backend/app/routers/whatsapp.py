@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, func
 
-from backend.app.core.database import get_db
+from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.models.branch import User
 from backend.app.models.whatsapp import WhatsAppTemplate, WhatsAppMessageLog
 from backend.app.schemas.whatsapp import (
@@ -141,7 +141,7 @@ def create_template(
         is_active=template_in.is_active,
     )
     db.add(tpl)
-    db.commit()
+    commit_or_rollback(db, "Failed to create WhatsApp template.")
     db.refresh(tpl)
     return tpl
 
@@ -172,7 +172,7 @@ def update_template(
     if template_in.is_active is not None:
         tpl.is_active = template_in.is_active
 
-    db.commit()
+    commit_or_rollback(db, "Failed to update WhatsApp template.")
     db.refresh(tpl)
     return tpl
 
@@ -188,7 +188,7 @@ def delete_template(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Template not found.")
 
     db.delete(tpl)
-    db.commit()
+    commit_or_rollback(db, "Failed to delete WhatsApp template.")
     return {"success": True, "message": f"Template '{tpl.name}' deleted successfully."}
 
 

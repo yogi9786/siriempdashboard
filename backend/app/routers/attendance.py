@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 
-from backend.app.core.database import get_db
+from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.models.branch import User, Branch
 from backend.app.models.employee import Employee
 from backend.app.models.attendance import EmployeeAttendance
@@ -138,7 +138,7 @@ def record_employee_attendance(
         )
         db.add(att)
 
-    db.commit()
+    commit_or_rollback(db, "Failed to save attendance record.")
     db.refresh(att)
 
     return AttendanceResponse(
@@ -203,7 +203,7 @@ def bulk_save_attendance(
             )
             db.add(att)
 
-    db.commit()
+    commit_or_rollback(db, "Failed to save bulk attendance records.")
 
     # Re-fetch saved
     updated_records = (
@@ -424,7 +424,7 @@ def admin_update_attendance(
     if payload.notes is not None:
         att.notes = payload.notes
 
-    db.commit()
+    commit_or_rollback(db, "Failed to save attendance record.")
     db.refresh(att)
 
     b = db.query(Branch).filter(Branch.id == att.branch_id).first()

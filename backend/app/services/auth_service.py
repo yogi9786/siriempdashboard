@@ -235,58 +235,60 @@ def sync_managers_from_env(db: Session):
     ]
 
     for b_cfg in branches_config:
-        branch = db.query(Branch).filter(Branch.code == b_cfg["code"]).first()
-        if not branch:
-            branch = Branch(
-                name=b_cfg["name"],
-                code=b_cfg["code"],
-                city=b_cfg["city"],
-                is_active=True,
-            )
-            db.add(branch)
-            db.commit()
-            db.refresh(branch)
-
-        for mgr_name, mgr_user, mgr_pwd in b_cfg["managers"]:
-            if not mgr_user or not mgr_pwd:
-                continue
-
-            mgr_user_clean = mgr_user.strip()
-            mgr_name_clean = mgr_name.strip() if mgr_name else mgr_user_clean
-            email_val = f"{mgr_user_clean.lower()}@sirisamruddhigold.com"
-
-            existing_mgr = (
-                db.query(User)
-                .filter(
-                    (func.lower(User.username) == mgr_user_clean.lower())
-                    | (func.lower(User.email) == email_val.lower())
-                )
-                .first()
-            )
-
-            hashed_pwd = get_password_hash(mgr_pwd)
-
-            if not existing_mgr:
-                new_mgr = User(
-                    branch_id=branch.id,
-                    full_name=mgr_name_clean,
-                    username=mgr_user_clean,
-                    email=email_val,
-                    hashed_password=hashed_pwd,
-                    role="MANAGER",
+        try:
+            branch = db.query(Branch).filter(Branch.code == b_cfg["code"]).first()
+            if not branch:
+                branch = Branch(
+                    name=b_cfg["name"],
+                    code=b_cfg["code"],
+                    city=b_cfg["city"],
                     is_active=True,
                 )
-                db.add(new_mgr)
-                db.commit()
-            else:
-                existing_mgr.branch_id = branch.id
-                existing_mgr.full_name = mgr_name_clean
-                existing_mgr.username = mgr_user_clean
-                existing_mgr.email = email_val
-                existing_mgr.hashed_password = hashed_pwd
-                existing_mgr.role = "MANAGER"
-                existing_mgr.is_active = True
-                db.commit()
+                db.add(branch)
+                db.flush()
+
+            for mgr_name, mgr_user, mgr_pwd in b_cfg["managers"]:
+                if not mgr_user or not mgr_pwd:
+                    continue
+
+                mgr_user_clean = mgr_user.strip()
+                mgr_name_clean = mgr_name.strip() if mgr_name else mgr_user_clean
+                email_val = f"{mgr_user_clean.lower()}@sirisamruddhigold.com"
+
+                existing_mgr = (
+                    db.query(User)
+                    .filter(
+                        (func.lower(User.username) == mgr_user_clean.lower())
+                        | (func.lower(User.email) == email_val.lower())
+                    )
+                    .first()
+                )
+
+                hashed_pwd = get_password_hash(mgr_pwd)
+
+                if not existing_mgr:
+                    new_mgr = User(
+                        branch_id=branch.id,
+                        full_name=mgr_name_clean,
+                        username=mgr_user_clean,
+                        email=email_val,
+                        hashed_password=hashed_pwd,
+                        role="MANAGER",
+                        is_active=True,
+                    )
+                    db.add(new_mgr)
+                else:
+                    existing_mgr.branch_id = branch.id
+                    existing_mgr.full_name = mgr_name_clean
+                    existing_mgr.username = mgr_user_clean
+                    existing_mgr.email = email_val
+                    existing_mgr.hashed_password = hashed_pwd
+                    existing_mgr.role = "MANAGER"
+                    existing_mgr.is_active = True
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            logger.warning(f"Manager branch sync note ({b_cfg['code']}): {e}")
 
     # 3. Sync Human Resources (HR) Account from .env
     try:
@@ -468,53 +470,72 @@ class AuthService:
         reset_failed_login(username_cleaned)
 
         # 6. Database Synchronization: Ensure Branch and User exist with exact real DB IDs
-        branch = self.db.query(Branch).filter(Branch.code == branch_code.upper()).first()
-        if not branch:
-            branch = Branch(
-                name=branch_name,
-                code=branch_code.upper(),
-                city=branch_name,
-                is_active=True,
+        try:
+            branch = self.db.query(Branch).filter(Branch.code == branch_code.upper()).first()
+            if not branch:
+                branch = Branch(
+                    name=branch_name,
+                    code=branch_code.upper(),
+                    city=branch_name,
+                    is_active=True,
+                )
+                self.db.add(branch)
+                self.db.flush()
+
+            user = (
+                self.db.query(User)
+                .filter(
+                    (func.lower(User.username) == username_cleaned.lower())
+                    | (func.lower(User.email) == email_val.lower())
+                )
+                .first()
             )
-            self.db.add(branch)
-            self.db.commit()
-            self.db.refresh(branch)
 
-        user = (
-            self.db.query(User)
-            .filter(
-                (func.lower(User.username) == username_cleaned.lower())
-                | (func.lower(User.email) == email_val.lower())
-            )
-            .first()
-        )
+            hashed_pwd = get_password_hash(password_cleaned)
 
-        hashed_pwd = get_password_hash(password_cleaned)
+            if not user:
+                user = User(
+                    branch_id=branch.id,
+                    full_name=full_name,
+                    username=username_cleaned,
+                    email=email_val,
+                    hashed_password=hashed_pwd,
+                    role=target_role,
+                    is_active=True,
+                )
+                self.db.add(user)
+                self.db.flush()
+            else:
+                # Sync user attributes
+                user.branch_id = branch.id
+                user.full_name = full_name
+                user.username = username_cleaned
+                user.email = email_val
+                user.role = target_role
+                user.is_active = True
+                user.last_login = datetime.now(timezone.utc)
 
-        if not user:
-            user = User(
+            audit = AuditLog(
                 branch_id=branch.id,
-                full_name=full_name,
-                username=username_cleaned,
-                email=email_val,
-                hashed_password=hashed_pwd,
-                role=target_role,
-                is_active=True,
+                admin_id=user.id,
+                admin_username=user.username,
+                action="Manager Login",
+                entity="Auth",
+                ip_address=ip_address,
+                details=f"Manager {user.full_name} logged into {branch.name}",
             )
-            self.db.add(user)
+            self.db.add(audit)
             self.db.commit()
             self.db.refresh(user)
-        else:
-            # Sync user attributes
-            user.branch_id = branch.id
-            user.full_name = full_name
-            user.username = username_cleaned
-            user.email = email_val
-            user.role = target_role
-            user.is_active = True
-            user.last_login = datetime.now(timezone.utc)
-            self.db.commit()
-            self.db.refresh(user)
+        except HTTPException:
+            self.db.rollback()
+            raise
+        except Exception as exc:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to synchronize manager account: {str(exc)}",
+            )
 
         # 7. Generate JWT Access Token with at least 2 Days (48 Hours = 2880 Minutes) duration
         expire_mins = max(2880, live_settings.ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -540,22 +561,6 @@ class AuthService:
                 "role": user.role,
             },
         )
-
-        # 8. Audit Log Event
-        try:
-            audit = AuditLog(
-                branch_id=branch.id,
-                admin_id=user.id,
-                admin_username=user.username,
-                action="Manager Login",
-                entity="Auth",
-                ip_address=ip_address,
-                details=f"Manager {user.full_name} logged into {branch.name}",
-            )
-            self.db.add(audit)
-            self.db.commit()
-        except Exception:
-            self.db.rollback()
 
         return TokenResponse(
             access_token=token,
@@ -1143,13 +1148,10 @@ class AuthService:
                 detail="New password must be at least 6 characters long.",
             )
 
-        # 3. Hash and store new password
-        user.hashed_password = get_password_hash(cleaned_new_pwd)
-        user.updated_at = datetime.now(timezone.utc)
-        self.db.commit()
-
-        # 4. Audit Log
+        # 3. Hash and store new password + Audit Log atomically
         try:
+            user.hashed_password = get_password_hash(cleaned_new_pwd)
+            user.updated_at = datetime.now(timezone.utc)
             audit = AuditLog(
                 branch_id=user.branch_id,
                 admin_id=user.id,
@@ -1161,8 +1163,12 @@ class AuthService:
             )
             self.db.add(audit)
             self.db.commit()
-        except Exception:
+        except Exception as exc:
             self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to update password: {str(exc)}",
+            )
 
         return {"message": "Password changed successfully.", "success": True}
 
@@ -1184,9 +1190,16 @@ class AuthService:
         if email and email.strip():
             user.email = email.strip()
 
-        user.updated_at = datetime.now(timezone.utc)
-        self.db.commit()
-        self.db.refresh(user)
+        try:
+            user.updated_at = datetime.now(timezone.utc)
+            self.db.commit()
+            self.db.refresh(user)
+        except Exception as exc:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to update manager profile: {str(exc)}",
+            )
 
         branch = self.db.query(Branch).filter(Branch.id == user.branch_id).first()
         return ManagerProfile(

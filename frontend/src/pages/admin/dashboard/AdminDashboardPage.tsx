@@ -218,14 +218,14 @@ export const AdminDashboardPage: React.FC = () => {
                 subtitle={`${overview?.today_customers_closed ?? 0} Closed Deals Today`}
                 icon={<UserCheck className="w-5 h-5 text-[#3B82F6]" />}
                 iconBgColor="bg-[#EFF6FF] border-[#BFDBFE] text-[#3B82F6]"
-                badgeText="Live Showroom Feed"
+                badgeText="Today's Summary"
                 badgeColor="bg-[#E8F4EE] text-[#21845F] border-[#C5E3D5]"
                 onClick={() => navigate('/admin/customers')}
               />
 
-              {/* 2. Showroom Staff Roster (All Branches Combined: 62) */}
+              {/* 2. Total Staff (All Branches Combined) */}
               <AdminKPICard
-                title="Total Staff Roster"
+                title="Total Staff"
                 value={selectedBranch ? (overview?.total_employees ?? 0) : totalAllStaff}
                 subtitle={
                   selectedBranch
@@ -255,7 +255,7 @@ export const AdminDashboardPage: React.FC = () => {
 
               {/* 4. Google Reviews */}
               <AdminKPICard
-                title="Showroom Reputation"
+                title="Google Reviews & Rating"
                 value={`${(overview?.average_rating ?? 5.0).toFixed(1)} ★`}
                 subtitle={`${overview?.total_reviews ?? 0} Verified Reviews`}
                 icon={<Star className="w-5 h-5 fill-[#B97855] text-[#B97855]" />}
@@ -265,9 +265,9 @@ export const AdminDashboardPage: React.FC = () => {
                 onClick={() => navigate('/admin/google-reviews')}
               />
 
-              {/* 5. Cumulative Customer Footfall */}
+              {/* 5. Total Visitors */}
               <AdminKPICard
-                title="Cumulative Footfall"
+                title="Total Visitors"
                 value={overview?.total_footfall ?? 0}
                 subtitle={`${overview?.total_customers_closed ?? 0} Total Closed Deals`}
                 icon={<UserCheck className="w-5 h-5 text-[#526F91]" />}
@@ -288,11 +288,11 @@ export const AdminDashboardPage: React.FC = () => {
                 onClick={() => navigate('/admin/outdoor-marketing')}
               />
 
-              {/* 7. Attire Compliance */}
+              {/* 7. Dress & Attire Check */}
               <AdminKPICard
-                title="Grooming Compliance"
+                title="Dress & Attire Check"
                 value={`${overview?.attire_compliance_pct ?? 100}%`}
-                subtitle="Showroom Luxury Standards"
+                subtitle="Uniform & Grooming"
                 icon={<Shirt className="w-5 h-5 text-[#7E22CE]" />}
                 iconBgColor="bg-[#F3E8FF] border-[#D8B4FE] text-[#7E22CE]"
                 badgeText="Verified"
@@ -300,14 +300,14 @@ export const AdminDashboardPage: React.FC = () => {
                 onClick={() => navigate('/admin/attire')}
               />
 
-              {/* 8. Daily Store Closing Sheets */}
+              {/* 8. Daily Closing Forms */}
               <AdminKPICard
                 title="Daily Closing Forms"
                 value={overview?.daily_forms_count ?? 0}
-                subtitle="Day-end Closing Sheets"
+                subtitle="Daily Closing Photos"
                 icon={<FileText className="w-5 h-5 text-[#B97855]" />}
                 iconBgColor="bg-[#FAF1EC] border-[#ECCFC0] text-[#B97855]"
-                badgeText="Digital Archive"
+                badgeText="Saved Photos"
                 badgeColor="bg-[#FAF8F3] text-[#B97855] border-[#ECCFC0]"
                 onClick={() => navigate('/admin/gallery')}
               />
@@ -410,12 +410,12 @@ export const AdminDashboardPage: React.FC = () => {
               <tr>
                 <th className="px-4 py-3">Branch Name</th>
                 <th className="px-4 py-3">Managers</th>
-                <th className="px-4 py-3">Staff Roster</th>
-                <th className="px-4 py-3">Footfall</th>
+                <th className="px-4 py-3">Total Staff</th>
+                <th className="px-4 py-3">Visitors</th>
                 <th className="px-4 py-3">Schemes Enrolled</th>
                 <th className="px-4 py-3">Scheme Revenue (₹)</th>
                 <th className="px-4 py-3">Google Rating</th>
-                <th className="px-4 py-3">Compliance</th>
+                <th className="px-4 py-3">Attire Check</th>
                 <th className="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>

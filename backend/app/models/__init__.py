@@ -20,6 +20,7 @@ from backend.app.models.audit import AuditLog
 from backend.app.models.attendance import EmployeeAttendance
 from backend.app.models.feedback import CustomerFeedback
 from backend.app.models.feedback_form import CustomerFeedbackFormLink, CustomerFeedbackFormResponse
+from backend.app.models.telecaller import TelecallerCallRecord
 from backend.app.models.whatsapp import WhatsAppTemplate, WhatsAppMessageLog
 from backend.app.models.hr import EmployeePaySlip, EmployeeLeaveRequest
 from backend.app.models.product import StockProduct
@@ -46,6 +47,7 @@ __all__ = [
     "CustomerFeedback",
     "CustomerFeedbackFormLink",
     "CustomerFeedbackFormResponse",
+    "TelecallerCallRecord",
     "WhatsAppTemplate",
     "WhatsAppMessageLog",
     "EmployeePaySlip",

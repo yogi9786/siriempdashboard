@@ -142,14 +142,15 @@ class StockService:
 
                 if force:
                     db.query(StockProduct).delete()
-                    db.commit()
+                    db.flush()
 
                 # Bulk insert in batches of 3000
                 batch_size = 3000
                 for i in range(0, len(items_to_insert), batch_size):
                     batch = items_to_insert[i : i + batch_size]
                     db.bulk_save_objects(batch)
-                    db.commit()
+                    db.flush()
+                db.commit()
 
                 duration = (datetime.now() - t0).total_seconds()
                 logger.info(f"Loaded {len(items_to_insert)} stock products in {duration:.2f} seconds.")

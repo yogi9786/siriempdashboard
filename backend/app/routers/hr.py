@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc, or_
 
-from backend.app.core.database import get_db
+from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.core.config import settings
 from backend.app.models.branch import Branch, User
 from backend.app.models.employee import Employee
@@ -269,7 +269,7 @@ def create_hr_employee(
         notes=payload.get("notes") or "",
     )
     db.add(new_emp)
-    db.commit()
+    commit_or_rollback(db, "Failed to create employee.")
     db.refresh(new_emp)
 
     return {
@@ -457,7 +457,7 @@ def update_hr_employee(
         if b_exists:
             emp.branch_id = b_exists.id
 
-    db.commit()
+    commit_or_rollback(db, "Failed to update employee.")
     db.refresh(emp)
 
     return {
@@ -864,7 +864,7 @@ def create_hr_payslip(
         issued_date=date.today(),
     )
     db.add(payslip)
-    db.commit()
+    commit_or_rollback(db, "Failed to create pay slip.")
     db.refresh(payslip)
 
     return {
@@ -918,7 +918,7 @@ def update_hr_payslip(
     else:
         slip.pay_period = f"{slip.month} {slip.year}"
 
-    db.commit()
+    commit_or_rollback(db, "Failed to update pay slip.")
     db.refresh(slip)
 
     emp = db.query(Employee).filter(Employee.id == slip.employee_id).first()
@@ -947,7 +947,7 @@ def delete_hr_payslip(
         raise HTTPException(status_code=404, detail="Pay slip record not found.")
 
     db.delete(slip)
-    db.commit()
+    commit_or_rollback(db, "Failed to delete pay slip.")
     return {"message": "Pay slip deleted successfully.", "id": slip_id}
 
 
@@ -1093,7 +1093,7 @@ def review_hr_leave(
         req.rejection_reason = None
     req.updated_at = datetime.now(timezone.utc)
 
-    db.commit()
+    commit_or_rollback(db, "Failed to update leave request.")
     db.refresh(req)
 
     return {
@@ -1321,7 +1321,7 @@ def review_hr_google_review(
 
     rev.reviewed_by_id = current_hr.id
     rev.reviewed_at = datetime.now(timezone.utc)
-    db.commit()
+    commit_or_rollback(db, "Failed to review Google review.")
     return {"id": rev.id, "status": rev.status, "message": f"Google review #{rev.id} marked as {rev.status}."}
 
 
@@ -1350,7 +1350,7 @@ def review_hr_video_review(
 
     vid.reviewed_by_id = current_hr.id
     vid.reviewed_at = datetime.now(timezone.utc)
-    db.commit()
+    commit_or_rollback(db, "Failed to review video review.")
     return {"id": vid.id, "status": vid.status, "message": f"Video review #{vid.id} marked as {vid.status}."}
 
 
@@ -1378,6 +1378,6 @@ def review_hr_customer_feedback(
     else:
         raise HTTPException(status_code=400, detail="Action must be APPROVE or REJECT.")
 
-    db.commit()
+    commit_or_rollback(db, "Failed to review customer feedback.")
     return {"id": fb.id, "status": fb.status, "points": fb.points, "message": f"Customer feedback #{fb.id} marked as {fb.status}."}
 

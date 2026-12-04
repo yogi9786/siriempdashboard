@@ -2,7 +2,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Request, HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
-from backend.app.core.database import get_db
+from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.core.config import Settings
 from backend.app.models.branch import User, Branch
 from backend.app.models.employee import Employee
@@ -430,5 +430,5 @@ def logout(
         details=f"Manager {current_user.full_name} logged out.",
     )
     db.add(audit)
-    db.commit()
+    commit_or_rollback(db, "Failed to record logout audit log.")
     return MessageResponse(message="Successfully logged out.")

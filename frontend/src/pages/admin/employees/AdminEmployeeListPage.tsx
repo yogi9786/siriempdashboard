@@ -90,7 +90,7 @@ export const AdminEmployeeListPage: React.FC = () => {
             Master Staff Directory
           </h1>
           <p className="text-xs text-[#8A8479] font-medium mt-0.5">
-            Complete centralized staff roster across Yelahanka, Kolar, and Udupi showrooms (Read-Only Overview)
+            All staff members across Yelahanka, Kolar, and Udupi showrooms (View Only)
           </p>
         </div>
 

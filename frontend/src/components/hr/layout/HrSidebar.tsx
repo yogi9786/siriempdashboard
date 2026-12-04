@@ -57,7 +57,7 @@ export const HrSidebar: React.FC<HrSidebarProps> = ({ onCloseMobile }) => {
       }
     };
     fetchStats();
-    const interval = setInterval(fetchStats, 60000);
+    const interval = setInterval(fetchStats, 120000);
     return () => {
       isMounted = false;
       clearInterval(interval);

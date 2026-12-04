@@ -663,11 +663,17 @@ def test_admin_employee_customers_points_and_feedback_form_flow(
     assert pub_post.status_code == 201
     assert pub_post.json()["overall_rating"] == 5
 
-    # Manager, HR, and Admin can all view the submitted response
-    for hdrs in (manager_auth_headers, hr_auth_headers, admin_auth_headers):
-        res = client.get("/api/v1/feedback-forms/responses", headers=hdrs)
-        assert res.status_code == 200
-        assert any(r["form_link_id"] == link_id and r["customer_name"] == "Admin Test Patron" for r in res.json())
+    # Only Admin can view detailed feedback responses; Manager & HR get 403 on /responses but 200 on /links (Filled/Not Filled)
+    adm_resp = client.get("/api/v1/feedback-forms/responses", headers=admin_auth_headers)
+    assert adm_resp.status_code == 200
+    assert any(r["form_link_id"] == link_id and r["customer_name"] == "Admin Test Patron" for r in adm_resp.json())
+
+    for hdrs in (manager_auth_headers, hr_auth_headers):
+        res_403 = client.get("/api/v1/feedback-forms/responses", headers=hdrs)
+        assert res_403.status_code == 403
+        res_links = client.get("/api/v1/feedback-forms/links", headers=hdrs)
+        assert res_links.status_code == 200
+        assert any(lk["id"] == link_id and lk["is_submitted"] is True for lk in res_links.json())
 
 
 def test_admin_database_backup_endpoints(client, admin_auth_headers, tmp_path):

@@ -82,9 +82,10 @@ export const FeedbackFormResponsesPage: React.FC = () => {
   const location = useLocation();
   const { success, error: toastError } = useToast();
 
-  const isAdminOrHr = location.pathname.startsWith('/admin') || location.pathname.startsWith('/hr');
+  const isAdmin = location.pathname.startsWith('/admin');
+  const isAdminOrHr = isAdmin || location.pathname.startsWith('/hr');
 
-  const [activeTab, setActiveTab] = useState<'responses' | 'links'>('responses');
+  const [activeTab, setActiveTab] = useState<'responses' | 'links'>(isAdmin ? 'responses' : 'links');
   const [stats, setStats] = useState<FeedbackStats | null>(null);
   const [responses, setResponses] = useState<FeedbackResponseItem[]>([]);
   const [links, setLinks] = useState<FeedbackLinkItem[]>([]);
@@ -134,7 +135,9 @@ export const FeedbackFormResponsesPage: React.FC = () => {
 
       const [statsRes, respRes, linksRes] = await Promise.all([
         api.get<FeedbackStats>('/api/v1/feedback-forms/stats', { params: statsParams }),
-        api.get<FeedbackResponseItem[]>('/api/v1/feedback-forms/responses', { params: respParams }),
+        isAdmin
+          ? api.get<FeedbackResponseItem[]>('/api/v1/feedback-forms/responses', { params: respParams })
+          : Promise.resolve({ data: [] as FeedbackResponseItem[] }),
         api.get<FeedbackLinkItem[]>('/api/v1/feedback-forms/links', { params: linkParams }),
       ]);
       setStats(statsRes.data);
@@ -267,6 +270,7 @@ export const FeedbackFormResponsesPage: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
+      {isAdmin ? (
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="bg-white border border-[#E4DFD4] rounded-2xl p-4 shadow-2xs">
           <span className="text-[10px] font-bold uppercase tracking-wider text-[#5E5A52]">Total Filled</span>
@@ -298,23 +302,48 @@ export const FeedbackFormResponsesPage: React.FC = () => {
           </p>
         </div>
       </div>
+      ) : (
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="bg-white border border-[#E4DFD4] rounded-2xl p-4 shadow-2xs">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#5E5A52]">Total Customers</span>
+          <p className="text-2xl font-black text-[#1D1D1B] mt-1">{links.length}</p>
+        </div>
+        <div className="bg-[#E8F4EE] border border-[#C5E3D5] rounded-2xl p-4 shadow-2xs">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#21845F]">Feedback Filled</span>
+          <p className="text-2xl font-black text-[#21845F] mt-1">{links.filter((l) => l.is_submitted).length}</p>
+        </div>
+        <div className="bg-[#FEE2E2] border border-[#FECACA] rounded-2xl p-4 shadow-2xs">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#DC2626]">Not Filled</span>
+          <p className="text-2xl font-black text-[#DC2626] mt-1">{links.filter((l) => !l.is_submitted).length}</p>
+        </div>
+        <div className="bg-white border border-[#E4DFD4] rounded-2xl p-4 shadow-2xs">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#5E5A52]">12h Queue</span>
+          <p className="text-sm font-black text-[#1D1D1B] mt-2">
+            <span className="text-amber-600">{stats?.pending_scheduled_links ?? 0} Pending</span> •{' '}
+            <span className="text-[#21845F]">{stats?.sent_links ?? 0} Sent</span>
+          </p>
+        </div>
+      </div>
+      )}
 
       {/* Tabs & Filters */}
       <div className="bg-white border border-[#E4DFD4] rounded-3xl p-5 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EBE6DC] pb-4">
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab('responses')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-                activeTab === 'responses'
-                  ? 'bg-[#7E22CE] text-white shadow-xs'
-                  : 'bg-[#FAF8F3] text-[#5E5A52] hover:bg-[#FAF5FF]'
-              }`}
-            >
-              <ClipboardList className="w-3.5 h-3.5" />
-              <span>Filled Feedbacks ({responses.length})</span>
-            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('responses')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                  activeTab === 'responses'
+                    ? 'bg-[#7E22CE] text-white shadow-xs'
+                    : 'bg-[#FAF8F3] text-[#5E5A52] hover:bg-[#FAF5FF]'
+                }`}
+              >
+                <ClipboardList className="w-3.5 h-3.5" />
+                <span>Filled Feedbacks ({responses.length})</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setActiveTab('links')}
@@ -325,7 +354,7 @@ export const FeedbackFormResponsesPage: React.FC = () => {
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
-              <span>12h Scheduled & Sent Links ({links.length})</span>
+              <span>{isAdmin ? `12h Scheduled & Sent Links (${links.length})` : `Customer Feedback Status (${links.length})`}</span>
             </button>
           </div>
 
@@ -379,7 +408,7 @@ export const FeedbackFormResponsesPage: React.FC = () => {
               </button>
             )}
 
-            {activeTab === 'responses' && (
+            {isAdmin && activeTab === 'responses' && (
               <button
                 type="button"
                 onClick={handleExportCsv}
@@ -446,7 +475,7 @@ export const FeedbackFormResponsesPage: React.FC = () => {
 
         {isLoading ? (
           <LoadingSpinner message="Loading feedback records..." />
-        ) : activeTab === 'responses' ? (
+        ) : isAdmin && activeTab === 'responses' ? (
           responses.length === 0 ? (
             <EmptyState
               title="No feedback responses yet"
@@ -584,11 +613,11 @@ export const FeedbackFormResponsesPage: React.FC = () => {
               <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#5E5A52] uppercase font-bold text-[10px]">
                 <tr>
                   <th className="px-3 py-3">Customer</th>
-                  <th className="px-3 py-3">Branch & Staff</th>
-                  <th className="px-3 py-3">Scheduled (12h)</th>
+                  {isAdmin && <th className="px-3 py-3">Branch & Staff</th>}
+                  {isAdmin && <th className="px-3 py-3">Scheduled (12h)</th>}
                   <th className="px-3 py-3">WhatsApp Status</th>
                   <th className="px-3 py-3">Form Status</th>
-                  <th className="px-3 py-3 text-right">Actions</th>
+                  {isAdmin && <th className="px-3 py-3 text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EBE6DC] font-medium">
@@ -600,13 +629,17 @@ export const FeedbackFormResponsesPage: React.FC = () => {
                         {lk.whatsapp_number || lk.phone_number || '—'}
                       </div>
                     </td>
-                    <td className="px-3 py-3">
-                      <div className="font-bold text-[#7E22CE]">{lk.staff_name || 'Staff'}</div>
-                      <div className="text-[10px] text-[#5E5A52]">{lk.branch_name || 'Showroom'}</div>
-                    </td>
-                    <td className="px-3 py-3 font-mono text-[11px] text-[#5E5A52]">
-                      {lk.scheduled_send_at ? new Date(lk.scheduled_send_at).toLocaleString() : '—'}
-                    </td>
+                    {isAdmin && (
+                      <td className="px-3 py-3">
+                        <div className="font-bold text-[#7E22CE]">{lk.staff_name || 'Staff'}</div>
+                        <div className="text-[10px] text-[#5E5A52]">{lk.branch_name || 'Showroom'}</div>
+                      </td>
+                    )}
+                    {isAdmin && (
+                      <td className="px-3 py-3 font-mono text-[11px] text-[#5E5A52]">
+                        {lk.scheduled_send_at ? new Date(lk.scheduled_send_at).toLocaleString() : '—'}
+                      </td>
+                    )}
                     <td className="px-3 py-3">
                       {lk.feedback_whatsapp_status === 'SENT' ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F4EE] text-[#21845F] text-[10px] font-bold">
@@ -627,47 +660,49 @@ export const FeedbackFormResponsesPage: React.FC = () => {
                     </td>
                     <td className="px-3 py-3">
                       {lk.is_submitted ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F4EE] text-[#21845F] text-[10px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5] text-[10px] font-bold">
                           <CheckCircle2 className="w-3 h-3" /> Filled
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F4F4F5] text-[#71717A] text-[10px] font-bold">
-                          Awaiting
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA] text-[10px] font-bold">
+                          <XCircle className="w-3 h-3" /> Not Filled
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleCopyLink(lk.feedback_url)}
-                          className="p-1.5 rounded-lg bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] text-[#5E5A52] hover:text-[#7E22CE] cursor-pointer"
-                          title="Copy unique feedback link"
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                        </button>
-                        <a
-                          href={`/feedback/${lk.token}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="p-1.5 rounded-lg bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] text-[#5E5A52] hover:text-[#7E22CE]"
-                          title="Open feedback form"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                        {!lk.is_submitted && (
+                    {isAdmin && (
+                      <td className="px-3 py-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
-                            disabled={sendingLinkId === lk.id}
-                            onClick={() => handleSendNow(lk.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#7E22CE] hover:bg-[#6B21A8] disabled:opacity-50 text-white text-[10px] font-bold cursor-pointer"
+                            onClick={() => handleCopyLink(lk.feedback_url)}
+                            className="p-1.5 rounded-lg bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] text-[#5E5A52] hover:text-[#7E22CE] cursor-pointer"
+                            title="Copy unique feedback link"
                           >
-                            <Send className="w-3 h-3" />
-                            <span>{sendingLinkId === lk.id ? 'Sending...' : 'Send Now'}</span>
+                            <Copy className="w-3.5 h-3.5" />
                           </button>
-                        )}
-                      </div>
-                    </td>
+                          <a
+                            href={`/feedback/${lk.token}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="p-1.5 rounded-lg bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] text-[#5E5A52] hover:text-[#7E22CE]"
+                            title="Open feedback form"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                          {!lk.is_submitted && (
+                            <button
+                              type="button"
+                              disabled={sendingLinkId === lk.id}
+                              onClick={() => handleSendNow(lk.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#7E22CE] hover:bg-[#6B21A8] disabled:opacity-50 text-white text-[10px] font-bold cursor-pointer"
+                            >
+                              <Send className="w-3 h-3" />
+                              <span>{sendingLinkId === lk.id ? 'Sending...' : 'Send Now'}</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -676,8 +711,8 @@ export const FeedbackFormResponsesPage: React.FC = () => {
         )}
       </div>
 
-      {/* View Full Feedback Modal */}
-      {viewingResponse && (
+      {/* View Full Feedback Modal (Super Admin Only) */}
+      {isAdmin && viewingResponse && (
         <Modal
           isOpen={true}
           onClose={() => setViewingResponse(null)}

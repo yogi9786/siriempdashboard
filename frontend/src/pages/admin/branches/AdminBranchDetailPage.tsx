@@ -142,7 +142,7 @@ export const AdminBranchDetailPage: React.FC = () => {
           iconBgColor="bg-[#E8F4EE] border-[#C5E3D5] text-[#21845F]"
         />
         <AdminKPICard
-          title="Showroom Reputation"
+          title="Google Reviews & Rating"
           value={`${performance.average_rating.toFixed(1)} ★`}
           subtitle={`${performance.reviews_count} Customer Reviews`}
           icon={<Star className="w-5 h-5 fill-[#B97855] text-[#B97855]" />}
@@ -160,7 +160,7 @@ export const AdminBranchDetailPage: React.FC = () => {
               : 'border-transparent text-[#8A8479] hover:text-[#1D1D1B]'
           }`}
         >
-          Staff Roster ({employees.length})
+          Staff Members ({employees.length})
         </button>
 
         <button

@@ -66,12 +66,12 @@ export const AdminAttirePage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-[#7E22CE] bg-[#F3E8FF] px-2.5 py-1 rounded-full border border-[#D8B4FE]">
-              Showroom Luxury Standards
+              Daily Uniform Check
             </span>
             <span className="text-xs text-[#8A8479] font-medium">{totalRecords} Grooming Audits</span>
           </div>
           <h1 className="text-2xl font-extrabold text-[#1D1D1B] tracking-tight mt-1">
-            Attire & Grooming Compliance
+            Staff Dress & Attire Check
           </h1>
           <p className="text-xs text-[#8A8479] font-medium mt-0.5">
             Multi-branch daily uniform inspections, staff grooming audits, and photographic compliance

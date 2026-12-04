@@ -679,6 +679,9 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
     const phoneClean = firstCustomer?.phone ? firstCustomer.phone.trim() : '';
     const whatsappClean = firstCustomer?.whatsapp_number ? firstCustomer.whatsapp_number.trim() : '';
     const visitSourceClean = firstCustomer?.visit_source ? firstCustomer.visit_source.trim() : '';
+    const visitSourceNoteClean = firstCustomer?.visit_source_note
+      ? firstCustomer.visit_source_note.trim()
+      : '';
     const dobClean =
       firstCustomer?.dob && firstCustomer.dob.trim()
         ? firstCustomer.dob.trim().split('T')[0]
@@ -695,6 +698,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       phone_number: phoneClean,
       whatsapp_number: whatsappClean,
       visit_source: visitSourceClean || null,
+      visit_source_note: visitSourceNoteClean || null,
       dob: dobClean,
       anniversary: annivClean,
       product_value: typeof totalVal === 'number' && !isNaN(totalVal) ? totalVal : 0,
@@ -1242,6 +1246,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                         <option value="Tele Calling">Tele Calling</option>
                         <option value="Social Media">Social Media</option>
                         <option value="Direct Walkin">Direct Walk-in</option>
+                        <option value="Outdoor Marketing">Outdoor Marketing</option>
                         <option value="Reference">Reference</option>
                       </select>
                     </div>
@@ -1278,6 +1283,25 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                       />
                     </div>
                   </div>
+
+                  {/* Reference Note (shown when Reference is selected) */}
+                  {item.visit_source === 'Reference' && (
+                    <div>
+                      <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
+                        <Sparkles className="w-3 h-3 text-[#7E22CE]" />
+                        <span>Who Referred? (Reference Note)</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={item.visit_source_note || ''}
+                        onChange={(e) =>
+                          handleCustomerFieldChange(idx, 'visit_source_note', e.target.value)
+                        }
+                        placeholder="Enter who referred this customer (e.g. Mrs. Kavya / existing customer)"
+                        className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
+                      />
+                    </div>
+                  )}
 
                   {/* Outcome Status, Exchange Option, Sold Photo, Product ID & Product Value */}
                   <div className="space-y-2.5 pt-0.5">

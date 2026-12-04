@@ -109,6 +109,8 @@ def auto_migrate_db_schema():
     from backend.app.models.whatsapp import WhatsAppTemplate, WhatsAppMessageLog
     from backend.app.models.hr import EmployeePaySlip, EmployeeLeaveRequest
     from backend.app.models.product import StockProduct
+    from backend.app.models.feedback_form import CustomerFeedbackFormLink, CustomerFeedbackFormResponse
+    from backend.app.models.telecaller import TelecallerCallRecord
 
     Base.metadata.create_all(bind=engine)
     inspector = inspect(engine)
@@ -201,6 +203,23 @@ def auto_migrate_db_schema():
             conn.commit()
         except Exception as e:
             logger.debug(f"Employee Gagan sync notice: {e}")
+
+
+def commit_or_rollback(db, detail: str = "Database transaction failed.") -> None:
+    """Commit the current transaction or roll back and raise HTTPException on failure."""
+    from fastapi import HTTPException, status as http_status
+    try:
+        db.commit()
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as exc:
+        db.rollback()
+        logger.error(f"Database commit failed ({detail}): {exc}")
+        raise HTTPException(
+            status_code=http_status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=detail,
+        )
 
 
 def get_db():

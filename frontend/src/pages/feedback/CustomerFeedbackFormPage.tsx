@@ -25,6 +25,7 @@ const SOURCE_OPTIONS = [
   'Tele Calling',
   'Social Media',
   'Direct Walk-in',
+  'Outdoor Marketing',
   'Reference',
 ];
 

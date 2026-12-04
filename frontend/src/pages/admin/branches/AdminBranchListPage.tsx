@@ -194,7 +194,7 @@ export const AdminBranchListPage: React.FC = () => {
                     navigate('/admin/employees');
                   }}
                   className="p-2.5 rounded-xl bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] hover:border-[#D8B4FE] text-center cursor-pointer transition-colors shadow-2xs group/sf"
-                  title="View Showroom Staff Roster"
+                  title="View Showroom Staff"
                 >
                   <span className="text-[10px] font-bold text-[#8A8479] group-hover/sf:text-[#7E22CE] uppercase block">Staff Floor</span>
                   <span className="text-sm font-extrabold text-[#1D1D1B] group-hover/sf:text-[#7E22CE]">

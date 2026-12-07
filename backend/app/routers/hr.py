@@ -88,7 +88,24 @@ def get_hr_stats(
 ):
     total_employees = db.query(Employee).filter(Employee.status == "active").count()
     total_branches = db.query(Branch).count()
-    pending_leaves = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.status == "PENDING").count()
+    from sqlalchemy import and_
+    pending_leaves = (
+        db.query(EmployeeLeaveRequest)
+        .filter(
+            EmployeeLeaveRequest.status == "PENDING",
+            or_(
+                EmployeeLeaveRequest.assigned_to_role.is_(None),
+                and_(
+                    EmployeeLeaveRequest.assigned_to_role == "HR",
+                    or_(
+                        EmployeeLeaveRequest.assigned_to_user_id.is_(None),
+                        EmployeeLeaveRequest.assigned_to_user_id == current_hr.id,
+                    ),
+                ),
+            ),
+        )
+        .count()
+    )
     total_payslips = db.query(EmployeePaySlip).count()
     total_customers = db.query(CustomerActivity).count()
 
@@ -334,14 +351,12 @@ def get_hr_employee_overview(
             except Exception:
                 pass
 
-    # Review Points
-    from backend.app.models.feedback import CustomerFeedback
-    g_pts = sum(max(1, r.customers_count or 1) for r in (emp.google_reviews or []) if (r.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
-    v_pts = sum(max(1, v.videos_count or 1) * 5 for v in (emp.video_reviews or []) if (v.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
-    f_pts = db.query(CustomerFeedback).filter(
-        CustomerFeedback.employee_id == emp.id,
-        func.upper(CustomerFeedback.status).in_(["APPROVED", "VERIFIED", "PUBLISHED"]),
-    ).count()
+    # Review & Scheme/Conversion Points
+    from backend.app.services.points_service import calculate_employee_points
+    pts = calculate_employee_points(db, emp.id)
+    g_pts = pts["google_review_points"]
+    v_pts = pts["video_review_points"]
+    f_pts = pts["feedback_points"]
 
     # Payslips issued count
     payslips_count = db.query(EmployeePaySlip).filter(EmployeePaySlip.employee_id == emp.id).count()
@@ -388,7 +403,9 @@ def get_hr_employee_overview(
             "google_review_points": g_pts,
             "video_review_points": v_pts,
             "feedback_points": f_pts,
-            "total_points": g_pts + v_pts + f_pts,
+            "scheme_points": pts["scheme_points"],
+            "conversion_points": pts["conversion_points"],
+            "total_points": pts["total_points"],
             "payslips_issued": payslips_count,
             "approved_leaves": approved_leaves,
             "pending_leaves": pending_leaves,
@@ -558,6 +575,11 @@ def get_hr_customers(
             "whatsapp_number": getattr(act, "whatsapp_number", "") or "",
             "visit_source": getattr(act, "visit_source", None),
             "visit_source_note": getattr(act, "visit_source_note", None),
+            "supported_by_type": getattr(act, "supported_by_type", None),
+            "supported_by_note": getattr(act, "supported_by_note", None),
+            "referred_to_other_counter": bool(getattr(act, "referred_to_other_counter", False)),
+            "referred_counter_note": getattr(act, "referred_counter_note", None),
+            "is_random_visit": bool(getattr(act, "is_random_visit", False)),
             "activity_date": act.activity_date.isoformat() if act.activity_date else "",
             "status": act.status or "Walkin",
             "product_value": act.product_value or 0.0,
@@ -747,6 +769,11 @@ def get_hr_revenue(
             "whatsapp_number": getattr(act, "whatsapp_number", "") or "",
             "visit_source": getattr(act, "visit_source", None),
             "visit_source_note": getattr(act, "visit_source_note", None),
+            "supported_by_type": getattr(act, "supported_by_type", None),
+            "supported_by_note": getattr(act, "supported_by_note", None),
+            "referred_to_other_counter": bool(getattr(act, "referred_to_other_counter", False)),
+            "referred_counter_note": getattr(act, "referred_counter_note", None),
+            "is_random_visit": bool(getattr(act, "is_random_visit", False)),
             "activity_date": act.activity_date.isoformat() if act.activity_date else "",
             "status": act.status or "Walkin",
             "product_value": val,
@@ -1042,6 +1069,11 @@ def get_hr_leaves(
     for req in records:
         branch = branches_map.get(req.branch_id)
         emp = employees_map.get(req.employee_id)
+        assigned_role = getattr(req, "assigned_to_role", None)
+        assigned_uid = getattr(req, "assigned_to_user_id", None)
+        can_review = (assigned_role is None) or (
+            assigned_role == "HR" and (assigned_uid is None or assigned_uid == current_hr.id)
+        )
         results.append({
             "id": req.id,
             "branch_id": req.branch_id,
@@ -1061,10 +1093,55 @@ def get_hr_leaves(
             "reviewed_by_id": req.reviewed_by_id,
             "reviewed_by_name": req.reviewed_by_name,
             "rejection_reason": req.rejection_reason,
+            "assigned_to_role": assigned_role,
+            "assigned_to_user_id": assigned_uid,
+            "assigned_to_name": getattr(req, "assigned_to_name", None),
+            "assigned_by_name": getattr(req, "assigned_by_name", None),
+            "assignment_history": json.loads(req.assignment_history) if getattr(req, "assignment_history", None) else [],
+            "can_review": can_review,
             "created_at": req.created_at.isoformat() if req.created_at else "",
             "updated_at": req.updated_at.isoformat() if req.updated_at else "",
         })
     return results
+
+
+@router.get("/leaves/assignees", summary="List valid assignees (Admin, HR, all Managers) for leave requests")
+def get_hr_leave_assignees(
+    db: Session = Depends(get_db),
+    current_hr: User = Depends(get_current_hr),
+):
+    from backend.app.services.leave_service import list_leave_assignees
+    return list_leave_assignees(db)
+
+
+@router.post("/leaves/{leave_id}/assign", summary="Assign a pending leave request by HR")
+def assign_hr_leave(
+    leave_id: int,
+    payload: dict = Body(...),
+    db: Session = Depends(get_db),
+    current_hr: User = Depends(get_current_hr),
+):
+    from backend.app.services.leave_service import assign_leave_request
+    req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()
+    if not req:
+        raise HTTPException(status_code=404, detail="Leave request not found.")
+    updated = assign_leave_request(
+        db=db,
+        req=req,
+        target_role=payload.get("target_role", ""),
+        target_user_id=payload.get("target_user_id"),
+        actor_role="HR",
+        actor_user_id=current_hr.id,
+        actor_label=f"HR ({current_hr.full_name})",
+    )
+    return {
+        "id": updated.id,
+        "assigned_to_role": updated.assigned_to_role,
+        "assigned_to_user_id": updated.assigned_to_user_id,
+        "assigned_to_name": updated.assigned_to_name,
+        "assigned_by_name": updated.assigned_by_name,
+        "message": f"Leave request #{updated.id} assigned to {updated.assigned_to_name}.",
+    }
 
 
 @router.post("/leaves/{leave_id}/review", summary="Approve or reject leave request by HR")
@@ -1074,9 +1151,11 @@ def review_hr_leave(
     db: Session = Depends(get_db),
     current_hr: User = Depends(get_current_hr),
 ):
+    from backend.app.services.leave_service import ensure_can_review_leave
     req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()
     if not req:
         raise HTTPException(status_code=404, detail="Leave request not found.")
+    ensure_can_review_leave(req, "HR", current_hr.id)
 
     decision = (payload.get("status") or "").strip().upper()
     if decision not in ["APPROVED", "REJECTED"]:

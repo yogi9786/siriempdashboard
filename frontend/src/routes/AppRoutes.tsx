@@ -48,6 +48,7 @@ const AdminBranchDetailPage = lazy(() => import('../pages/admin/branches/AdminBr
 const AdminManagerPage = lazy(() => import('../pages/admin/managers/AdminManagerPage').then(m => ({ default: m.AdminManagerPage })));
 const AdminEmployeeListPage = lazy(() => import('../pages/admin/employees/AdminEmployeeListPage').then(m => ({ default: m.AdminEmployeeListPage })));
 const AdminEmployeeDetailPage = lazy(() => import('../pages/admin/employees/AdminEmployeeDetailPage').then(m => ({ default: m.AdminEmployeeDetailPage })));
+const AdminLeavesPage = lazy(() => import('../pages/admin/leaves/AdminLeavesPage').then(m => ({ default: m.AdminLeavesPage })));
 const AdminPerformancePage = lazy(() => import('../pages/admin/performance/AdminPerformancePage').then(m => ({ default: m.AdminPerformancePage })));
 const AdminCustomerPage = lazy(() => import('../pages/admin/customers/AdminCustomerPage').then(m => ({ default: m.AdminCustomerPage })));
 const AdminCustomerActivitiesPage = lazy(() => import('../pages/admin/customers/AdminCustomerActivitiesPage').then(m => ({ default: m.AdminCustomerActivitiesPage })));
@@ -141,6 +142,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/admin/managers" element={<AdminManagerPage />} />
             <Route path="/admin/employees" element={<AdminEmployeeListPage />} />
             <Route path="/admin/employees/:id" element={<AdminEmployeeDetailPage />} />
+            <Route path="/admin/leaves" element={<AdminLeavesPage />} />
             <Route path="/admin/attendance" element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="/admin/performance" element={<AdminPerformancePage />} />
             <Route path="/admin/customers" element={<AdminCustomerPage />} />

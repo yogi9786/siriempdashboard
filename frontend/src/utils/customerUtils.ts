@@ -44,6 +44,11 @@ export const parseCustomerBreakdown = (
           product_name: item.product_name || '',
           product_value: item.product_value !== undefined && item.product_value !== null ? item.product_value : '',
           notes: item.notes || '',
+          supported_by_type: item.supported_by_type || '',
+          supported_by_note: item.supported_by_note || '',
+          referred_to_other_counter: Boolean(item.referred_to_other_counter),
+          referred_counter_note: item.referred_counter_note || '',
+          is_random_visit: Boolean(item.is_random_visit),
           // Schemes Closed
           has_scheme: Boolean(item.has_scheme || item.scheme_name),
           scheme_name: item.scheme_name || '',
@@ -312,4 +317,59 @@ export const formatCleanBreakdownText = (
   }
 
   return trimmed;
+};
+
+export interface FormattedActivityNotes {
+  text: string;
+  whatsappQueued: boolean;
+  whatsappStatus: string | null;
+  outdoorArea: string | null;
+  reminderDate: string | null;
+}
+
+export const formatActivityNotes = (notes?: string | null): FormattedActivityNotes => {
+  if (!notes) {
+    return {
+      text: '',
+      whatsappQueued: false,
+      whatsappStatus: null,
+      outdoorArea: null,
+      reminderDate: null,
+    };
+  }
+
+  let cleaned = notes;
+
+  const areaMatch = cleaned.match(/\[Outdoor Marketing\s*-\s*Area:\s*([^\]]+)\]/i);
+  const outdoorArea = areaMatch ? areaMatch[1].trim() : null;
+  cleaned = cleaned.replace(/\[Outdoor Marketing\s*-\s*Area:[^\]]*\]/gi, '');
+
+  const remMatch = cleaned.match(/\[Reminder:\s*([^\]]+)\]/i);
+  const reminderDate = remMatch ? remMatch[1].trim() : null;
+  cleaned = cleaned.replace(/\[Reminder:[^\]]*\]/gi, '');
+
+  cleaned = cleaned.replace(/\[Outdoor Customer #\d+\]/gi, '');
+
+  const whatsappQueued = /\[WhatsApp Dispatch Queued on Manager Approval\]/i.test(cleaned);
+  cleaned = cleaned.replace(/\[WhatsApp Dispatch Queued on Manager Approval\]/gi, '');
+
+  let whatsappStatus: string | null = null;
+  const waSysMatch = cleaned.match(/\[WhatsApp System\]:\s*([^\n]+)/i);
+  if (waSysMatch) {
+    const rawWa = waSysMatch[1].trim();
+    const countMatch = rawWa.match(/(\d+)\s+message\(s\)\s+sent/i);
+    if (countMatch) {
+      whatsappStatus = `WhatsApp: ${countMatch[1]} Sent`;
+    } else if (/delivery warning/i.test(rawWa)) {
+      whatsappStatus = 'WhatsApp: Delivery issue';
+    } else if (/no messages dispatched/i.test(rawWa)) {
+      whatsappStatus = 'WhatsApp: Not sent (no phone)';
+    } else {
+      whatsappStatus = `WhatsApp: ${rawWa}`;
+    }
+    cleaned = cleaned.replace(/\[WhatsApp System\]:[^\n]*/gi, '');
+  }
+
+  const text = cleaned.replace(/\n{2,}/g, '\n').trim();
+  return { text, whatsappQueued, whatsappStatus, outdoorArea, reminderDate };
 };

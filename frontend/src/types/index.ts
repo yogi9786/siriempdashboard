@@ -147,6 +147,11 @@ export interface CustomerDetailItem {
   product_type?: string;
   product_value?: number | string;
   notes?: string;
+  supported_by_type?: string;
+  supported_by_note?: string;
+  referred_to_other_counter?: boolean;
+  referred_counter_note?: string;
+  is_random_visit?: boolean;
   // Schemes Closed
   has_scheme?: boolean;
   scheme_name?: string;

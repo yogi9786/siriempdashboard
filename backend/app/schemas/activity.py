@@ -57,6 +57,11 @@ class CustomerActivityCreate(BaseModel):
     status: str = Field(default="Walkin")  # Sold, Exchange, Lost, Walkin, In Hold / Follow Up
     breakdown: Optional[str] = None
     notes: Optional[str] = None
+    supported_by_type: Optional[str] = None
+    supported_by_note: Optional[str] = None
+    referred_to_other_counter: bool = False
+    referred_counter_note: Optional[str] = None
+    is_random_visit: bool = False
 
     @field_validator("dob", "anniversary", mode="before")
     @classmethod
@@ -153,6 +158,11 @@ class CustomerActivityUpdate(BaseModel):
     status: Optional[str] = None
     breakdown: Optional[str] = None
     notes: Optional[str] = None
+    supported_by_type: Optional[str] = None
+    supported_by_note: Optional[str] = None
+    referred_to_other_counter: Optional[bool] = None
+    referred_counter_note: Optional[str] = None
+    is_random_visit: Optional[bool] = None
 
     @field_validator("dob", "anniversary", mode="before")
     @classmethod
@@ -219,6 +229,14 @@ class CustomerActivityResponse(BaseModel):
     reviewed_at: Optional[datetime] = None
     reviewed_by_name: Optional[str] = None
     notes: Optional[str] = None
+    supported_by_type: Optional[str] = None
+    supported_by_note: Optional[str] = None
+    referred_to_other_counter: bool = False
+    referred_counter_note: Optional[str] = None
+    is_random_visit: bool = False
+    assigned_to_admin: bool = False
+    assigned_to_admin_by: Optional[str] = None
+    assigned_to_admin_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
 

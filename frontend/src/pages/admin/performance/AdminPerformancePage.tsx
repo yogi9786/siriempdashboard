@@ -130,6 +130,12 @@ export const AdminPerformancePage: React.FC = () => {
             <span className="bg-white px-2.5 py-0.5 rounded-md border border-[#E4DFD4]">
               Video Review: <b className="text-[#2563EB]">5 Points</b>
             </span>
+            <span className="bg-white px-2.5 py-0.5 rounded-md border border-[#E4DFD4]">
+              Schemes: <b className="text-[#D97706]">Dreams 5 • Ambari 3 • Nidhi 2</b>
+            </span>
+            <span className="bg-white px-2.5 py-0.5 rounded-md border border-[#E4DFD4]">
+              Counter Ref / Random Sold: <b className="text-[#21845F]">+2 Points</b>
+            </span>
           </div>
         </div>
       </div>
@@ -289,6 +295,7 @@ export const AdminPerformancePage: React.FC = () => {
                   <th className="px-4 py-3">Google Reviews (1 Pt)</th>
                   <th className="px-4 py-3">Video Reviews (5 Pts)</th>
                   <th className="px-4 py-3">Feedbacks (1 Pt)</th>
+                  <th className="px-4 py-3">Schemes &amp; Conv</th>
                   <th className="px-4 py-3">Pending</th>
                   <th className="px-4 py-3 text-center">Total Points Earned</th>
                   <th className="px-4 py-3 text-right">Profile</th>
@@ -353,6 +360,9 @@ export const AdminPerformancePage: React.FC = () => {
                         <MessageSquareHeart className="w-3.5 h-3.5" />
                         {emp.feedback_points} Pts
                       </span>
+                    </td>
+                    <td className="px-4 py-3.5 font-bold text-[#21845F]">
+                      {((emp as any).scheme_points || 0) + ((emp as any).conversion_points || 0)} Pts
                     </td>
                     <td className="px-4 py-3.5">
                       {emp.pending_points > 0 ? (

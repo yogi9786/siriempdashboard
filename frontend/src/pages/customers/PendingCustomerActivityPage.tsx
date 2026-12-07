@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { CustomerActivityModal } from '../../components/customers/CustomerActivityModal';
 import { getMediaUrl } from '../../utils/media';
+import { ActivityNotesDisplay } from '../../components/customers/ActivityNotesDisplay';
 import { fetchProductMetaBatch, ProductMeta, formatProductLabel } from '../../utils/productLookup';
 import {
   Clock,
@@ -296,6 +297,7 @@ export const PendingCustomerActivityPage: React.FC = () => {
   // Section Mode: Customer Activity vs Employee Leaves
   const [sectionMode, setSectionMode] = useState<'ACTIVITIES' | 'LEAVES'>('ACTIVITIES');
   const [pendingLeaves, setPendingLeaves] = useState<any[]>([]);
+  const [leaveAssignees, setLeaveAssignees] = useState<Array<{ role: string; user_id: number | null; name: string; label: string }>>([]);
   const [isLoadingLeaves, setIsLoadingLeaves] = useState<boolean>(false);
   const [leaveRejectTarget, setLeaveRejectTarget] = useState<any | null>(null);
   const [leaveRejectReason, setLeaveRejectReason] = useState<string>('');
@@ -304,8 +306,12 @@ export const PendingCustomerActivityPage: React.FC = () => {
   const fetchPendingLeaves = async () => {
     try {
       setIsLoadingLeaves(true);
-      const res = await api.get('/api/v1/customers/leaves/pending');
+      const [res, assigneesRes] = await Promise.all([
+        api.get('/api/v1/customers/leaves/pending'),
+        api.get('/api/v1/customers/leaves/assignees'),
+      ]);
       setPendingLeaves(res.data || []);
+      setLeaveAssignees(assigneesRes.data || []);
     } catch (err) {
       console.error('Failed to load pending leaves:', err);
     } finally {
@@ -323,6 +329,25 @@ export const PendingCustomerActivityPage: React.FC = () => {
       fetchPendingLeaves();
     } catch (err: any) {
       toastError('Failed to approve leave request.');
+    } finally {
+      setIsProcessingLeave(false);
+    }
+  };
+
+  const handleAssignLeave = async (leaveId: number, value: string) => {
+    if (!value) return;
+    const [target_role, uidStr] = value.split('::');
+    const target_user_id = uidStr && uidStr !== 'null' ? parseInt(uidStr, 10) : null;
+    try {
+      setIsProcessingLeave(true);
+      const res = await api.post(`/api/v1/customers/leaves/${leaveId}/assign`, {
+        target_role,
+        target_user_id,
+      });
+      success(res.data?.message || 'Leave request assigned.');
+      fetchPendingLeaves();
+    } catch (err: any) {
+      toastError(err?.response?.data?.detail || 'Failed to assign leave request.');
     } finally {
       setIsProcessingLeave(false);
     }
@@ -1055,9 +1080,9 @@ export const PendingCustomerActivityPage: React.FC = () => {
                     )}
 
                     {act.notes && (
-                      <p className="text-[11px] text-[#6B6559] bg-[#FAF8F5] p-2 rounded-xl border border-[#EBE6DC] leading-relaxed">
-                        {act.notes}
-                      </p>
+                      <div className="bg-[#FAF8F5] p-2 rounded-xl border border-[#EBE6DC]">
+                        <ActivityNotesDisplay notes={act.notes} />
+                      </div>
                     )}
 
                     {/* Status & Actions Footer (Mobile Optimized with Dedicated Approve/Reject Tier) */}
@@ -1362,9 +1387,9 @@ export const PendingCustomerActivityPage: React.FC = () => {
                         </div>
 
                         {act.notes && (
-                          <p className="text-[11px] text-[#6B6559] line-clamp-1 mt-1 max-w-xs" title={act.notes}>
-                            {act.notes}
-                          </p>
+                          <div className="mt-1 max-w-xs">
+                            <ActivityNotesDisplay notes={act.notes} truncate />
+                          </div>
                         )}
                       </td>
 
@@ -1536,21 +1561,60 @@ export const PendingCustomerActivityPage: React.FC = () => {
                         {req.created_at?.slice(0, 10)}
                       </td>
                       <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => handleApproveLeave(req.id)}
-                            disabled={isProcessingLeave}
-                            className="px-3 py-1.5 rounded-lg bg-[#21845F] hover:bg-[#1A6B4C] text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
-                          >
-                            Approve
-                          </button>
-                          <button
-                            onClick={() => setLeaveRejectTarget(req)}
-                            disabled={isProcessingLeave}
-                            className="px-3 py-1.5 rounded-lg bg-white border border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626] text-xs font-bold transition-colors cursor-pointer shadow-2xs"
-                          >
-                            Reject
-                          </button>
+                        <div className="flex flex-col items-end gap-1.5">
+                          {req.assigned_to_name && (
+                            <div className="px-2.5 py-1 rounded-lg bg-[#F3E8FF] border border-[#D8B4FE] text-[#7E22CE] text-[10px] font-bold text-right">
+                              <div>Assigned to: {req.assigned_to_name}</div>
+                              {req.assigned_by_name && (
+                                <div className="text-[9.5px] font-semibold text-[#5E5A52]">
+                                  Assigned by: {req.assigned_by_name}
+                                </div>
+                              )}
+                              {Array.isArray((req as any).assignment_history) && (req as any).assignment_history.length > 0 && (
+                                <div className="mt-1 pt-1 border-t border-[#D8B4FE]/60 space-y-0.5 text-[9px] font-medium text-[#6B21A8]">
+                                  {(req as any).assignment_history.map((h: any, idx: number) => (
+                                    <div key={idx}>
+                                      {idx + 1}. {h.from} → {h.to}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          {req.can_review !== false && (
+                            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                              <button
+                                onClick={() => handleApproveLeave(req.id)}
+                                disabled={isProcessingLeave}
+                                className="px-3 py-1.5 rounded-lg bg-[#21845F] hover:bg-[#1A6B4C] text-white text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                onClick={() => setLeaveRejectTarget(req)}
+                                disabled={isProcessingLeave}
+                                className="px-3 py-1.5 rounded-lg bg-white border border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626] text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+                              >
+                                Reject
+                              </button>
+                              <select
+                                defaultValue=""
+                                disabled={isProcessingLeave}
+                                onChange={(e) => {
+                                  handleAssignLeave(req.id, e.target.value);
+                                  e.target.value = '';
+                                }}
+                                className="px-2 py-1.5 rounded-lg bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] text-xs font-bold cursor-pointer"
+                              >
+                                <option value="">Assign...</option>
+                                {leaveAssignees.map((a) => (
+                                  <option key={`${a.role}-${a.user_id ?? 'none'}`} value={`${a.role}::${a.user_id ?? 'null'}`}>
+                                    {a.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
                         </div>
                       </td>
                     </tr>

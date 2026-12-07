@@ -25,6 +25,7 @@ import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { CustomerActivity, CustomerDetailItem } from '../../types';
 import { parseCustomerBreakdown } from '../../utils/customerUtils';
+import { ActivityNotesDisplay } from './ActivityNotesDisplay';
 import { getMediaUrl } from '../../utils/media';
 import { fetchProductMetaBatch, ProductMeta, formatProductLabel } from '../../utils/productLookup';
 import api from '../../api/client';
@@ -508,6 +509,29 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
                       {cust.notes && <p className="whitespace-pre-wrap">{cust.notes}</p>}
                     </div>
                   )}
+
+                  {/* Per-Customer Support & Counter Referral */}
+                  {(cust.supported_by_type ||
+                    cust.supported_by_note ||
+                    cust.referred_to_other_counter) && (
+                    <div className="p-2.5 rounded-xl bg-[#FAF5FF] border border-[#E9D5FF] space-y-1 text-xs">
+                      {(cust.supported_by_type || cust.supported_by_note) && (
+                        <div>
+                          <span className="font-bold text-[#7E22CE]">Supported By: </span>
+                          <span className="font-semibold text-[#1D1D1B]">
+                            {cust.supported_by_type || 'Staff'}
+                            {cust.supported_by_note ? ` — ${cust.supported_by_note}` : ''}
+                          </span>
+                        </div>
+                      )}
+                      {cust.referred_to_other_counter && (
+                        <div>
+                          <span className="font-bold text-[#7E22CE]">Referred to Other Counter (+2 Pts if Sold): </span>
+                          <span className="text-[#1D1D1B]">{cust.referred_counter_note || 'Yes'}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -515,13 +539,40 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
 
           {/* Overall Activity Notes */}
           {activity.notes && (
-            <div className="p-3.5 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4]">
+            <div className="p-3.5 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4] space-y-1.5">
               <span className="text-[10px] uppercase font-bold text-[#8A8479] tracking-wider block">
                 Overall Activity Notes
               </span>
-              <p className="text-xs text-[#1D1D1B] mt-1 whitespace-pre-wrap font-medium">
-                {activity.notes}
-              </p>
+              <ActivityNotesDisplay notes={activity.notes} />
+            </div>
+          )}
+
+          {/* Support & Referral Details */}
+          {((activity as any).supported_by_type ||
+            (activity as any).supported_by_note ||
+            (activity as any).referred_to_other_counter ||
+            (activity as any).assigned_to_admin) && (
+            <div className="p-3.5 rounded-2xl bg-[#FAF5FF] border border-[#E9D5FF] space-y-2 text-xs">
+              {((activity as any).supported_by_type || (activity as any).supported_by_note) && (
+                <div>
+                  <span className="font-bold text-[#7E22CE]">Supported By: </span>
+                  <span className="font-semibold text-[#1D1D1B]">
+                    {(activity as any).supported_by_type || 'Staff'}
+                    {(activity as any).supported_by_note ? ` — ${(activity as any).supported_by_note}` : ''}
+                  </span>
+                </div>
+              )}
+              {(activity as any).referred_to_other_counter && (
+                <div>
+                  <span className="font-bold text-[#7E22CE]">Referred to Other Counter (+2 Pts if Sold): </span>
+                  <span className="text-[#1D1D1B]">{(activity as any).referred_counter_note || 'Yes'}</span>
+                </div>
+              )}
+              {(activity as any).assigned_to_admin && (
+                <div className="font-bold text-[#B45309]">
+                  Assigned to Admin {(activity as any).assigned_to_admin_by ? `by ${(activity as any).assigned_to_admin_by}` : ''}
+                </div>
+              )}
             </div>
           )}
         </div>

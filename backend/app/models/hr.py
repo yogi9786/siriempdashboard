@@ -45,6 +45,12 @@ class EmployeeLeaveRequest(Base):
     reviewed_by_id = Column(Integer, nullable=True)
     reviewed_by_name = Column(String(100), nullable=True)
     rejection_reason = Column(Text, nullable=True)
+    assigned_to_role = Column(String(30), nullable=True, index=True)
+    assigned_to_user_id = Column(Integer, nullable=True, index=True)
+    assigned_to_name = Column(String(120), nullable=True)
+    assigned_by_name = Column(String(120), nullable=True)
+    assigned_at = Column(DateTime, nullable=True)
+    assignment_history = Column(Text, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 

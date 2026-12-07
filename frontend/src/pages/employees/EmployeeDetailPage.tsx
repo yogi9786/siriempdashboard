@@ -49,6 +49,7 @@ import { useToast } from '../../context/ToastContext';
 import { EmployeeFormModal } from './EmployeeFormModal';
 import { CustomerActivityModal } from '../../components/customers/CustomerActivityModal';
 import { parseCustomerBreakdown } from '../../utils/customerUtils';
+import { ActivityNotesDisplay } from '../../components/customers/ActivityNotesDisplay';
 import {
   EmployeeDetail,
   CustomerActivity,
@@ -1556,9 +1557,9 @@ export const EmployeeDetailPage: React.FC = () => {
                         </div>
 
                         {act.notes && (
-                          <p className="text-[11px] text-[#525252] bg-[#FAF9F6] p-2 rounded-lg">
-                            <strong className="text-[#171717]">Notes:</strong> {act.notes}
-                          </p>
+                          <div className="bg-[#FAF9F6] p-2 rounded-lg">
+                            <ActivityNotesDisplay notes={act.notes} prefix="Notes:" />
+                          </div>
                         )}
 
                         {/* Scheme Closed on Mobile Card */}
@@ -1823,8 +1824,12 @@ export const EmployeeDetailPage: React.FC = () => {
                               )}
                             </td>
 
-                            <td className="px-5 py-3.5 text-[#525252] max-w-xs truncate">
-                              {act.notes || '—'}
+                            <td className="px-5 py-3.5 text-[#525252] max-w-xs">
+                              <ActivityNotesDisplay
+                                notes={act.notes}
+                                truncate
+                                emptyFallback={<span>—</span>}
+                              />
                             </td>
                             <td className="px-5 py-3.5 text-right">
                               <div className="flex items-center justify-end gap-1.5">

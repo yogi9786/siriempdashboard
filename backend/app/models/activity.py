@@ -1,5 +1,5 @@
 from datetime import datetime, date, timezone
-from sqlalchemy import Column, Integer, String, Float, Date, DateTime, Text, ForeignKey
+from sqlalchemy import Boolean, Column, Integer, String, Float, Date, DateTime, Text, ForeignKey
 from sqlalchemy.orm import relationship
 from backend.app.core.database import Base
 
@@ -34,6 +34,14 @@ class CustomerActivity(Base):
     reviewed_by_id = Column(Integer, nullable=True)
     reviewed_at = Column(DateTime, nullable=True)
     notes = Column(Text, nullable=True)
+    supported_by_type = Column(String(50), nullable=True)  # Manager, Others
+    supported_by_note = Column(Text, nullable=True)
+    referred_to_other_counter = Column(Boolean, default=False, nullable=False)
+    referred_counter_note = Column(Text, nullable=True)
+    is_random_visit = Column(Boolean, default=False, nullable=False)
+    assigned_to_admin = Column(Boolean, default=False, nullable=False)
+    assigned_to_admin_by = Column(String(120), nullable=True)
+    assigned_to_admin_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 

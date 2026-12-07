@@ -148,6 +148,14 @@ def _build_emp_activity_response(
         reviewed_at=getattr(record, "reviewed_at", None),
         reviewed_by_name=reviewed_name,
         notes=record.notes,
+        supported_by_type=getattr(record, "supported_by_type", None),
+        supported_by_note=getattr(record, "supported_by_note", None),
+        referred_to_other_counter=bool(getattr(record, "referred_to_other_counter", False)),
+        referred_counter_note=getattr(record, "referred_counter_note", None),
+        is_random_visit=bool(getattr(record, "is_random_visit", False)),
+        assigned_to_admin=bool(getattr(record, "assigned_to_admin", False)),
+        assigned_to_admin_by=getattr(record, "assigned_to_admin_by", None),
+        assigned_to_admin_at=getattr(record, "assigned_to_admin_at", None),
         created_at=record.created_at,
         updated_at=record.updated_at,
     )
@@ -254,10 +262,12 @@ def get_employee_dashboard(
         except Exception:
             pass
 
+    from backend.app.services.points_service import calculate_employee_points
+    pts = calculate_employee_points(db, current_emp.id)
     google_points += extra_g_pts
     video_points += extra_v_pts
     feedback_points += extra_f_pts
-    total_points = google_points + video_points + feedback_points
+    total_points = google_points + video_points + feedback_points + pts["scheme_points"] + pts["conversion_points"]
 
     # Pending review counts
     review_counts = db.query(
@@ -386,6 +396,11 @@ def create_employee_customer_activity(
         created_by_role="EMPLOYEE",
         created_by_id=current_emp.id,
         notes=activity_data.notes,
+        supported_by_type=(activity_data.supported_by_type or "").strip() or None,
+        supported_by_note=(activity_data.supported_by_note or "").strip() or None,
+        referred_to_other_counter=bool(getattr(activity_data, "referred_to_other_counter", False)),
+        referred_counter_note=(activity_data.referred_counter_note or "").strip() or None,
+        is_random_visit=bool(getattr(activity_data, "is_random_visit", False)),
     )
     try:
         db.add(record)
@@ -795,13 +810,16 @@ def get_employee_review_points(
         func.upper(CustomerFeedback.status) == "PENDING",
     ).count()
 
+    from backend.app.services.points_service import calculate_employee_points
+    pts = calculate_employee_points(db, current_emp.id)
+
     return EmployeePointsSummary(
         employee_id=current_emp.id,
         employee_name=current_emp.full_name,
         google_review_points=google_points,
         video_review_points=video_points,
         feedback_points=feedback_points,
-        total_points=google_points + video_points + feedback_points,
+        total_points=google_points + video_points + feedback_points + pts["scheme_points"] + pts["conversion_points"],
         approved_google_reviews=len(approved_g),
         approved_video_reviews=len(approved_v),
         approved_feedbacks=len(approved_f),

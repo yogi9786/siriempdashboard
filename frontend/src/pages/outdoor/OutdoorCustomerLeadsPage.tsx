@@ -536,16 +536,6 @@ export const OutdoorCustomerLeadsPage: React.FC = () => {
           >
             + Add Customer Lead
           </Button>
-
-          <Button
-            variant="outline"
-            size="md"
-            onClick={handleExportCSV}
-            leftIcon={<Download className="w-4 h-4 text-[#10B981] shrink-0" />}
-            className="w-full sm:w-auto justify-center cursor-pointer shadow-2xs border-[#E4DFD4] text-[#1D1D1B] hover:bg-[#FAF8F3] font-bold text-xs py-2.5 order-2 sm:order-1"
-          >
-            Export Leads CSV ({filteredCustomers.length})
-          </Button>
         </div>
       </div>
 

@@ -43,6 +43,7 @@ import {
   parseCustomerBreakdown,
   exportCustomerActivitiesToCSV,
 } from '../../utils/customerUtils';
+import { ActivityNotesDisplay } from '../../components/customers/ActivityNotesDisplay';
 import api from '../../api/client';
 
 export const CustomerActivityPage: React.FC = () => {
@@ -388,16 +389,6 @@ export const CustomerActivityPage: React.FC = () => {
 
           {/* Quick Actions Header Buttons */}
           <div className="flex items-center gap-2.5 w-full md:w-auto shrink-0">
-            {/* Export CSV Button */}
-            <button
-              onClick={() => exportCustomerActivitiesToCSV(filteredActivities)}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#C5E3D5] hover:border-[#21845F] text-[#21845F] hover:bg-[#E8F4EE] text-xs font-bold shadow-2xs transition-all cursor-pointer hover:scale-[1.02]"
-              title="Export filtered records to CSV"
-            >
-              <Download className="w-4 h-4 text-[#21845F] shrink-0" />
-              <span>Export CSV</span>
-            </button>
-
             {/* + Log Customer Activity */}
             <button
               onClick={() => {
@@ -819,14 +810,20 @@ export const CustomerActivityPage: React.FC = () => {
                         <Send className="w-3.5 h-3.5" />
                       </button>
                       <button
-                        onClick={() => {
-                          setEditingActivity(act);
-                          setShowAddModal(true);
+                        onClick={async () => {
+                          try {
+                            await api.post(`/api/v1/customers/${act.id}/assign-admin`);
+                            success('Customer log assigned to Admin.');
+                            fetchData();
+                          } catch {
+                            toastError('Failed to assign to Admin.');
+                          }
                         }}
-                        className="p-1.5 rounded-lg text-[#536B8A] hover:text-[#40546D] hover:bg-[#EDF2F7] transition-colors"
-                        title="Edit Activity"
+                        disabled={Boolean((act as any).assigned_to_admin)}
+                        className="px-2 py-1 rounded-lg bg-[#FAF5FF] border border-[#D8B4FE] text-[#7E22CE] text-[10px] font-bold hover:bg-[#F3E8FF] disabled:opacity-50 cursor-pointer"
+                        title="Assign to Admin for Approval"
                       >
-                        <Edit2 className="w-3.5 h-3.5" />
+                        {(act as any).assigned_to_admin ? 'Assigned' : 'Assign Admin'}
                       </button>
                       <button
                         onClick={() => setDeleteTarget(act)}
@@ -926,10 +923,10 @@ export const CustomerActivityPage: React.FC = () => {
                   )}
 
                   {act.notes && (
-                    <p className="text-xs text-[#525252] bg-[#FAF8F3] p-2.5 rounded-xl border border-[#E4DFD4]">
-                      <span className="font-bold text-[#1D1D1B] block text-[10px] uppercase">General Remarks:</span>
-                      {act.notes}
-                    </p>
+                    <div className="bg-[#FAF8F3] p-2.5 rounded-xl border border-[#E4DFD4]">
+                      <span className="font-bold text-[#1D1D1B] block text-[10px] uppercase mb-0.5">General Remarks:</span>
+                      <ActivityNotesDisplay notes={act.notes} />
+                    </div>
                   )}
                 </div>
               );
@@ -1188,10 +1185,12 @@ export const CustomerActivityPage: React.FC = () => {
                                   {c.notes}
                                 </p>
                               ))
-                          ) : act.notes ? (
-                            <p className="text-xs text-[#525252] truncate">{act.notes}</p>
                           ) : (
-                            <span className="text-xs text-[#8A8479]">—</span>
+                            <ActivityNotesDisplay
+                              notes={act.notes}
+                              truncate
+                              emptyFallback={<span className="text-xs text-[#8A8479]">—</span>}
+                            />
                           )}
                         </div>
                       </td>
@@ -1221,14 +1220,20 @@ export const CustomerActivityPage: React.FC = () => {
                           </button>
 
                           <button
-                            onClick={() => {
-                              setEditingActivity(act);
-                              setShowAddModal(true);
+                            onClick={async () => {
+                              try {
+                                await api.post(`/api/v1/customers/${act.id}/assign-admin`);
+                                success('Customer log assigned to Admin.');
+                                fetchData();
+                              } catch {
+                                toastError('Failed to assign to Admin.');
+                              }
                             }}
-                            className="p-2 rounded-xl text-[#536B8A] hover:text-[#40546D] hover:bg-[#EDF2F7] transition-colors cursor-pointer"
-                            title="Edit Activity"
+                            disabled={Boolean((act as any).assigned_to_admin)}
+                            className="px-2.5 py-1.5 rounded-xl bg-[#FAF5FF] border border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold hover:bg-[#F3E8FF] disabled:opacity-50 cursor-pointer"
+                            title="Assign to Admin for Approval"
                           >
-                            <Edit2 className="w-4 h-4" />
+                            {(act as any).assigned_to_admin ? 'Assigned' : 'Assign Admin'}
                           </button>
 
                           <button

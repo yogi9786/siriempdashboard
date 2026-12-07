@@ -7,9 +7,9 @@ import logging
 from typing import List, Optional, Dict, Any
 from datetime import date, datetime, timezone
 from pydantic import BaseModel
-from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status, UploadFile, File
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from sqlalchemy import and_, or_
 from backend.app.core.config import settings
 from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.models.branch import User
@@ -207,6 +207,11 @@ def review_customer_activity(
     )
     if not record:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer activity not found.")
+    if getattr(record, "assigned_to_admin", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This customer log is assigned to Admin. Only Admin can approve or reject it.",
+        )
 
     act = action_data.action.strip().upper()
     if act not in ["APPROVE", "REJECT"]:
@@ -349,6 +354,11 @@ def create_customer_activity(
         activity_date=activity_data.activity_date or date.today(),
         status=activity_data.status or "Walkin",
         notes=activity_data.notes,
+        supported_by_type=(activity_data.supported_by_type or "").strip() or None,
+        supported_by_note=(activity_data.supported_by_note or "").strip() or None,
+        referred_to_other_counter=bool(getattr(activity_data, "referred_to_other_counter", False)),
+        referred_counter_note=(activity_data.referred_counter_note or "").strip() or None,
+        is_random_visit=bool(getattr(activity_data, "is_random_visit", False)),
         approval_status="PENDING",
         created_by_role="MANAGER",
         created_by_id=current_user.id,
@@ -457,8 +467,9 @@ def _sync_activity_subrecords(record: CustomerActivity, db: Session) -> None:
                     act_date = date.today()
 
             # 1. Schemes Closed & Payment Reminders
-            if item.get("has_scheme") or item.get("scheme_name"):
-                s_name = (item.get("scheme_name") or "SIRISAMRUDDHI GOLDEN DREAMS").strip()
+            raw_s_name = (item.get("scheme_name") or "").strip()
+            if (item.get("has_scheme") or raw_s_name) and raw_s_name.lower() not in ("none", "no scheme"):
+                s_name = raw_s_name or "SIRISAMRUDDHI GOLDEN DREAMS"
                 try:
                     s_amt = float(item.get("scheme_amount") or 0.0)
                 except (ValueError, TypeError):
@@ -758,10 +769,45 @@ def _build_activity_response(record: CustomerActivity, mgr_map: Optional[dict] =
         reviewed_at=getattr(record, 'reviewed_at', None),
         reviewed_by_name=reviewed_name,
         notes=record.notes,
+        supported_by_type=getattr(record, 'supported_by_type', None),
+        supported_by_note=getattr(record, 'supported_by_note', None),
+        referred_to_other_counter=bool(getattr(record, 'referred_to_other_counter', False)),
+        referred_counter_note=getattr(record, 'referred_counter_note', None),
+        is_random_visit=bool(getattr(record, 'is_random_visit', False)),
+        assigned_to_admin=bool(getattr(record, 'assigned_to_admin', False)),
+        assigned_to_admin_by=getattr(record, 'assigned_to_admin_by', None),
+        assigned_to_admin_at=getattr(record, 'assigned_to_admin_at', None),
         created_at=record.created_at,
         updated_at=record.updated_at,
     )
 
+
+
+@router.post("/{record_id:int}/assign-admin", response_model=CustomerActivityResponse, summary="Assign customer log to Admin for approval/review")
+def assign_customer_activity_to_admin(
+    record_id: int,
+    current_user: User = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+):
+    record = (
+        db.query(CustomerActivity)
+        .filter(
+            CustomerActivity.id == record_id,
+            CustomerActivity.branch_id == current_user.branch_id,
+        )
+        .first()
+    )
+    if not record:
+        raise HTTPException(status_code=404, detail="Customer activity record not found.")
+
+    record.assigned_to_admin = True
+    record.assigned_to_admin_by = f"Manager ({current_user.full_name})"
+    record.assigned_to_admin_at = datetime.now(timezone.utc)
+    record.updated_at = datetime.now(timezone.utc)
+
+    commit_or_rollback(db, "Failed to assign customer log to Admin.")
+    db.refresh(record)
+    return _build_activity_response(record)
 
 
 # PUT
@@ -961,26 +1007,47 @@ async def upload_customer_item_photo(
 # -------------------------------------------------------------------------
 # Branch Manager Pending Leaves Review
 # -------------------------------------------------------------------------
-@router.get("/leaves/pending", summary="List pending employee leave requests for manager's branch")
+@router.get("/leaves/assignees", summary="List valid assignees (Admin, HR, all Managers) for leave requests")
+def get_branch_leave_assignees(
+    current_manager: User = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.leave_service import list_leave_assignees
+    return list_leave_assignees(db)
+
+
+@router.get("/leaves/pending", summary="List pending employee leave requests for manager's branch or assigned to this manager")
 def get_branch_pending_leaves(
     current_manager: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
+    from backend.app.models.branch import Branch
     reqs = (
         db.query(EmployeeLeaveRequest)
         .filter(
-            EmployeeLeaveRequest.branch_id == current_manager.branch_id,
             EmployeeLeaveRequest.status == "PENDING",
+            or_(
+                EmployeeLeaveRequest.branch_id == current_manager.branch_id,
+                and_(
+                    EmployeeLeaveRequest.assigned_to_role == "MANAGER",
+                    EmployeeLeaveRequest.assigned_to_user_id == current_manager.id,
+                ),
+            ),
         )
         .order_by(EmployeeLeaveRequest.created_at.desc())
         .all()
     )
 
-    employees_map = {e.id: e for e in db.query(Employee).filter(Employee.branch_id == current_manager.branch_id).all()}
+    branches_map = {b.id: b.name for b in db.query(Branch).all()}
+    emp_ids = [r.employee_id for r in reqs]
+    employees_map = {
+        e.id: e for e in db.query(Employee).filter(Employee.id.in_(emp_ids)).all()
+    } if emp_ids else {}
     return [
         {
             "id": r.id,
             "branch_id": r.branch_id,
+            "branch_name": branches_map.get(r.branch_id, "Showroom"),
             "employee_id": r.employee_id,
             "employee_name": employees_map.get(r.employee_id).full_name if employees_map.get(r.employee_id) else "Staff Member",
             "employee_code": employees_map.get(r.employee_id).employee_code if employees_map.get(r.employee_id) else "",
@@ -992,10 +1059,54 @@ def get_branch_pending_leaves(
             "to_date": r.to_date.isoformat() if r.to_date else "",
             "days_count": r.days_count,
             "status": r.status,
+            "assigned_to_role": getattr(r, "assigned_to_role", None),
+            "assigned_to_user_id": getattr(r, "assigned_to_user_id", None),
+            "assigned_to_name": getattr(r, "assigned_to_name", None),
+            "assigned_by_name": getattr(r, "assigned_by_name", None),
+            "assigned_at": r.assigned_at.isoformat() if getattr(r, "assigned_at", None) else None,
+            "assignment_history": json.loads(r.assignment_history) if getattr(r, "assignment_history", None) else [],
+            "can_review": (getattr(r, "assigned_to_role", None) is None)
+            or (
+                getattr(r, "assigned_to_role", None) == "MANAGER"
+                and getattr(r, "assigned_to_user_id", None) == current_manager.id
+            ),
             "created_at": r.created_at.isoformat() if r.created_at else "",
         }
         for r in reqs
     ]
+
+
+@router.post("/leaves/{leave_id}/assign", summary="Assign a pending leave request to Admin, HR, or a Manager")
+def assign_branch_leave(
+    leave_id: int,
+    payload: dict = Body(...),
+    current_manager: User = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.leave_service import assign_leave_request
+    req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()
+    if not req:
+        raise HTTPException(status_code=404, detail="Leave request not found.")
+    if req.assigned_to_role is None and req.branch_id != current_manager.branch_id:
+        raise HTTPException(status_code=403, detail="Leave request belongs to another branch.")
+
+    updated = assign_leave_request(
+        db=db,
+        req=req,
+        target_role=payload.get("target_role", ""),
+        target_user_id=payload.get("target_user_id"),
+        actor_role="MANAGER",
+        actor_user_id=current_manager.id,
+        actor_label=f"Manager ({current_manager.full_name})",
+    )
+    return {
+        "id": updated.id,
+        "assigned_to_role": updated.assigned_to_role,
+        "assigned_to_user_id": updated.assigned_to_user_id,
+        "assigned_to_name": updated.assigned_to_name,
+        "assigned_by_name": updated.assigned_by_name,
+        "message": f"Leave request #{updated.id} assigned to {updated.assigned_to_name}.",
+    }
 
 
 @router.post("/leaves/{leave_id}/review", summary="Branch manager approve or reject employee leave")
@@ -1005,16 +1116,14 @@ def review_branch_leave(
     current_manager: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
-    req = (
-        db.query(EmployeeLeaveRequest)
-        .filter(
-            EmployeeLeaveRequest.id == leave_id,
-            EmployeeLeaveRequest.branch_id == current_manager.branch_id,
-        )
-        .first()
-    )
+    from backend.app.services.leave_service import ensure_can_review_leave
+    req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()
     if not req:
+        raise HTTPException(status_code=404, detail="Leave request not found.")
+    if not req.assigned_to_role and req.branch_id != current_manager.branch_id:
         raise HTTPException(status_code=404, detail="Leave request not found for this branch.")
+
+    ensure_can_review_leave(req, "MANAGER", current_manager.id)
 
     decision = (action.status or "").strip().upper()
     if decision not in ["APPROVED", "REJECTED"]:
@@ -1029,7 +1138,7 @@ def review_branch_leave(
         req.rejection_reason = None
     req.updated_at = datetime.now(timezone.utc)
 
-    commit_or_rollback(db, "Failed to update scheme payment status.")
+    commit_or_rollback(db, "Failed to update leave request.")
     db.refresh(req)
 
     return {

@@ -22,6 +22,7 @@ export const HrLeavesPage: React.FC = () => {
   const { success, error: toastError } = useToast();
 
   const [leaves, setLeaves] = useState<EmployeeLeaveRequest[]>([]);
+  const [assignees, setAssignees] = useState<Array<{ role: string; user_id: number | null; name: string; label: string }>>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [branchFilter, setBranchFilter] = useState<string>(
     searchParams.get('branch')?.toUpperCase() || 'ALL'
@@ -54,8 +55,12 @@ export const HrLeavesPage: React.FC = () => {
       if (fromDate) params.from_date = fromDate;
       if (toDate) params.to_date = toDate;
 
-      const res = await api.get('/api/v1/hr/leaves', { params });
+      const [res, assigneesRes] = await Promise.all([
+        api.get('/api/v1/hr/leaves', { params }),
+        api.get('/api/v1/hr/leaves/assignees'),
+      ]);
       setLeaves(res.data || []);
+      setAssignees(assigneesRes.data || []);
     } catch (err: any) {
       console.error('Failed to load leaves for HR:', err);
       toastError('Could not load leave requests.');
@@ -75,9 +80,30 @@ export const HrLeavesPage: React.FC = () => {
         status: 'APPROVED',
       });
       success(`Leave request for ${leave.employee_name} approved.`);
+      window.dispatchEvent(new CustomEvent('hr-stats-updated'));
       fetchLeaves();
     } catch (err: any) {
       toastError('Failed to approve leave request.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleAssignLeave = async (leaveId: number, value: string) => {
+    if (!value) return;
+    const [target_role, uidStr] = value.split('::');
+    const target_user_id = uidStr && uidStr !== 'null' ? parseInt(uidStr, 10) : null;
+    try {
+      setIsProcessing(true);
+      const res = await api.post(`/api/v1/hr/leaves/${leaveId}/assign`, {
+        target_role,
+        target_user_id,
+      });
+      success(res.data?.message || 'Leave request assigned.');
+      window.dispatchEvent(new CustomEvent('hr-stats-updated'));
+      fetchLeaves();
+    } catch (err: any) {
+      toastError(err?.response?.data?.detail || 'Failed to assign leave request.');
     } finally {
       setIsProcessing(false);
     }
@@ -95,6 +121,7 @@ export const HrLeavesPage: React.FC = () => {
       success(`Leave request for ${rejectTarget.employee_name} rejected.`);
       setRejectTarget(null);
       setRejectReason('');
+      window.dispatchEvent(new CustomEvent('hr-stats-updated'));
       fetchLeaves();
     } catch (err: any) {
       toastError('Failed to reject leave request.');
@@ -412,27 +439,73 @@ export const HrLeavesPage: React.FC = () => {
                           )}
                           <span>{req.status}</span>
                         </span>
+                        {(req as any).assigned_to_name && (
+                          <div className="mt-1 text-[10px] font-bold text-[#7E22CE] space-y-0.5">
+                            <div>Assigned to: {(req as any).assigned_to_name}</div>
+                            {(req as any).assigned_by_name && (
+                              <div className="text-[9.5px] font-semibold text-[#5E5A52]">
+                                By: {(req as any).assigned_by_name}
+                              </div>
+                            )}
+                            {Array.isArray((req as any).assignment_history) && (req as any).assignment_history.length > 0 && (
+                              <div className="mt-1 pt-1 border-t border-[#D8B4FE]/60 space-y-0.5 text-[9px] font-medium text-[#6B21A8]">
+                                {(req as any).assignment_history.map((h: any, idx: number) => (
+                                  <div key={idx}>
+                                    {idx + 1}. {h.from} → {h.to}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </td>
 
                       {/* Actions */}
                       <td className="px-5 py-3.5 text-right whitespace-nowrap">
                         {isPending ? (
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              onClick={() => handleApprove(req)}
-                              disabled={isProcessing}
-                              className="px-2.5 py-1 rounded-lg bg-[#21845F] hover:bg-[#1A6B4C] text-white text-[11px] font-bold transition-colors cursor-pointer shadow-2xs"
-                            >
-                              Approve
-                            </button>
-                            <button
-                              onClick={() => setRejectTarget(req)}
-                              disabled={isProcessing}
-                              className="px-2.5 py-1 rounded-lg bg-white border border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626] text-[11px] font-bold transition-colors cursor-pointer shadow-2xs"
-                            >
-                              Reject
-                            </button>
-                          </div>
+                          (req as any).can_review !== false ? (
+                            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                              <button
+                                onClick={() => handleApprove(req)}
+                                disabled={isProcessing}
+                                className="px-2.5 py-1 rounded-lg bg-[#21845F] hover:bg-[#1A6B4C] text-white text-[11px] font-bold transition-colors cursor-pointer shadow-2xs"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                onClick={() => setRejectTarget(req)}
+                                disabled={isProcessing}
+                                className="px-2.5 py-1 rounded-lg bg-white border border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626] text-[11px] font-bold transition-colors cursor-pointer shadow-2xs"
+                              >
+                                Reject
+                              </button>
+                              <select
+                                defaultValue=""
+                                disabled={isProcessing}
+                                onChange={(e) => {
+                                  handleAssignLeave(req.id, e.target.value);
+                                  e.target.value = '';
+                                }}
+                                className="px-2 py-1 rounded-lg bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold cursor-pointer"
+                              >
+                                <option value="">Assign...</option>
+                                {assignees.map((a) => (
+                                  <option key={`${a.role}-${a.user_id ?? 'none'}`} value={`${a.role}::${a.user_id ?? 'null'}`}>
+                                    {a.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          ) : (
+                            <div className="text-[11px] font-bold text-[#7E22CE] text-right">
+                              <div>Assigned to: {(req as any).assigned_to_name}</div>
+                              {(req as any).assigned_by_name && (
+                                <div className="text-[10px] font-semibold text-[#5E5A52]">
+                                  Assigned by: {(req as any).assigned_by_name}
+                                </div>
+                              )}
+                            </div>
+                          )
                         ) : (
                           <span className="text-[11px] text-[#8A8479] italic">Processed</span>
                         )}

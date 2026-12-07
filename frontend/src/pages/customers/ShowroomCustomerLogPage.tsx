@@ -434,16 +434,6 @@ export const ShowroomCustomerLogPage: React.FC = () => {
         {/* Action Buttons */}
         <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
           <Button
-            variant="outline"
-            size="sm"
-            onClick={handleExportCSV}
-            leftIcon={<Download className="w-4 h-4 text-[#0284C7] shrink-0" />}
-            className="flex-1 sm:flex-initial justify-center cursor-pointer shadow-2xs border-[#E4DFD4] text-[#1D1D1B] hover:bg-[#FAF8F3] whitespace-nowrap"
-          >
-            Export CSV ({filteredRows.length})
-          </Button>
-
-          <Button
             variant="primary"
             size="sm"
             onClick={() => setShowAddModal(true)}
@@ -899,11 +889,20 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                           <Eye className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => setEditingActivity(row.parentActivity)}
-                          title="Edit Customer Log Activity"
-                          className="p-1.5 text-[#8A8479] hover:text-[#0284C7] hover:bg-[#E0F2FE] rounded-lg transition-colors cursor-pointer"
+                          onClick={async () => {
+                            try {
+                              await api.post(`/api/v1/customers/${row.activityId}/assign-admin`);
+                              success('Customer log assigned to Admin.');
+                              fetchData();
+                            } catch {
+                              toastError('Failed to assign to Admin.');
+                            }
+                          }}
+                          disabled={Boolean((row.parentActivity as any)?.assigned_to_admin)}
+                          title="Assign to Admin"
+                          className="px-2 py-1 text-[10px] font-bold text-[#7E22CE] bg-[#FAF5FF] border border-[#D8B4FE] hover:bg-[#F3E8FF] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
+                          {(row.parentActivity as any)?.assigned_to_admin ? 'Assigned' : 'Assign Admin'}
                         </button>
                         <button
                           onClick={() => setDeleteTarget(row.parentActivity)}

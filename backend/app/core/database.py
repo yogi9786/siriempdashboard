@@ -170,9 +170,14 @@ def auto_migrate_db_schema():
                 for col in table.columns:
                     if col.name.lower() not in existing_cols:
                         col_type = col.type.compile(engine.dialect)
-                        logger.info(f"Auto-migrating missing column {col.name} ({col_type}) to table {table_name}")
+                        default_clause = ""
+                        if col.default is not None and getattr(col.default, "is_scalar", False):
+                            val = col.default.arg
+                            if isinstance(val, bool):
+                                default_clause = f" DEFAULT {'TRUE' if val else 'FALSE'}"
+                        logger.info(f"Auto-migrating missing column {col.name} ({col_type}{default_clause}) to table {table_name}")
                         try:
-                            conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col.name} {col_type}"))
+                            conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col.name} {col_type}{default_clause}"))
                             conn.commit()
                         except Exception as e:
                             logger.warning(f"Column migration warning for {table_name}.{col.name}: {e}")

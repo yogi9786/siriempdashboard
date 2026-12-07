@@ -2490,15 +2490,6 @@ export const OutdoorMarketingPage: React.FC = () => {
                   <Plus className="w-4 h-4" />
                   <span>+ Add Customer Lead</span>
                 </button>
-
-                <button
-                  type="button"
-                  onClick={handleExportCSV}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#F0F7F4] text-[#23815F] border border-[#C5E3D5] text-xs font-bold rounded-xl shadow-2xs transition-all cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Export CSV</span>
-                </button>
               </div>
             </div>
 

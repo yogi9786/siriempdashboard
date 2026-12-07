@@ -9,8 +9,10 @@ import {
   MapPin,
   Calendar,
   Plus,
+  Download,
 } from 'lucide-react';
 import { Customer, Branch } from '../../../types';
+import { exportCustomerActivitiesToCSV } from '../../../utils/customerUtils';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Modal } from '../../../components/ui/Modal';
@@ -125,9 +127,18 @@ export const AdminCustomerPage: React.FC = () => {
           </p>
         </div>
 
-        <Button onClick={() => setShowAddModal(true)} icon={<Plus className="w-4 h-4" />}>
-          + Register Customer
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => exportCustomerActivitiesToCSV(customers as any, 'Siri_Samruddhi_Admin_Customers_Directory')}
+            icon={<Download className="w-4 h-4" />}
+          >
+            Export CSV
+          </Button>
+          <Button onClick={() => setShowAddModal(true)} icon={<Plus className="w-4 h-4" />}>
+            + Register Customer
+          </Button>
+        </div>
       </div>
 
       {/* Filter Bar */}

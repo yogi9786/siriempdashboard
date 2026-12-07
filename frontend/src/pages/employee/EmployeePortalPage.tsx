@@ -60,6 +60,7 @@ import {
   EmployeeLeaveRequest,
 } from '../../types';
 import { getMediaUrl, triggerFileDownload } from '../../utils/media';
+import { ActivityNotesDisplay } from '../../components/customers/ActivityNotesDisplay';
 import { Button } from '../../components/ui/Button';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -2245,9 +2246,9 @@ export const EmployeePortalPage: React.FC = () => {
 
                         {/* Notes if any */}
                         {act.notes && (
-                          <p className="text-xs text-[#6B6559] bg-[#FAF8F5] p-2.5 rounded-xl border border-[#EBE6DC] leading-relaxed">
-                            {act.notes}
-                          </p>
+                          <div className="bg-[#FAF8F5] p-2.5 rounded-xl border border-[#EBE6DC]">
+                            <ActivityNotesDisplay notes={act.notes} />
+                          </div>
                         )}
 
                         {/* Footer: Manager Approval & Actions (Clean 2-tier Mobile Structure) */}
@@ -2562,13 +2563,11 @@ export const EmployeePortalPage: React.FC = () => {
 
                             {/* Notes */}
                             <td className="px-4 py-3.5 max-w-xs">
-                              {act.notes ? (
-                                <p className="text-[11px] text-[#6B6559] line-clamp-2" title={act.notes}>
-                                  {act.notes}
-                                </p>
-                              ) : (
-                                <span className="text-[11px] text-[#8A8479] italic">—</span>
-                              )}
+                              <ActivityNotesDisplay
+                                notes={act.notes}
+                                truncate
+                                emptyFallback={<span className="text-[11px] text-[#8A8479] italic">—</span>}
+                              />
                             </td>
 
                             {/* Actions Column: Edit / Update, WhatsApp, Delete */}

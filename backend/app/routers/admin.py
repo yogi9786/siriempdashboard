@@ -1,8 +1,9 @@
 import csv
 import io
+import json
 from typing import List, Optional, Any, Dict
 from datetime import datetime, date, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_, desc, asc
@@ -1335,34 +1336,14 @@ def get_admin_employee_points_ranking(
     if clean_branch_id and clean_branch_id > 0:
         q = q.filter(Employee.branch_id == clean_branch_id)
 
+    from backend.app.services.points_service import calculate_employee_points
+
     employees = q.all()
     results = []
-    approved_statuses = {"APPROVED", "VERIFIED", "PUBLISHED"}
-    known_mgrs = {
-        "ADARSHA", "DILEEP H E", "BASAVARAJ BARADDI", "MANJUNATH P S",
-        "VIJAY SARATHY", "PRADEEP KUMAR B N", "ASLAM PASHA A", "SIVA R",
-        "SANDEEPA", "PRITHVIRAJ", "PRITHVIRAJU B V", "SHIVAKUMAR M K", "SHIVAKUMAR",
-    }
 
     for emp in employees:
-        desig = (emp.designation or "").lower()
-        code = (emp.employee_code or "").upper()
-        name_u = (emp.full_name or "").strip().upper()
-        if "manager" in desig or "MGR" in code or "MANAGER" in code or (name_u in known_mgrs and code != "EMP-YEL-214"):
-            continue
-
         branch = emp.branch or db.query(Branch).filter(Branch.id == emp.branch_id).first()
-        g_revs = db.query(GoogleReview).filter(GoogleReview.employee_id == emp.id).all()
-        v_revs = db.query(VideoReview).filter(VideoReview.employee_id == emp.id).all()
-        f_revs = db.query(CustomerFeedback).filter(CustomerFeedback.employee_id == emp.id).all()
-        g_pts = sum(max(1, r.customers_count or 1) for r in g_revs if (r.status or "").upper() in approved_statuses)
-        v_pts = sum(max(1, v.videos_count or 1) * 5 for v in v_revs if (v.status or "").upper() in approved_statuses)
-        f_pts = sum(1 for f in f_revs if (f.status or "").upper() in approved_statuses)
-        t_pts = g_pts + v_pts + f_pts
-
-        pending_g = sum(1 for r in g_revs if (r.status or "").upper() == "PENDING")
-        pending_v = sum(1 for v in v_revs if (v.status or "").upper() == "PENDING")
-        pending_f = sum(1 for f in f_revs if (f.status or "").upper() == "PENDING")
+        pts = calculate_employee_points(db, emp.id)
 
         results.append({
             "employee_id": emp.id,
@@ -1374,11 +1355,13 @@ def get_admin_employee_points_ranking(
             "branch_name": branch.name if branch else "Showroom",
             "branch_code": branch.code if branch else "N/A",
             "city": branch.city if branch else "Showroom",
-            "google_review_points": g_pts,
-            "video_review_points": v_pts,
-            "feedback_points": f_pts,
-            "total_points": t_pts,
-            "pending_points": pending_g + pending_v + pending_f,
+            "google_review_points": pts["google_review_points"],
+            "video_review_points": pts["video_review_points"],
+            "feedback_points": pts["feedback_points"],
+            "scheme_points": pts["scheme_points"],
+            "conversion_points": pts["conversion_points"],
+            "total_points": pts["total_points"],
+            "pending_points": pts["pending_points"],
             "rank": 0,
         })
 
@@ -1444,10 +1427,12 @@ def get_admin_employee_detail(
         .order_by(CustomerFeedback.feedback_date.desc(), CustomerFeedback.id.desc())
         .all()
     )
-    g_pts = sum(max(1, r.customers_count or 1) for r in reviews if (r.status or "").upper() in approved_statuses)
-    v_pts = sum(max(1, v.videos_count or 1) * 5 for v in v_reviews if (v.status or "").upper() in approved_statuses)
-    f_pts = sum(1 for f in f_reviews if (f.status or "").upper() in approved_statuses)
-    t_pts = g_pts + v_pts + f_pts
+    from backend.app.services.points_service import calculate_employee_points
+    pts = calculate_employee_points(db, emp.id)
+    g_pts = pts["google_review_points"]
+    v_pts = pts["video_review_points"]
+    f_pts = pts["feedback_points"]
+    t_pts = pts["total_points"]
     rev_count = t_pts
     avg_rat = round(sum(r.rating for r in reviews) / len(reviews), 1) if len(reviews) > 0 else 5.0
 
@@ -2062,6 +2047,8 @@ def list_admin_customer_activities(
                 func.lower(CustomerActivity.whatsapp_number).like(s),
                 func.lower(CustomerActivity.visit_source).like(s),
                 func.lower(CustomerActivity.visit_source_note).like(s),
+                func.lower(CustomerActivity.supported_by_note).like(s),
+                func.lower(CustomerActivity.referred_counter_note).like(s),
                 func.lower(CustomerActivity.notes).like(s),
             )
         )
@@ -2105,9 +2092,56 @@ def list_admin_customer_activities(
                 "reviewed_at": act.reviewed_at.isoformat() if getattr(act, "reviewed_at", None) else None,
                 "rejection_reason": getattr(act, "rejection_reason", None),
                 "created_by_role": getattr(act, "created_by_role", "EMPLOYEE"),
+                "supported_by_type": getattr(act, "supported_by_type", None),
+                "supported_by_note": getattr(act, "supported_by_note", None),
+                "referred_to_other_counter": bool(getattr(act, "referred_to_other_counter", False)),
+                "referred_counter_note": getattr(act, "referred_counter_note", None),
+                "is_random_visit": bool(getattr(act, "is_random_visit", False)),
+                "assigned_to_admin": bool(getattr(act, "assigned_to_admin", False)),
+                "assigned_to_admin_by": getattr(act, "assigned_to_admin_by", None),
+                "assigned_to_admin_at": act.assigned_to_admin_at.isoformat() if getattr(act, "assigned_to_admin_at", None) else None,
             }
         )
     return results
+
+
+@router.post("/customer-activities/{activity_id}/review", summary="Approve or reject assigned customer activity by Admin")
+def review_admin_customer_activity(
+    activity_id: int,
+    payload: dict = Body(...),
+    current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
+    db: Session = Depends(get_db),
+):
+    act = db.query(CustomerActivity).filter(CustomerActivity.id == activity_id).first()
+    if not act:
+        raise HTTPException(status_code=404, detail="Customer activity not found.")
+
+    decision = (payload.get("status") or payload.get("action") or "").strip().upper()
+    if decision in ("APPROVE", "APPROVED"):
+        decision = "APPROVED"
+    elif decision in ("REJECT", "REJECTED"):
+        decision = "REJECTED"
+    else:
+        raise HTTPException(status_code=400, detail="Status must be APPROVED or REJECTED.")
+
+    reason = (payload.get("rejection_reason") or payload.get("notes") or "").strip()
+    act.approval_status = decision
+    act.reviewed_by_id = None
+    act.reviewed_at = datetime.now(timezone.utc)
+    act.rejection_reason = reason if decision == "REJECTED" else None
+    act.updated_at = datetime.now(timezone.utc)
+
+    from backend.app.routers.customers import _sync_activity_subrecords
+    _sync_activity_subrecords(act, db)
+
+    commit_or_rollback(db, "Failed to update customer activity status.")
+    db.refresh(act)
+    return {
+        "id": act.id,
+        "approval_status": act.approval_status,
+        "rejection_reason": act.rejection_reason,
+        "message": f"Customer log #{act.id} marked as {decision} by Admin.",
+    }
 
 
 # =========================================================================
@@ -3320,4 +3354,142 @@ def get_admin_backups(current_admin: SuperAdminIdentity = Depends(get_current_su
 def trigger_admin_backup(current_admin: SuperAdminIdentity = Depends(get_current_super_admin)):
     from backend.app.services.backup_service import run_database_backup
     return run_database_backup()
+
+
+# =========================================================================
+# Leave Requests Management (Admin)
+# =========================================================================
+@router.get("/leaves/assignees", summary="List valid assignees (Admin, HR, all Managers) for leave requests")
+def get_admin_leave_assignees(
+    current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.leave_service import list_leave_assignees
+    return list_leave_assignees(db)
+
+
+@router.get("/leaves", summary="List employee leave requests for Admin")
+def get_admin_leaves(
+    branch_id: Optional[int] = Query(None),
+    status_filter: Optional[str] = Query(None),
+    assigned_filter: Optional[str] = Query("all", description="all or assigned_to_admin"),
+    current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
+    db: Session = Depends(get_db),
+):
+    from backend.app.models.hr import EmployeeLeaveRequest
+    query = db.query(EmployeeLeaveRequest)
+    if branch_id:
+        query = query.filter(EmployeeLeaveRequest.branch_id == branch_id)
+    if status_filter and status_filter.lower() != "all":
+        query = query.filter(EmployeeLeaveRequest.status == status_filter.upper())
+    if assigned_filter == "assigned_to_admin":
+        query = query.filter(EmployeeLeaveRequest.assigned_to_role == "ADMIN")
+
+    records = query.order_by(
+        (EmployeeLeaveRequest.status == "PENDING").desc(),
+        EmployeeLeaveRequest.created_at.desc(),
+    ).all()
+
+    branches_map = {b.id: b for b in db.query(Branch).all()}
+    employees_map = {e.id: e for e in db.query(Employee).all()}
+    results = []
+    for req in records:
+        branch = branches_map.get(req.branch_id)
+        emp = employees_map.get(req.employee_id)
+        assigned_role = getattr(req, "assigned_to_role", None)
+        can_review = (assigned_role is None) or (assigned_role == "ADMIN")
+        results.append({
+            "id": req.id,
+            "branch_id": req.branch_id,
+            "branch_name": branch.name if branch else "Showroom",
+            "branch_code": branch.code if branch else "SHOWROOM",
+            "employee_id": req.employee_id,
+            "employee_name": emp.full_name if emp else "Staff Member",
+            "employee_code": emp.employee_code if emp else "",
+            "employee_designation": emp.designation if emp else "Sales Executive",
+            "leave_type": req.leave_type,
+            "subject": req.subject,
+            "message": req.message,
+            "from_date": req.from_date.isoformat() if req.from_date else "",
+            "to_date": req.to_date.isoformat() if req.to_date else "",
+            "days_count": req.days_count,
+            "status": req.status,
+            "reviewed_by_name": req.reviewed_by_name,
+            "rejection_reason": req.rejection_reason,
+            "assigned_to_role": assigned_role,
+            "assigned_to_user_id": getattr(req, "assigned_to_user_id", None),
+            "assigned_to_name": getattr(req, "assigned_to_name", None),
+            "assigned_by_name": getattr(req, "assigned_by_name", None),
+            "assignment_history": json.loads(req.assignment_history) if getattr(req, "assignment_history", None) else [],
+            "can_review": can_review,
+            "created_at": req.created_at.isoformat() if req.created_at else "",
+        })
+    return results
+
+
+@router.post("/leaves/{leave_id}/assign", summary="Assign a pending leave request by Admin")
+def assign_admin_leave(
+    leave_id: int,
+    payload: dict = Body(...),
+    current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
+    db: Session = Depends(get_db),
+):
+    from backend.app.models.hr import EmployeeLeaveRequest
+    from backend.app.services.leave_service import assign_leave_request
+    req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()
+    if not req:
+        raise HTTPException(status_code=404, detail="Leave request not found.")
+    updated = assign_leave_request(
+        db=db,
+        req=req,
+        target_role=payload.get("target_role", ""),
+        target_user_id=payload.get("target_user_id"),
+        actor_role="ADMIN",
+        actor_user_id=None,
+        actor_label="Admin",
+    )
+    return {
+        "id": updated.id,
+        "assigned_to_role": updated.assigned_to_role,
+        "assigned_to_user_id": updated.assigned_to_user_id,
+        "assigned_to_name": updated.assigned_to_name,
+        "assigned_by_name": updated.assigned_by_name,
+        "message": f"Leave request #{updated.id} assigned to {updated.assigned_to_name}.",
+    }
+
+
+@router.post("/leaves/{leave_id}/review", summary="Approve or reject leave request by Admin")
+def review_admin_leave(
+    leave_id: int,
+    payload: dict = Body(...),
+    current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
+    db: Session = Depends(get_db),
+):
+    from backend.app.models.hr import EmployeeLeaveRequest
+    from backend.app.services.leave_service import ensure_can_review_leave
+    req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()
+    if not req:
+        raise HTTPException(status_code=404, detail="Leave request not found.")
+    ensure_can_review_leave(req, "ADMIN", None)
+
+    decision = (payload.get("status") or "").strip().upper()
+    if decision not in ["APPROVED", "REJECTED"]:
+        raise HTTPException(status_code=400, detail="Status must be either 'APPROVED' or 'REJECTED'.")
+
+    reason = payload.get("rejection_reason") or payload.get("notes") or ""
+    req.status = decision
+    req.reviewed_by_id = None
+    req.reviewed_by_name = f"Admin ({current_admin.full_name})"
+    req.rejection_reason = reason if decision == "REJECTED" else None
+    req.updated_at = datetime.now(timezone.utc)
+
+    commit_or_rollback(db, "Failed to update leave request.")
+    db.refresh(req)
+    return {
+        "id": req.id,
+        "status": req.status,
+        "reviewed_by_name": req.reviewed_by_name,
+        "rejection_reason": req.rejection_reason,
+        "message": f"Leave request #{req.id} marked as {decision}.",
+    }
 

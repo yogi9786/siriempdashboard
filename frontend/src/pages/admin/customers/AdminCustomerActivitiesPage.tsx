@@ -33,7 +33,7 @@ import { SCHEMES } from '../../../constants/schemes';
 
 export const AdminCustomerActivitiesPage: React.FC = () => {
   const { branches, selectedBranchId } = useAdminBranch();
-  const { error: toastError } = useToast();
+  const { success: toastSuccess, error: toastError } = useToast();
 
   const [activities, setActivities] = useState<CustomerActivity[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -620,18 +620,69 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                         )}
                       </td>
 
-                      <td className="px-4 py-3.5 text-[#5E5A52] max-w-xs truncate">
-                        {a.notes || '—'}
+                      <td className="px-4 py-3.5 text-[#5E5A52] max-w-xs space-y-1">
+                        <div className="truncate">{a.notes || '—'}</div>
+                        {((a as any).supported_by_type || (a as any).supported_by_note) && (
+                          <div className="text-[10px] text-[#7E22CE] font-semibold">
+                            Supported: {(a as any).supported_by_type || 'Staff'} {(a as any).supported_by_note ? `— ${(a as any).supported_by_note}` : ''}
+                          </div>
+                        )}
+                        {(a as any).referred_to_other_counter && (
+                          <div className="text-[10px] text-[#21845F] font-semibold">
+                            Counter Ref (+2 if Sold): {(a as any).referred_counter_note || 'Yes'}
+                          </div>
+                        )}
+                        {(a as any).assigned_to_admin && (
+                          <span className="inline-block px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-[10px] font-bold">
+                            Assigned to Admin
+                          </span>
+                        )}
                       </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setViewingActivity(a)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] hover:border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold cursor-pointer transition-colors"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          <span>View</span>
-                        </button>
+                      <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          {(a as any).assigned_to_admin && a.approval_status === 'PENDING' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await api.post(`/api/v1/admin/customer-activities/${a.id}/review`, { action: 'APPROVE' });
+                                    toastSuccess('Customer log approved.');
+                                    fetchActivities();
+                                  } catch {
+                                    toastError('Failed to approve customer log.');
+                                  }
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-[#21845F] text-white text-[10px] font-bold cursor-pointer"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await api.post(`/api/v1/admin/customer-activities/${a.id}/review`, { action: 'REJECT', rejection_reason: 'Declined by Admin' });
+                                    toastSuccess('Customer log rejected.');
+                                    fetchActivities();
+                                  } catch {
+                                    toastError('Failed to reject customer log.');
+                                  }
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-white border border-[#FECACA] text-[#DC2626] text-[10px] font-bold cursor-pointer"
+                              >
+                                Reject
+                              </button>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setViewingActivity(a)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] hover:border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold cursor-pointer transition-colors"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

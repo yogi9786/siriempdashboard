@@ -22,6 +22,7 @@ import api from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { CustomerActivity } from '../../types';
 import { CustomerActivityViewModal } from '../../components/customers/CustomerActivityViewModal';
+import { ActivityNotesDisplay } from '../../components/customers/ActivityNotesDisplay';
 
 export const HrCustomersPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -562,8 +563,8 @@ export const HrCustomersPage: React.FC = () => {
                           </div>
                         )}
                         {act.notes && (
-                          <div className="text-[10px] text-[#5E5A52] italic mt-0.5 max-w-[220px] truncate" title={act.notes}>
-                            Note: {act.notes}
+                          <div className="mt-0.5 max-w-[220px]">
+                            <ActivityNotesDisplay notes={act.notes} truncate prefix="Note:" />
                           </div>
                         )}
                       </td>

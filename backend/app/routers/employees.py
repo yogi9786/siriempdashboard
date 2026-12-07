@@ -84,15 +84,14 @@ def list_employees(
 
     employees = query.order_by(Employee.id.asc()).all()
 
-    # Calculate review and performance points for each branch employee
+    # Calculate review, scheme, and conversion points for each branch employee/manager
+    from backend.app.services.points_service import calculate_employee_points
     for emp in employees:
-        g_pts = sum(max(1, r.customers_count or 1) for r in (emp.google_reviews or []) if (r.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
-        v_pts = sum(max(1, v.videos_count or 1) * 5 for v in (emp.video_reviews or []) if (v.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
-        f_pts = sum(1 for f in (emp.customer_feedbacks or []) if (f.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
-        emp.google_review_points = g_pts
-        emp.video_review_points = v_pts
-        emp.feedback_points = f_pts
-        emp.total_points = g_pts + v_pts + f_pts
+        pts = calculate_employee_points(db, emp.id)
+        emp.google_review_points = pts["google_review_points"]
+        emp.video_review_points = pts["video_review_points"]
+        emp.feedback_points = pts["feedback_points"]
+        emp.total_points = pts["total_points"]
     return employees
 
 
@@ -315,9 +314,12 @@ def get_employee(
     calls_done_count = sum(1 for c in calls if c.call_status == "Done")
     calls_pending_count = sum(1 for c in calls if c.call_status == "Pending")
 
-    g_pts = sum(max(1, r.customers_count or 1) for r in (employee.google_reviews or []) if (r.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
-    v_pts = sum(max(1, v.videos_count or 1) * 5 for v in (employee.video_reviews or []) if (v.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
-    f_pts = sum(1 for f in direct_feedbacks if (f.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"])
+    from backend.app.services.points_service import calculate_employee_points
+    pts = calculate_employee_points(db, employee.id)
+    g_pts = pts["google_review_points"]
+    v_pts = pts["video_review_points"]
+    f_pts = pts["feedback_points"]
+    total_pts = pts["total_points"]
 
     return EmployeeDetailResponse(
         id=employee.id,
@@ -339,7 +341,7 @@ def get_employee(
         google_review_points=g_pts,
         video_review_points=v_pts,
         feedback_points=f_pts,
-        total_points=g_pts + v_pts + f_pts,
+        total_points=total_pts,
         customers_attended_count=customers_attended,
         customers_closed_count=customers_closed,
         schemes_closed_count=schemes_closed,

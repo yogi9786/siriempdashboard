@@ -284,6 +284,19 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
               </NavLink>
 
               <NavLink
+                to="/admin/leaves"
+                onClick={onCloseMobile}
+                className={({ isActive }) =>
+                  `flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    isActive ? 'bg-[#D97706] text-white font-semibold' : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
+                  }`
+                }
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span>Leave Requests</span>
+              </NavLink>
+
+              <NavLink
                 to="/admin/outdoor-marketing"
                 onClick={onCloseMobile}
                 className={({ isActive }) =>

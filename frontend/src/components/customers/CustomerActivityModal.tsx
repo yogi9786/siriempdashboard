@@ -250,6 +250,11 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
     new Date().toISOString().split('T')[0]
   );
   const [overallNotes, setOverallNotes] = useState<string>('');
+  const [supportedByType, setSupportedByType] = useState<string>('');
+  const [supportedByNote, setSupportedByNote] = useState<string>('');
+  const [referredToOtherCounter, setReferredToOtherCounter] = useState<boolean>(false);
+  const [referredCounterNote, setReferredCounterNote] = useState<string>('');
+  const [isRandomVisit, setIsRandomVisit] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [sendingWhatsappIdx, setSendingWhatsappIdx] = useState<number | null>(null);
   const [isSendingWhatsappAll, setIsSendingWhatsappAll] = useState<boolean>(false);
@@ -343,6 +348,11 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         initialData.activity_date || new Date().toISOString().split('T')[0]
       );
       setOverallNotes(initialData.notes || '');
+      setSupportedByType((initialData as any).supported_by_type || '');
+      setSupportedByNote((initialData as any).supported_by_note || '');
+      setReferredToOtherCounter(Boolean((initialData as any).referred_to_other_counter));
+      setReferredCounterNote((initialData as any).referred_counter_note || '');
+      setIsRandomVisit(Boolean((initialData as any).is_random_visit));
 
       const parsedItems = parseCustomerBreakdown(
         initialData.breakdown,
@@ -386,6 +396,11 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       setCustomerCount(startCount);
       setActivityDate(new Date().toISOString().split('T')[0]);
       setOverallNotes('');
+      setSupportedByType('');
+      setSupportedByNote('');
+      setReferredToOtherCounter(false);
+      setReferredCounterNote('');
+      setIsRandomVisit(false);
       if (startCount > 0) {
         setCustomerItems(
           Array.from({ length: startCount }, (_, i) => ({
@@ -401,6 +416,11 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
             product_id: '',
             product_value: '',
             notes: '',
+            supported_by_type: '',
+            supported_by_note: '',
+            referred_to_other_counter: false,
+            referred_counter_note: '',
+            is_random_visit: false,
             has_scheme: false,
             scheme_name: '',
             scheme_amount: '',
@@ -451,6 +471,11 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
             product_id: '',
             product_value: '',
             notes: '',
+            supported_by_type: '',
+            supported_by_note: '',
+            referred_to_other_counter: false,
+            referred_counter_note: '',
+            is_random_visit: false,
             has_scheme: false,
             scheme_name: '',
             scheme_amount: '',
@@ -706,6 +731,16 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       status: primaryStatus || 'Window Shopping',
       breakdown: JSON.stringify(itemsToUse),
       notes: notesToUse && notesToUse.trim() ? notesToUse.trim() : null,
+      supported_by_type: (firstCustomer?.supported_by_type || '').trim() || null,
+      supported_by_note: (firstCustomer?.supported_by_note || '').trim() || null,
+      referred_to_other_counter: itemsToUse.some((c) => Boolean(c.referred_to_other_counter)),
+      referred_counter_note:
+        itemsToUse
+          .filter((c) => c.referred_to_other_counter && c.referred_counter_note)
+          .map((c) => c.referred_counter_note?.trim())
+          .filter(Boolean)
+          .join(' | ') || null,
+      is_random_visit: false,
     };
   };
 
@@ -727,14 +762,6 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
 
     for (let i = 0; i < customerItems.length; i++) {
       const item = customerItems[i];
-      if (item.has_google_review && !item.google_review_screenshot?.trim()) {
-        toastError(`Please upload photo proof for customer ${item.name ? `"${item.name}"` : `#${i + 1}`} Google review.`);
-        return;
-      }
-      if (item.has_video_review && !item.video_screenshot?.trim()) {
-        toastError(`Please upload photo proof for customer ${item.name ? `"${item.name}"` : `#${i + 1}`} Video review.`);
-        return;
-      }
       const rawPhone = (item.phone || '').trim().replace(/\D/g, '');
       if (rawPhone.length > 0 && rawPhone.length < 10) {
         toastError(`Please enter a valid 10-digit mobile number for customer ${item.name ? `"${item.name}"` : `#${i + 1}`}.`);
@@ -743,6 +770,10 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       const rawWa = (item.whatsapp_number || '').trim().replace(/\D/g, '');
       if (rawWa.length > 0 && rawWa.length < 10) {
         toastError(`Please enter a valid 10-digit WhatsApp number for customer ${item.name ? `"${item.name}"` : `#${i + 1}`}.`);
+        return;
+      }
+      if ((item.status || '').trim().toUpperCase() === 'SOLD' && !(item.sold_image_url || '').trim()) {
+        toastError(`Photo proof is required for customer ${item.name ? `"${item.name}"` : `#${i + 1}`} when status is Sold.`);
         return;
       }
     }
@@ -879,18 +910,6 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
     if (!empIdToUse) {
       toastError('Please select a staff member.');
       return;
-    }
-
-    for (let i = 0; i < customerItems.length; i++) {
-      const item = customerItems[i];
-      if (item.has_google_review && !item.google_review_screenshot?.trim()) {
-        toastError(`Please upload photo proof for customer ${item.name ? `"${item.name}"` : `#${i + 1}`} Google review.`);
-        return;
-      }
-      if (item.has_video_review && !item.video_screenshot?.trim()) {
-        toastError(`Please upload photo proof for customer ${item.name ? `"${item.name}"` : `#${i + 1}`} Video review.`);
-        return;
-      }
     }
 
     try {
@@ -1355,7 +1374,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                         <div>
                           <label className="text-[11px] font-bold text-[#166534] mb-1 flex items-center gap-1">
                             <UploadCloud className="w-3 h-3 text-[#166534]" />
-                            <span>Sold Item Photo</span>
+                            <span>Sold Item Photo Proof * (+2 Pts)</span>
                           </label>
                           {item.sold_image_url ? (
                             <div className="flex items-center gap-2 p-1.5 rounded-xl bg-[#E8F4EE] border border-[#A7F3D0]">
@@ -1500,7 +1519,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-bold text-[#1D1D1B] flex items-center gap-1.5">
                         <Award className="w-4 h-4 text-[#D97706]" />
-                        <span>Jewellery Savings Scheme (Optional)</span>
+                        <span>Jewellery Savings Scheme (Optional — Dreams +5 pts, Ambari +3 pts, Nidhi +2 pts)</span>
                       </label>
                       {item.scheme_name && (
                         <button
@@ -1638,424 +1657,85 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                     )}
                   </div>
 
-                  {/* 2. Google Reviews Section for This Customer */}
-                  <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E8E6E1] space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={item.has_google_review || false}
+                  {/* Support, Counter Referral & Random Visit (Per Customer) */}
+                  <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] space-y-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#1D1D1B] mb-1">
+                          Supported By (Manager / Others)
+                        </label>
+                        <select
+                          value={item.supported_by_type || ''}
                           onChange={(e) =>
-                            handleCustomerFieldChange(idx, 'has_google_review', e.target.checked)
+                            handleCustomerFieldChange(idx, 'supported_by_type', e.target.value)
                           }
-                          className="w-4 h-4 rounded text-[#536B8A] focus:ring-[#536B8A] border-[#CBD5E1] cursor-pointer"
-                        />
-                        <span className="text-xs font-bold text-[#1D1D1B] flex items-center gap-1.5">
-                          <Star className="w-4 h-4 text-[#F59E0B] fill-[#F59E0B]" />
-                          <span>Google Review Received</span>
-                        </span>
-                      </label>
-                      {item.has_google_review && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
-                          ⭐ {item.google_review_rating || 5}★ Google Review
-                        </span>
-                      )}
-                    </div>
-
-                    {item.has_google_review && (
-                      <div className="space-y-2 pt-1">
-                        <div className="flex items-center gap-2">
-                          <label className="text-[11px] font-bold text-[#536B8A]">Rating:</label>
-                          <div className="flex items-center gap-1">
-                            {[1, 2, 3, 4, 5].map((star) => (
-                              <button
-                                key={star}
-                                type="button"
-                                onClick={() =>
-                                  handleCustomerFieldChange(idx, 'google_review_rating', star)
-                                }
-                                className="p-1 sm:p-0.5 hover:scale-110 transition-transform cursor-pointer min-w-[28px] min-h-[28px] flex items-center justify-center"
-                              >
-                                <Star
-                                  className={`w-4 h-4 ${
-                                    star <= (item.google_review_rating || 5)
-                                      ? 'fill-[#F59E0B] text-[#F59E0B]'
-                                      : 'text-[#D4D4D8]'
-                                  }`}
-                                />
-                              </button>
-                            ))}
-                            <span className="text-xs font-bold text-[#F59E0B] ml-1">
-                              {item.google_review_rating || 5} Stars
-                            </span>
-                          </div>
-                        </div>
-
+                          className="w-full text-xs font-semibold select-luxury-slate rounded-xl px-2.5 py-2 cursor-pointer"
+                        >
+                          <option value="">-- None / Self --</option>
+                          <option value="Manager">Manager</option>
+                          <option value="Others">Others</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#1D1D1B] mb-1">
+                          Support Note (Who supported &amp; which jewellery closed)
+                        </label>
                         <input
                           type="text"
-                          value={item.google_review_text || ''}
+                          value={item.supported_by_note || ''}
                           onChange={(e) =>
-                            handleCustomerFieldChange(idx, 'google_review_text', e.target.value)
+                            handleCustomerFieldChange(idx, 'supported_by_note', e.target.value)
                           }
-                          placeholder="e.g. Excellent service by staff, great hospitality and collection!"
-                          className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-1.5"
+                          placeholder="e.g. Supported by Manager Adarsha, closed Diamond Necklace"
+                          className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
                         />
-
-                        {/* Screenshot Proof Upload for Google Review */}
-                        <div className="pt-2 border-t border-[#EAE6DF]">
-                          <label className="block text-[11px] font-bold text-[#536B8A] mb-1 flex items-center justify-between">
-                            <span className="flex items-center gap-1">
-                              <span>Upload Photo Proof</span>
-                              <span className="text-red-500 font-extrabold">*</span>
-                            </span>
-                            <span className="text-[10px] text-[#D97706] font-bold">Required for Point Verification</span>
-                          </label>
-
-                          {item.google_review_screenshot ? (
-                            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-[#E2E8F0] shadow-2xs">
-                              <img
-                                src={getMediaUrl(item.google_review_screenshot)}
-                                alt="Review Photo Proof"
-                                className="w-12 h-12 rounded-lg object-cover border border-[#CBD5E1] shrink-0 cursor-pointer hover:opacity-90"
-                                onClick={() => setPreviewProofUrl(getMediaUrl(item.google_review_screenshot) || null)}
-                              />
-                              <div className="flex-1 min-w-0">
-                                <span className="text-xs font-bold text-[#1D1D1B] truncate block">
-                                  Photo Proof Attached
-                                </span>
-                                <div className="flex items-center gap-2 mt-0.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => setPreviewProofUrl(item.google_review_screenshot || null)}
-                                    className="text-[11px] text-[#2563EB] hover:underline flex items-center gap-1 font-bold cursor-pointer"
-                                  >
-                                    <Eye className="w-3 h-3" />
-                                    <span>View Proof</span>
-                                  </button>
-                                  <span className="text-gray-300">•</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCustomerFieldChange(idx, 'google_review_screenshot', '')}
-                                    className="text-[11px] text-red-600 hover:underline flex items-center gap-1 font-bold cursor-pointer"
-                                  >
-                                    <Trash2 className="w-3 h-3" />
-                                    <span>Change / Remove</span>
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          ) : (
-                            <label className="border-2 border-dashed border-[#CBD5E1] hover:border-[#D97706] hover:bg-[#FAF8F5] rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer bg-white transition-all">
-                              {uploadingGoogleProofIdx === idx ? (
-                                <div className="flex items-center gap-2 text-xs text-[#D97706] font-bold py-1">
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                  <span>Uploading photo proof...</span>
-                                </div>
-                              ) : (
-                                <>
-                                  <UploadCloud className="w-5 h-5 text-[#D97706] mb-0.5" />
-                                  <span className="text-xs font-bold text-[#1D1D1B]">Attach Review Photo Proof</span>
-                                  <span className="text-[10px] text-[#8A8479]">PNG, JPG, or WebP (Max 10MB)</span>
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    disabled={uploadingGoogleProofIdx === idx}
-                                    onChange={(e) => {
-                                      const file = e.target.files?.[0];
-                                      if (file) {
-                                        handleGoogleProofUpload(idx, file);
-                                      }
-                                    }}
-                                  />
-                                </>
-                              )}
-                            </label>
-                          )}
-                        </div>
                       </div>
-                    )}
-                  </div>
-
-                  {/* 2b. Video Review Section for This Customer (5 Points per Video) */}
-                  <div className="p-3 rounded-xl bg-[#FAF5FF] border border-[#E9D5FF] space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={item.has_video_review || false}
-                          onChange={(e) =>
-                            handleCustomerFieldChange(idx, 'has_video_review', e.target.checked)
-                          }
-                          className="w-4 h-4 rounded text-[#7E22CE] focus:ring-[#7E22CE] border-[#CBD5E1] cursor-pointer"
-                        />
-                        <span className="text-xs font-bold text-[#1D1D1B] flex items-center gap-1.5">
-                          <Video className="w-4 h-4 text-[#7E22CE]" />
-                          <span>Customer Video Review Recorded</span>
-                        </span>
-                      </label>
-                      {item.has_video_review && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F3E8FF] text-[#7E22CE] border border-[#D8B4FE]">
-                          🎬 {item.videos_count || 1} Video(s) • {(item.videos_count || 1) * 5} Points
-                        </span>
-                      )}
                     </div>
 
-                    {item.has_video_review && (
-                      <div className="space-y-2 pt-1">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <div>
-                            <label className="text-[11px] font-bold text-[#536B8A] mb-1 block">
-                              Number of Videos (5 pts per video) *
-                            </label>
-                            <select
-                              value={item.videos_count || 1}
-                              onChange={(e) =>
-                                handleCustomerFieldChange(idx, 'videos_count', parseInt(e.target.value, 10))
-                              }
-                              className="w-full text-xs font-bold select-luxury-slate rounded-xl px-2.5 py-1.5 cursor-pointer"
-                            >
-                              <option value={1}>1 Video Review (+5 Points)</option>
-                              <option value={2}>2 Video Reviews (+10 Points)</option>
-                              <option value={3}>3 Video Reviews (+15 Points)</option>
-                              <option value={4}>4 Video Reviews (+20 Points)</option>
-                            </select>
-                          </div>
-                          <div>
-                            <label className="text-[11px] font-bold text-[#536B8A] mb-1 block">
-                              Video Title / Topic
-                            </label>
-                            <input
-                              type="text"
-                              value={item.video_title || ''}
-                              onChange={(e) =>
-                                handleCustomerFieldChange(idx, 'video_title', e.target.value)
-                              }
-                              placeholder="e.g. Wedding Jewellery Customer Testimonial"
-                              className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-1.5"
-                            />
-                          </div>
-                        </div>
-
-
-
-                        {/* Photo Proof Upload for Video Review */}
-                        <div className="pt-2 border-t border-[#E9D5FF]/60">
-                          <label className="block text-[11px] font-bold text-[#536B8A] mb-1 flex items-center justify-between">
-                            <span className="flex items-center gap-1">
-                              <span>Upload Photo Proof</span>
-                              <span className="text-red-500 font-extrabold">*</span>
-                            </span>
-                            <span className="text-[10px] text-[#7E22CE] font-bold">5 Points per Video upon Manager Approval</span>
-                          </label>
-
-                          {item.video_screenshot ? (
-                            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-[#E9D5FF] shadow-2xs">
-                              <img
-                                src={getMediaUrl(item.video_screenshot)}
-                                alt="Video Photo Proof"
-                                className="w-12 h-12 rounded-lg object-cover border border-[#D8B4FE] shrink-0 cursor-pointer hover:opacity-90"
-                                onClick={() => setPreviewProofUrl(getMediaUrl(item.video_screenshot) || null)}
-                              />
-                              <div className="flex-1 min-w-0">
-                                <span className="text-xs font-bold text-[#1D1D1B] truncate block">
-                                  Photo Proof Attached
-                                </span>
-                                <div className="flex items-center gap-2 mt-0.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => setPreviewProofUrl(item.video_screenshot || null)}
-                                    className="text-[11px] text-[#7E22CE] hover:underline flex items-center gap-1 font-bold cursor-pointer"
-                                  >
-                                    <Eye className="w-3 h-3" />
-                                    <span>View Proof</span>
-                                  </button>
-                                  <span className="text-gray-300">•</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCustomerFieldChange(idx, 'video_screenshot', '')}
-                                    className="text-[11px] text-red-600 hover:underline flex items-center gap-1 font-bold cursor-pointer"
-                                  >
-                                    <Trash2 className="w-3 h-3" />
-                                    <span>Change / Remove</span>
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          ) : (
-                            <label className="border-2 border-dashed border-[#D8B4FE] hover:border-[#7E22CE] hover:bg-[#FAF5FF] rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer bg-white transition-all">
-                              {uploadingVideoProofIdx === idx ? (
-                                <div className="flex items-center gap-2 text-xs text-[#7E22CE] font-bold py-1">
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                  <span>Uploading photo proof...</span>
-                                </div>
-                              ) : (
-                                <>
-                                  <UploadCloud className="w-5 h-5 text-[#7E22CE] mb-0.5" />
-                                  <span className="text-xs font-bold text-[#1D1D1B]">Attach Video Review Photo Proof</span>
-                                  <span className="text-[10px] text-[#8A8479]">PNG, JPG, or WebP (Max 10MB)</span>
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    disabled={uploadingVideoProofIdx === idx}
-                                    onChange={(e) => {
-                                      const file = e.target.files?.[0];
-                                      if (file) {
-                                        handleVideoProofUpload(idx, file);
-                                      }
-                                    }}
-                                  />
-                                </>
-                              )}
-                            </label>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 3. Customer Direct Feedback Section for This Customer */}
-                  <div className="p-3 rounded-xl bg-[#F0FDF4] border border-[#DCFCE7] space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <div className="pt-0.5">
+                      <label className="flex items-start gap-2 p-2.5 rounded-xl bg-white border border-[#E4DFD4] cursor-pointer">
                         <input
                           type="checkbox"
-                          checked={item.has_customer_feedback || false}
+                          checked={Boolean(item.referred_to_other_counter)}
                           onChange={(e) =>
-                            handleCustomerFieldChange(idx, 'has_customer_feedback', e.target.checked)
+                            handleCustomerFieldChange(idx, 'referred_to_other_counter', e.target.checked)
                           }
-                          className="w-4 h-4 rounded text-[#23815F] focus:ring-[#23815F] border-[#CBD5E1] cursor-pointer"
+                          className="mt-0.5 rounded text-[#7E22CE] cursor-pointer"
                         />
-                        <span className="text-xs font-bold text-[#1D1D1B] flex items-center gap-1.5">
-                          <MessageSquareHeart className="w-4 h-4 text-[#23815F]" />
-                          <span>Customer Feedback & Rating</span>
-                        </span>
+                        <div>
+                          <span className="text-xs font-bold text-[#1D1D1B] block">
+                            Referred Customer to Other Counter
+                          </span>
+                          <span className="text-[10px] text-[#7E22CE] font-semibold">
+                            +2 Points only if converted to Sold (otherwise 0 pts)
+                          </span>
+                        </div>
                       </label>
-                      {item.has_customer_feedback && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]">
-                          💬 {item.feedback_rating || 5}★ Feedback • +1 Point
-                        </span>
-                      )}
                     </div>
 
-                    {item.has_customer_feedback && (
-                      <div className="space-y-2 pt-1">
-                        <div className="flex items-center gap-2">
-                          <label className="text-[11px] font-bold text-[#536B8A]">Staff Rating:</label>
-                          <div className="flex items-center gap-1">
-                            {[1, 2, 3, 4, 5].map((star) => (
-                              <button
-                                key={star}
-                                type="button"
-                                onClick={() =>
-                                  handleCustomerFieldChange(idx, 'feedback_rating', star)
-                                }
-                                className="p-1 sm:p-0.5 hover:scale-110 transition-transform cursor-pointer min-w-[28px] min-h-[28px] flex items-center justify-center"
-                              >
-                                <Star
-                                  className={`w-4 h-4 ${
-                                    star <= (item.feedback_rating || 5)
-                                      ? 'fill-[#23815F] text-[#23815F]'
-                                      : 'text-[#D4D4D8]'
-                                  }`}
-                                />
-                              </button>
-                            ))}
-                            <span className="text-xs font-bold text-[#23815F] ml-1">
-                              {item.feedback_rating || 5}.0 Score
-                            </span>
-                          </div>
-                        </div>
-
+                    {item.referred_to_other_counter && (
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#7E22CE] mb-1">
+                          Other Counter Referral Details *
+                        </label>
                         <input
                           type="text"
-                          value={item.feedback_text || ''}
+                          value={item.referred_counter_note || ''}
                           onChange={(e) =>
-                            handleCustomerFieldChange(idx, 'feedback_text', e.target.value)
+                            handleCustomerFieldChange(idx, 'referred_counter_note', e.target.value)
                           }
-                          placeholder="e.g. Very patient in showing all designs and billing was smooth!"
-                          className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-1.5"
+                          placeholder="e.g. Referred to Diamond Counter / Bridal Section with customer details"
+                          className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
                         />
-
-                        {/* Photo Proof Upload Option for Customer Feedback (+1 Point) */}
-                        <div className="pt-2 border-t border-[#DCFCE7]">
-                          <label className="block text-[11px] font-bold text-[#536B8A] mb-1 flex items-center justify-between">
-                            <span>Upload Image Proof (Optional)</span>
-                            <span className="text-[10px] text-[#21845F] font-bold">+1 Point on Manager Approval</span>
-                          </label>
-
-                          {item.feedback_screenshot ? (
-                            <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-[#BBF7D0] shadow-2xs">
-                              <img
-                                src={getMediaUrl(item.feedback_screenshot)}
-                                alt="Feedback Photo Proof"
-                                className="w-12 h-12 rounded-lg object-cover border border-[#A7F3D0] shrink-0 cursor-pointer hover:opacity-90"
-                                onClick={() => setPreviewProofUrl(getMediaUrl(item.feedback_screenshot) || null)}
-                              />
-                              <div className="flex-1 min-w-0">
-                                <span className="text-xs font-bold text-[#1D1D1B] truncate block">
-                                  Feedback Photo Proof Attached
-                                </span>
-                                <div className="flex items-center gap-2 mt-0.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => setPreviewProofUrl(item.feedback_screenshot || null)}
-                                    className="text-[11px] text-[#21845F] hover:underline flex items-center gap-1 font-bold cursor-pointer"
-                                  >
-                                    <Eye className="w-3 h-3" />
-                                    <span>View Proof</span>
-                                  </button>
-                                  <span className="text-gray-300">•</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCustomerFieldChange(idx, 'feedback_screenshot', '')}
-                                    className="text-[11px] text-red-600 hover:underline flex items-center gap-1 font-bold cursor-pointer"
-                                  >
-                                    <Trash2 className="w-3 h-3" />
-                                    <span>Change / Remove</span>
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          ) : (
-                            <label className="border-2 border-dashed border-[#BBF7D0] hover:border-[#21845F] hover:bg-[#F0FDF4] rounded-xl p-3 flex flex-col items-center justify-center cursor-pointer bg-white transition-all">
-                              {uploadingFeedbackProofIdx === idx ? (
-                                <div className="flex items-center gap-2 text-xs text-[#21845F] font-bold py-1">
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                  <span>Uploading photo proof...</span>
-                                </div>
-                              ) : (
-                                <>
-                                  <UploadCloud className="w-5 h-5 text-[#21845F] mb-0.5" />
-                                  <span className="text-xs font-bold text-[#1D1D1B]">Attach Customer Feedback Photo Proof (Optional)</span>
-                                  <span className="text-[10px] text-[#8A8479]">PNG, JPG, or WebP (Max 10MB)</span>
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    disabled={uploadingFeedbackProofIdx === idx}
-                                    onChange={(e) => {
-                                      const file = e.target.files?.[0];
-                                      if (file) {
-                                        handleFeedbackProofUpload(idx, file);
-                                      }
-                                    }}
-                                  />
-                                </>
-                              )}
-                            </label>
-                          )}
-                        </div>
                       </div>
                     )}
                   </div>
+
                 </div>
               ))}
             </div>
           </div>
         )}
-
 
       </form>
     </Modal>

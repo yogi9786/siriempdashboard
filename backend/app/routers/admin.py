@@ -1917,8 +1917,20 @@ def list_admin_customers(
     q = db.query(CustomerActivity)
     if branch_id:
         q = q.filter(CustomerActivity.branch_id == branch_id)
-    if status_val and status_val != "all":
-        q = q.filter(CustomerActivity.status == status_val)
+    if status_val and status_val.lower() != "all":
+        st_clean = status_val.strip().lower()
+        if st_clean == "sold":
+            q = q.filter(or_(CustomerActivity.status.ilike("%sold%"), CustomerActivity.status.ilike("%closed%")))
+        elif st_clean == "exchange":
+            q = q.filter(CustomerActivity.status.ilike("%exchange%"))
+        elif st_clean in ["in hold", "in hold / follow up", "hold", "follow up", "follow-up"]:
+            q = q.filter(or_(CustomerActivity.status.ilike("%hold%"), CustomerActivity.status.ilike("%follow%")))
+        elif st_clean == "interested":
+            q = q.filter(CustomerActivity.status.ilike("%interested%"))
+        elif st_clean == "lost":
+            q = q.filter(CustomerActivity.status.ilike("%lost%"))
+        else:
+            q = q.filter(CustomerActivity.status.ilike(f"%{st_clean}%"))
     if visit_source and visit_source != "all":
         vs_norm = visit_source.strip().lower()
         if vs_norm in ("direct walk-in", "direct walkin"):
@@ -1935,6 +1947,14 @@ def list_admin_customers(
         q = q.filter(CustomerActivity.activity_date >= today_dt - timedelta(days=7))
     elif date_filter == "this_month":
         q = q.filter(CustomerActivity.activity_date >= today_dt.replace(day=1))
+    elif date_filter == "last_month":
+        first_of_this_month = today_dt.replace(day=1)
+        last_of_prev_month = first_of_this_month - timedelta(days=1)
+        first_of_prev_month = last_of_prev_month.replace(day=1)
+        q = q.filter(
+            CustomerActivity.activity_date >= first_of_prev_month,
+            CustomerActivity.activity_date <= last_of_prev_month,
+        )
 
     if from_date:
         q = q.filter(CustomerActivity.activity_date >= from_date)
@@ -2010,8 +2030,20 @@ def list_admin_customer_activities(
         q = q.filter(CustomerActivity.branch_id == branch_id)
     if employee_id:
         q = q.filter(CustomerActivity.employee_id == employee_id)
-    if status_val and status_val != "all":
-        q = q.filter(CustomerActivity.status == status_val)
+    if status_val and status_val.lower() != "all":
+        st_clean = status_val.strip().lower()
+        if st_clean == "sold":
+            q = q.filter(or_(CustomerActivity.status.ilike("%sold%"), CustomerActivity.status.ilike("%closed%")))
+        elif st_clean == "exchange":
+            q = q.filter(CustomerActivity.status.ilike("%exchange%"))
+        elif st_clean in ["in hold", "in hold / follow up", "hold", "follow up", "follow-up"]:
+            q = q.filter(or_(CustomerActivity.status.ilike("%hold%"), CustomerActivity.status.ilike("%follow%")))
+        elif st_clean == "interested":
+            q = q.filter(CustomerActivity.status.ilike("%interested%"))
+        elif st_clean == "lost":
+            q = q.filter(CustomerActivity.status.ilike("%lost%"))
+        else:
+            q = q.filter(CustomerActivity.status.ilike(f"%{st_clean}%"))
     if visit_source and visit_source != "all":
         vs_norm = visit_source.strip().lower()
         if vs_norm in ("direct walk-in", "direct walkin"):
@@ -2031,6 +2063,14 @@ def list_admin_customer_activities(
         q = q.filter(CustomerActivity.activity_date >= today_dt - timedelta(days=7))
     elif date_filter == "this_month":
         q = q.filter(CustomerActivity.activity_date >= today_dt.replace(day=1))
+    elif date_filter == "last_month":
+        first_of_this_month = today_dt.replace(day=1)
+        last_of_prev_month = first_of_this_month - timedelta(days=1)
+        first_of_prev_month = last_of_prev_month.replace(day=1)
+        q = q.filter(
+            CustomerActivity.activity_date >= first_of_prev_month,
+            CustomerActivity.activity_date <= last_of_prev_month,
+        )
 
     # Explicit custom date range
     if from_date:
@@ -2059,7 +2099,7 @@ def list_admin_customer_activities(
     for act in activities:
         b = db.query(Branch).filter(Branch.id == act.branch_id).first()
         emp = db.query(Employee).filter(Employee.id == act.employee_id).first()
-        clean_act_notes = _format_clean_breakdown(act.notes, "") if act.notes and ("{" in act.notes or "[" in act.notes) else act.notes
+        clean_act_notes = act.notes
         clean_act_bd = _format_clean_breakdown(act.breakdown, act.status)
         rev_by_id = getattr(act, "reviewed_by_id", None)
         rev_by_name = mgr_map.get(rev_by_id) if rev_by_id else None
@@ -2100,9 +2140,53 @@ def list_admin_customer_activities(
                 "assigned_to_admin": bool(getattr(act, "assigned_to_admin", False)),
                 "assigned_to_admin_by": getattr(act, "assigned_to_admin_by", None),
                 "assigned_to_admin_at": act.assigned_to_admin_at.isoformat() if getattr(act, "assigned_to_admin_at", None) else None,
+                "assigned_to_role": getattr(act, "assigned_to_role", None) or ("ADMIN" if getattr(act, "assigned_to_admin", False) else None),
+                "assigned_to_user_id": getattr(act, "assigned_to_user_id", None),
+                "assigned_to_name": getattr(act, "assigned_to_name", None) or ("Admin" if getattr(act, "assigned_to_admin", False) else None),
+                "assigned_by_name": getattr(act, "assigned_by_name", None) or getattr(act, "assigned_to_admin_by", None),
+                "assignment_history": json.loads(act.assignment_history) if getattr(act, "assignment_history", None) else (
+                    [{"from": getattr(act, "assigned_to_admin_by", None), "to": "Admin", "at": act.assigned_to_admin_at.isoformat() if getattr(act, "assigned_to_admin_at", None) else ""}]
+                    if getattr(act, "assigned_to_admin", False) and getattr(act, "assigned_to_admin_by", None)
+                    else []
+                ),
+                "can_review": (
+                    (getattr(act, "assigned_to_role", None) is None and not getattr(act, "assigned_to_admin", False))
+                    or getattr(act, "assigned_to_role", None) == "ADMIN"
+                    or bool(getattr(act, "assigned_to_admin", False))
+                ),
             }
         )
     return results
+
+
+@router.post("/customer-activities/{activity_id}/assign", summary="Assign customer activity by Admin")
+def assign_admin_customer_activity(
+    activity_id: int,
+    payload: dict = Body(...),
+    current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.leave_service import assign_customer_activity
+    act = db.query(CustomerActivity).filter(CustomerActivity.id == activity_id).first()
+    if not act:
+        raise HTTPException(status_code=404, detail="Customer activity not found.")
+    updated = assign_customer_activity(
+        db=db,
+        record=act,
+        target_role=payload.get("target_role", ""),
+        target_user_id=payload.get("target_user_id"),
+        actor_role="ADMIN",
+        actor_user_id=None,
+        actor_label="Admin",
+    )
+    return {
+        "id": updated.id,
+        "assigned_to_role": updated.assigned_to_role,
+        "assigned_to_user_id": updated.assigned_to_user_id,
+        "assigned_to_name": updated.assigned_to_name,
+        "assigned_by_name": updated.assigned_by_name,
+        "message": f"Customer log #{updated.id} assigned to {updated.assigned_to_name}.",
+    }
 
 
 @router.post("/customer-activities/{activity_id}/review", summary="Approve or reject assigned customer activity by Admin")
@@ -2112,9 +2196,11 @@ def review_admin_customer_activity(
     current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
     db: Session = Depends(get_db),
 ):
+    from backend.app.services.leave_service import ensure_can_review_activity
     act = db.query(CustomerActivity).filter(CustomerActivity.id == activity_id).first()
     if not act:
         raise HTTPException(status_code=404, detail="Customer activity not found.")
+    ensure_can_review_activity(act, "ADMIN", None)
 
     decision = (payload.get("status") or payload.get("action") or "").strip().upper()
     if decision in ("APPROVE", "APPROVED"):
@@ -2131,11 +2217,13 @@ def review_admin_customer_activity(
     act.rejection_reason = reason if decision == "REJECTED" else None
     act.updated_at = datetime.now(timezone.utc)
 
-    from backend.app.routers.customers import _sync_activity_subrecords
+    from backend.app.routers.customers import _sync_activity_subrecords, dispatch_approval_whatsapp_and_feedback
     _sync_activity_subrecords(act, db)
 
     commit_or_rollback(db, "Failed to update customer activity status.")
     db.refresh(act)
+    if decision == "APPROVED":
+        dispatch_approval_whatsapp_and_feedback(db, act, approval_label="Admin Approval")
     return {
         "id": act.id,
         "approval_status": act.approval_status,

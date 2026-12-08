@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Optional, Any
+from typing import Optional, Any, List, Dict
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -237,6 +237,13 @@ class CustomerActivityResponse(BaseModel):
     assigned_to_admin: bool = False
     assigned_to_admin_by: Optional[str] = None
     assigned_to_admin_at: Optional[datetime] = None
+    assigned_to_role: Optional[str] = None
+    assigned_to_user_id: Optional[int] = None
+    assigned_to_name: Optional[str] = None
+    assigned_by_name: Optional[str] = None
+    assigned_at: Optional[datetime] = None
+    assignment_history: Optional[List[Dict[str, Any]]] = None
+    can_review: Optional[bool] = None
     created_at: datetime
     updated_at: datetime
 

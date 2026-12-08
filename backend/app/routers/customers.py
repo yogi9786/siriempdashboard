@@ -57,7 +57,13 @@ def list_customer_activities(
         db.query(CustomerActivity)
         .join(Employee, CustomerActivity.employee_id == Employee.id)
         .filter(
-            CustomerActivity.branch_id == target_branch_id,
+            or_(
+                CustomerActivity.branch_id == target_branch_id,
+                and_(
+                    CustomerActivity.assigned_to_role == "MANAGER",
+                    CustomerActivity.assigned_to_user_id == current_user.id,
+                ),
+            )
         )
     )
 
@@ -125,7 +131,7 @@ def list_customer_activities(
         r.created_by_id for r in records if r.created_by_id and getattr(r, "created_by_role", "") == "MANAGER"
     }
     mgr_map = {u.id: u.full_name for u in db.query(User).filter(User.id.in_(mgr_ids)).all()} if mgr_ids else {}
-    return [_build_activity_response(r, mgr_map) for r in records]
+    return [_build_activity_response(r, mgr_map, current_user_id=current_user.id) for r in records]
 
 
 class PendingCountsResponse(BaseModel):
@@ -144,7 +150,15 @@ def get_pending_counts(
     base_query = (
         db.query(CustomerActivity)
         .join(Employee, CustomerActivity.employee_id == Employee.id)
-        .filter(CustomerActivity.branch_id == current_user.branch_id)
+        .filter(
+            or_(
+                CustomerActivity.branch_id == current_user.branch_id,
+                and_(
+                    CustomerActivity.assigned_to_role == "MANAGER",
+                    CustomerActivity.assigned_to_user_id == current_user.id,
+                ),
+            )
+        )
     )
     if employee_id:
         base_query = base_query.filter(CustomerActivity.employee_id == employee_id)
@@ -166,13 +180,26 @@ def get_pending_counts(
 def list_pending_customer_activities(
     status_filter: Optional[str] = Query("PENDING", description="Filter: PENDING, APPROVED, REJECTED, all"),
     employee_id: Optional[int] = Query(None, description="Filter by employee ID"),
+    date_filter: Optional[str] = Query(None, description="Filter by preset: today, yesterday, this_week, this_month, last_month"),
+    from_date: Optional[date] = Query(None, description="Filter activities from date (YYYY-MM-DD)"),
+    to_date: Optional[date] = Query(None, description="Filter activities to date (YYYY-MM-DD)"),
     current_user: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
+    from datetime import timedelta
+
     query = (
         db.query(CustomerActivity)
         .join(Employee, CustomerActivity.employee_id == Employee.id)
-        .filter(CustomerActivity.branch_id == current_user.branch_id)
+        .filter(
+            or_(
+                CustomerActivity.branch_id == current_user.branch_id,
+                and_(
+                    CustomerActivity.assigned_to_role == "MANAGER",
+                    CustomerActivity.assigned_to_user_id == current_user.id,
+                ),
+            )
+        )
     )
 
     if status_filter and status_filter.upper() != "ALL":
@@ -181,12 +208,100 @@ def list_pending_customer_activities(
     if employee_id:
         query = query.filter(CustomerActivity.employee_id == employee_id)
 
+    today_dt = date.today()
+    if date_filter == "today":
+        query = query.filter(CustomerActivity.activity_date == today_dt)
+    elif date_filter == "yesterday":
+        query = query.filter(CustomerActivity.activity_date == today_dt - timedelta(days=1))
+    elif date_filter == "this_week":
+        query = query.filter(CustomerActivity.activity_date >= today_dt - timedelta(days=7))
+    elif date_filter == "this_month":
+        query = query.filter(CustomerActivity.activity_date >= today_dt.replace(day=1))
+    elif date_filter == "last_month":
+        first_of_this_month = today_dt.replace(day=1)
+        last_of_prev_month = first_of_this_month - timedelta(days=1)
+        first_of_prev_month = last_of_prev_month.replace(day=1)
+        query = query.filter(
+            CustomerActivity.activity_date >= first_of_prev_month,
+            CustomerActivity.activity_date <= last_of_prev_month,
+        )
+
+    if from_date:
+        query = query.filter(CustomerActivity.activity_date >= from_date)
+    if to_date:
+        query = query.filter(CustomerActivity.activity_date <= to_date)
+
     records = query.order_by(CustomerActivity.id.desc()).all()
     mgr_ids = {r.reviewed_by_id for r in records if r.reviewed_by_id} | {
         r.created_by_id for r in records if r.created_by_id and getattr(r, "created_by_role", "") == "MANAGER"
     }
     mgr_map = {u.id: u.full_name for u in db.query(User).filter(User.id.in_(mgr_ids)).all()} if mgr_ids else {}
-    return [_build_activity_response(r, mgr_map) for r in records]
+    return [_build_activity_response(r, mgr_map, current_user_id=current_user.id) for r in records]
+
+
+def dispatch_approval_whatsapp_and_feedback(
+    db: Session,
+    record: CustomerActivity,
+    approval_label: str = "Manager Approval",
+) -> None:
+    """Dispatch queued WhatsApp messages and schedule 12h feedback links upon approval."""
+    should_send_wa = False
+
+    if record.phone_number and len(re.sub(r"\D", "", str(record.phone_number))) >= 10:
+        should_send_wa = True
+
+    if not should_send_wa and record.breakdown:
+        try:
+            bd_items = json.loads(record.breakdown)
+            if isinstance(bd_items, list):
+                for item in bd_items:
+                    if isinstance(item, dict):
+                        ph = item.get("phone") or item.get("phone_number")
+                        if ph and len(re.sub(r"\D", "", str(ph))) >= 10:
+                            should_send_wa = True
+                            break
+                        if item.get("send_whatsapp_on_approval") or item.get("queued_whatsapp"):
+                            should_send_wa = True
+                            break
+        except Exception:
+            pass
+
+    if not should_send_wa and record.notes and "[WhatsApp Dispatch Queued on Manager Approval]" in record.notes:
+        should_send_wa = True
+
+    if not should_send_wa:
+        return
+
+    try:
+        wa_results = AiSensyService.send_activity_whatsapp_notifications(record)
+        sent_count = sum(1 for r in wa_results if r.get("success"))
+        error_msgs = [r.get("error") for r in wa_results if not r.get("success") and r.get("error")]
+
+        clean_notes = (record.notes or "").replace("[WhatsApp Dispatch Queued on Manager Approval]", "").strip()
+        if sent_count > 0:
+            record.notes = f"{clean_notes}\n[WhatsApp System]: {sent_count} message(s) sent successfully upon {approval_label}.".strip()
+            try:
+                from backend.app.services.feedback_form_service import schedule_feedback_links_for_activity
+                schedule_feedback_links_for_activity(db, record, wa_results)
+            except Exception as fb_sched_err:
+                import logging
+                logging.getLogger("aisensy_service").warning(f"Could not schedule 12h feedback link for activity #{record.id}: {fb_sched_err}")
+        elif error_msgs:
+            record.notes = f"{clean_notes}\n[WhatsApp System]: Delivery warning: {'; '.join(error_msgs[:2])}".strip()
+        else:
+            record.notes = f"{clean_notes}\n[WhatsApp System]: No messages dispatched (no valid phone numbers).".strip()
+        db.commit()
+        db.refresh(record)
+    except Exception as wa_err:
+        import logging
+        logging.getLogger("aisensy_service").error(f"Failed to auto-send WhatsApp on approval for activity #{record.id}: {wa_err}")
+        clean_notes = (record.notes or "").replace("[WhatsApp Dispatch Queued on Manager Approval]", "").strip()
+        record.notes = f"{clean_notes}\n[WhatsApp System Error]: {str(wa_err)}".strip()
+        try:
+            db.commit()
+            db.refresh(record)
+        except Exception:
+            pass
 
 
 @router.post("/{record_id:int}/review", response_model=CustomerActivityResponse, summary="Approve or Reject an employee-submitted customer activity")
@@ -196,22 +311,25 @@ def review_customer_activity(
     current_user: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
+    from backend.app.services.leave_service import ensure_can_review_activity
     record = (
         db.query(CustomerActivity)
         .join(Employee, CustomerActivity.employee_id == Employee.id)
         .filter(
             CustomerActivity.id == record_id,
-            CustomerActivity.branch_id == current_user.branch_id,
+            or_(
+                CustomerActivity.branch_id == current_user.branch_id,
+                and_(
+                    CustomerActivity.assigned_to_role == "MANAGER",
+                    CustomerActivity.assigned_to_user_id == current_user.id,
+                ),
+            ),
         )
         .first()
     )
     if not record:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer activity not found.")
-    if getattr(record, "assigned_to_admin", False):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="This customer log is assigned to Admin. Only Admin can approve or reject it.",
-        )
+    ensure_can_review_activity(record, "MANAGER", current_user.id)
 
     act = action_data.action.strip().upper()
     if act not in ["APPROVE", "REJECT"]:
@@ -237,65 +355,7 @@ def review_customer_activity(
                 detail=f"Failed to approve customer activity: {str(exc)}",
             )
 
-        # Check if customer activity has valid phone numbers to dispatch WhatsApp upon manager approval
-        should_send_wa = False
-
-        # 1. Direct record phone
-        if record.phone_number and len(re.sub(r"\D", "", str(record.phone_number))) >= 10:
-            should_send_wa = True
-
-        # 2. Breakdown items with phone or explicit queue flag
-        if not should_send_wa and record.breakdown:
-            try:
-                bd_items = json.loads(record.breakdown)
-                if isinstance(bd_items, list):
-                    for item in bd_items:
-                        if isinstance(item, dict):
-                            ph = item.get("phone") or item.get("phone_number")
-                            if ph and len(re.sub(r"\D", "", str(ph))) >= 10:
-                                should_send_wa = True
-                                break
-                            if item.get("send_whatsapp_on_approval") or item.get("queued_whatsapp"):
-                                should_send_wa = True
-                                break
-            except Exception:
-                pass
-
-        # 3. Queued flag in notes
-        if not should_send_wa and record.notes and "[WhatsApp Dispatch Queued on Manager Approval]" in record.notes:
-            should_send_wa = True
-
-        if should_send_wa:
-            try:
-                wa_results = AiSensyService.send_activity_whatsapp_notifications(record)
-                sent_count = sum(1 for r in wa_results if r.get("success"))
-                error_msgs = [r.get("error") for r in wa_results if not r.get("success") and r.get("error")]
-
-                clean_notes = (record.notes or "").replace("[WhatsApp Dispatch Queued on Manager Approval]", "").strip()
-                if sent_count > 0:
-                    record.notes = f"{clean_notes}\n[WhatsApp System]: {sent_count} message(s) sent successfully upon Manager Approval.".strip()
-                    try:
-                        from backend.app.services.feedback_form_service import schedule_feedback_links_for_activity
-                        schedule_feedback_links_for_activity(db, record, wa_results)
-                    except Exception as fb_sched_err:
-                        import logging
-                        logging.getLogger("aisensy_service").warning(f"Could not schedule 12h feedback link for activity #{record.id}: {fb_sched_err}")
-                elif error_msgs:
-                    record.notes = f"{clean_notes}\n[WhatsApp System]: Delivery warning: {'; '.join(error_msgs[:2])}".strip()
-                else:
-                    record.notes = f"{clean_notes}\n[WhatsApp System]: No messages dispatched (no valid phone numbers).".strip()
-                db.commit()
-                db.refresh(record)
-            except Exception as wa_err:
-                import logging
-                logging.getLogger("aisensy_service").error(f"Failed to auto-send WhatsApp on approval for activity #{record.id}: {wa_err}")
-                clean_notes = (record.notes or "").replace("[WhatsApp Dispatch Queued on Manager Approval]", "").strip()
-                record.notes = f"{clean_notes}\n[WhatsApp System Error]: {str(wa_err)}".strip()
-                try:
-                    db.commit()
-                    db.refresh(record)
-                except Exception:
-                    pass
+        dispatch_approval_whatsapp_and_feedback(db, record, approval_label="Manager Approval")
     else:
         record.approval_status = "REJECTED"
         record.rejection_reason = action_data.rejection_reason or "Rejected by Showroom Manager."
@@ -720,7 +780,11 @@ def _commit_activity_update(record: CustomerActivity, db: Session) -> None:
         )
 
 
-def _build_activity_response(record: CustomerActivity, mgr_map: Optional[dict] = None) -> CustomerActivityResponse:
+def _build_activity_response(
+    record: CustomerActivity,
+    mgr_map: Optional[dict] = None,
+    current_user_id: Optional[int] = None,
+) -> CustomerActivityResponse:
     """Build a CustomerActivityResponse from an ORM record."""
     emp_name = record.employee.full_name if record.employee else None
     emp_code = record.employee.employee_code if record.employee else None
@@ -740,6 +804,26 @@ def _build_activity_response(record: CustomerActivity, mgr_map: Optional[dict] =
             reviewed_name = mgr_map[c_id]
         else:
             reviewed_name = "Showroom Manager"
+
+    eff_role = getattr(record, 'assigned_to_role', None) or (
+        "ADMIN" if getattr(record, 'assigned_to_admin', False) else None
+    )
+    eff_uid = getattr(record, 'assigned_to_user_id', None)
+    eff_name = getattr(record, 'assigned_to_name', None) or ("Admin" if eff_role == "ADMIN" else None)
+    eff_by = getattr(record, 'assigned_by_name', None) or getattr(record, 'assigned_to_admin_by', None)
+    eff_at = getattr(record, 'assigned_at', None) or getattr(record, 'assigned_to_admin_at', None)
+    try:
+        hist = json.loads(record.assignment_history) if getattr(record, 'assignment_history', None) else []
+        if not isinstance(hist, list):
+            hist = []
+    except Exception:
+        hist = []
+    if not hist and eff_role == "ADMIN" and eff_by:
+        hist = [{"from": eff_by, "to": "Admin", "at": eff_at.isoformat() if eff_at else ""}]
+    if current_user_id is not None:
+        can_review = (eff_role is None) or (eff_role == "MANAGER" and eff_uid == current_user_id)
+    else:
+        can_review = (eff_role is None)
 
     return CustomerActivityResponse(
         id=record.id,
@@ -777,10 +861,53 @@ def _build_activity_response(record: CustomerActivity, mgr_map: Optional[dict] =
         assigned_to_admin=bool(getattr(record, 'assigned_to_admin', False)),
         assigned_to_admin_by=getattr(record, 'assigned_to_admin_by', None),
         assigned_to_admin_at=getattr(record, 'assigned_to_admin_at', None),
+        assigned_to_role=eff_role,
+        assigned_to_user_id=eff_uid,
+        assigned_to_name=eff_name,
+        assigned_by_name=eff_by,
+        assigned_at=eff_at,
+        assignment_history=hist,
+        can_review=can_review,
         created_at=record.created_at,
         updated_at=record.updated_at,
     )
 
+
+@router.post("/{record_id:int}/assign", response_model=CustomerActivityResponse, summary="Assign customer log to Admin, HR, or a Manager")
+def assign_customer_activity_endpoint(
+    record_id: int,
+    payload: dict = Body(...),
+    current_user: User = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.leave_service import assign_customer_activity
+    record = (
+        db.query(CustomerActivity)
+        .filter(
+            CustomerActivity.id == record_id,
+            or_(
+                CustomerActivity.branch_id == current_user.branch_id,
+                and_(
+                    CustomerActivity.assigned_to_role == "MANAGER",
+                    CustomerActivity.assigned_to_user_id == current_user.id,
+                ),
+            ),
+        )
+        .first()
+    )
+    if not record:
+        raise HTTPException(status_code=404, detail="Customer activity record not found.")
+
+    updated = assign_customer_activity(
+        db=db,
+        record=record,
+        target_role=payload.get("target_role", ""),
+        target_user_id=payload.get("target_user_id"),
+        actor_role="MANAGER",
+        actor_user_id=current_user.id,
+        actor_label=f"Manager ({current_user.full_name})",
+    )
+    return _build_activity_response(updated, current_user_id=current_user.id)
 
 
 @router.post("/{record_id:int}/assign-admin", response_model=CustomerActivityResponse, summary="Assign customer log to Admin for approval/review")
@@ -789,6 +916,7 @@ def assign_customer_activity_to_admin(
     current_user: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
+    from backend.app.services.leave_service import assign_customer_activity
     record = (
         db.query(CustomerActivity)
         .filter(
@@ -800,14 +928,16 @@ def assign_customer_activity_to_admin(
     if not record:
         raise HTTPException(status_code=404, detail="Customer activity record not found.")
 
-    record.assigned_to_admin = True
-    record.assigned_to_admin_by = f"Manager ({current_user.full_name})"
-    record.assigned_to_admin_at = datetime.now(timezone.utc)
-    record.updated_at = datetime.now(timezone.utc)
-
-    commit_or_rollback(db, "Failed to assign customer log to Admin.")
-    db.refresh(record)
-    return _build_activity_response(record)
+    updated = assign_customer_activity(
+        db=db,
+        record=record,
+        target_role="ADMIN",
+        target_user_id=None,
+        actor_role="MANAGER",
+        actor_user_id=current_user.id,
+        actor_label=f"Manager ({current_user.full_name})",
+    )
+    return _build_activity_response(updated, current_user_id=current_user.id)
 
 
 # PUT

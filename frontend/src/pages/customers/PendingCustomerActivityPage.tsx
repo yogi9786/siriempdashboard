@@ -373,6 +373,22 @@ export const PendingCustomerActivityPage: React.FC = () => {
     }
   };
 
+  const handleAssignActivity = async (activityId: number, value: string) => {
+    if (!value) return;
+    const [target_role, uidStr] = value.split('::');
+    const target_user_id = uidStr && uidStr !== 'null' ? parseInt(uidStr, 10) : null;
+    try {
+      await api.post(`/api/v1/customers/${activityId}/assign`, {
+        target_role,
+        target_user_id,
+      });
+      success('Customer activity assigned successfully.');
+      fetchActivities();
+    } catch (err: any) {
+      toastError(err?.response?.data?.detail || 'Failed to assign customer activity.');
+    }
+  };
+
   const fetchActivities = async () => {
     try {
       setIsLoading(true);
@@ -391,10 +407,14 @@ export const PendingCustomerActivityPage: React.FC = () => {
       }
 
       // Fetch all customer submissions for this branch & employee to compute all filter card counts cleanly with 0 network errors
-      const [allActRes, empRes] = await Promise.all([
+      const [allActRes, empRes, assigneesRes] = await Promise.all([
         api.get<CustomerActivity[]>('/api/v1/customers/pending', { params: allParams }),
         api.get<Employee[]>('/api/v1/employees'),
+        leaveAssignees.length === 0 ? api.get('/api/v1/customers/leaves/assignees') : Promise.resolve({ data: leaveAssignees }),
       ]);
+      if (assigneesRes?.data && leaveAssignees.length === 0) {
+        setLeaveAssignees(assigneesRes.data);
+      }
 
       const allItems = allActRes.data || [];
       const pendingCount = allItems.filter(
@@ -1119,17 +1139,6 @@ export const PendingCustomerActivityPage: React.FC = () => {
                           </button>
 
                           <button
-                            onClick={() => {
-                              setEditingActivity(act);
-                              setShowEditModal(true);
-                            }}
-                            className="p-1.5 rounded-xl bg-white hover:bg-[#F3E8FF] text-[#7E22CE] border border-[#E4DFD4] transition-colors cursor-pointer shadow-2xs"
-                            title="Edit Customer Log"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-
-                          <button
                             onClick={() => handleDeleteActivity(act.id)}
                             className="p-1.5 rounded-xl bg-white hover:bg-red-50 text-[#C24141] border border-[#E4DFD4] transition-colors cursor-pointer shadow-2xs"
                             title="Delete Customer Log"
@@ -1139,18 +1148,28 @@ export const PendingCustomerActivityPage: React.FC = () => {
                         </div>
                       </div>
 
-                      {/* Prominent, Dedicated Two-Column Approve & Reject Buttons on Mobile */}
-                      {isPending && (
-                        <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#F0ECE1]/80">
-                          <button
-                            onClick={() => handleOpenReview(act, 'REJECT')}
-                            className="w-full py-2.5 px-3 rounded-xl bg-[#FEF2F2] hover:bg-[#FEE2E2] active:bg-[#FECACA] text-[#991B1B] border border-[#FECACA] text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer shadow-2xs"
-                            title="Reject Customer Activity"
-                          >
-                            <XCircle className="w-3.5 h-3.5 text-[#DC2626]" />
-                            <span>Reject</span>
-                          </button>
+                      {(act as any).assigned_to_name && (
+                        <div className="px-2.5 py-1.5 rounded-xl bg-[#F3E8FF] border border-[#D8B4FE] text-[#7E22CE] text-[10px] font-bold space-y-0.5">
+                          <div>Assigned to: {(act as any).assigned_to_name}</div>
+                          {(act as any).assigned_by_name && (
+                            <div className="text-[9.5px] font-semibold text-[#5E5A52]">
+                              Assigned by: {(act as any).assigned_by_name}
+                            </div>
+                          )}
+                          {Array.isArray((act as any).assignment_history) && (act as any).assignment_history.length > 0 && (
+                            <div className="mt-1 pt-1 border-t border-[#D8B4FE]/60 space-y-0.5 text-[9px] font-medium text-[#6B21A8]">
+                              {(act as any).assignment_history.map((h: any, idx: number) => (
+                                <div key={idx}>
+                                  {idx + 1}. {h.from} → {h.to}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
 
+                      {isPending && (act as any).can_review !== false && (
+                        <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#F0ECE1]/80">
                           <button
                             onClick={() => handleOpenReview(act, 'APPROVE')}
                             className="w-full py-2.5 px-3 rounded-xl bg-[#23815F] hover:bg-[#1C694D] active:bg-[#16563F] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer shadow-xs"
@@ -1159,6 +1178,24 @@ export const PendingCustomerActivityPage: React.FC = () => {
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Approve</span>
                           </button>
+
+                          <select
+                            defaultValue=""
+                            onChange={(e) => {
+                              handleAssignActivity(act.id, e.target.value);
+                              e.target.value = '';
+                            }}
+                            className="w-full min-w-0 py-2 px-2 rounded-xl bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] text-xs font-bold cursor-pointer truncate"
+                          >
+                            <option value="">Assign...</option>
+                            {leaveAssignees
+                              .filter((a) => a.role !== 'HR')
+                              .map((a) => (
+                                <option key={`${a.role}-${a.user_id ?? 'none'}`} value={`${a.role}::${a.user_id ?? 'null'}`}>
+                                  {a.label}
+                                </option>
+                              ))}
+                          </select>
                         </div>
                       )}
                     </div>
@@ -1424,55 +1461,74 @@ export const PendingCustomerActivityPage: React.FC = () => {
 
                       {/* Actions */}
                       <td className="px-4 py-3.5 whitespace-nowrap text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => setInspectActivity(act)}
-                            className="p-1.5 rounded-xl bg-[#FAF8F3] hover:bg-[#F2EDE4] text-[#6B6559] hover:text-[#1D1D1B] border border-[#E4DFD4] transition-colors cursor-pointer"
-                            title="Inspect Details"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                          </button>
-
-                          <button
-                            onClick={() => {
-                              setEditingActivity(act);
-                              setShowEditModal(true);
-                            }}
-                            className="p-1.5 rounded-xl bg-white hover:bg-[#F3E8FF] text-[#7E22CE] hover:border-[#D8B4FE] border border-[#E4DFD4] transition-colors cursor-pointer shadow-2xs"
-                            title="Edit Customer Log"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-
-                          <button
-                            onClick={() => handleDeleteActivity(act.id)}
-                            className="p-1.5 rounded-xl bg-white hover:bg-red-50 text-[#C24141] hover:border-red-200 border border-[#E4DFD4] transition-colors cursor-pointer shadow-2xs"
-                            title="Delete Customer Log"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-
-                          {isPending && (
-                            <>
-                              <button
-                                onClick={() => handleOpenReview(act, 'APPROVE')}
-                                className="px-3 py-1.5 rounded-xl bg-[#23815F] hover:bg-[#1C694D] text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
-                                title="Approve Customer Activity"
-                              >
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>Approve</span>
-                              </button>
-
-                              <button
-                                onClick={() => handleOpenReview(act, 'REJECT')}
-                                className="px-3 py-1.5 rounded-xl bg-[#C24141] hover:bg-[#A33434] text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
-                                title="Reject Customer Activity"
-                              >
-                                <XCircle className="w-3.5 h-3.5" />
-                                <span>Reject</span>
-                              </button>
-                            </>
+                        <div className="flex flex-col items-end gap-1.5">
+                          {(act as any).assigned_to_name && (
+                            <div className="px-2.5 py-1 rounded-lg bg-[#F3E8FF] border border-[#D8B4FE] text-[#7E22CE] text-[10px] font-bold text-right">
+                              <div>Assigned to: {(act as any).assigned_to_name}</div>
+                              {(act as any).assigned_by_name && (
+                                <div className="text-[9.5px] font-semibold text-[#5E5A52]">
+                                  Assigned by: {(act as any).assigned_by_name}
+                                </div>
+                              )}
+                              {Array.isArray((act as any).assignment_history) && (act as any).assignment_history.length > 0 && (
+                                <div className="mt-1 pt-1 border-t border-[#D8B4FE]/60 space-y-0.5 text-[9px] font-medium text-[#6B21A8]">
+                                  {(act as any).assignment_history.map((h: any, idx: number) => (
+                                    <div key={idx}>
+                                      {idx + 1}. {h.from} → {h.to}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                           )}
+                          <div className="flex items-center justify-end gap-1.5 flex-wrap max-w-[260px]">
+                            <button
+                              onClick={() => setInspectActivity(act)}
+                              className="p-1.5 rounded-xl bg-[#FAF8F3] hover:bg-[#F2EDE4] text-[#6B6559] hover:text-[#1D1D1B] border border-[#E4DFD4] transition-colors cursor-pointer"
+                              title="Inspect Details"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              onClick={() => handleDeleteActivity(act.id)}
+                              className="p-1.5 rounded-xl bg-white hover:bg-red-50 text-[#C24141] hover:border-red-200 border border-[#E4DFD4] transition-colors cursor-pointer shadow-2xs"
+                              title="Delete Customer Log"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+
+                            {isPending && (act as any).can_review !== false && (
+                              <>
+                                <button
+                                  onClick={() => handleOpenReview(act, 'APPROVE')}
+                                  className="px-2.5 py-1.5 rounded-xl bg-[#23815F] hover:bg-[#1C694D] text-white text-xs font-bold flex items-center gap-1 transition-all shadow-xs cursor-pointer"
+                                  title="Approve Customer Activity"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Approve</span>
+                                </button>
+
+                                <select
+                                  defaultValue=""
+                                  onChange={(e) => {
+                                    handleAssignActivity(act.id, e.target.value);
+                                    e.target.value = '';
+                                  }}
+                                  className="w-[105px] max-w-[115px] px-2 py-1.5 rounded-xl bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] text-xs font-bold cursor-pointer truncate"
+                                >
+                                  <option value="">Assign...</option>
+                                  {leaveAssignees
+                                    .filter((a) => a.role !== 'HR')
+                                    .map((a) => (
+                                      <option key={`${a.role}-${a.user_id ?? 'none'}`} value={`${a.role}::${a.user_id ?? 'null'}`}>
+                                        {a.label}
+                                      </option>
+                                    ))}
+                                </select>
+                              </>
+                            )}
+                          </div>
                         </div>
                       </td>
                     </tr>
@@ -1604,7 +1660,7 @@ export const PendingCustomerActivityPage: React.FC = () => {
                                   handleAssignLeave(req.id, e.target.value);
                                   e.target.value = '';
                                 }}
-                                className="px-2 py-1.5 rounded-lg bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] text-xs font-bold cursor-pointer"
+                                className="w-[105px] max-w-[115px] px-2 py-1.5 rounded-lg bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] text-xs font-bold cursor-pointer truncate"
                               >
                                 <option value="">Assign...</option>
                                 {leaveAssignees.map((a) => (
@@ -2133,21 +2189,8 @@ export const PendingCustomerActivityPage: React.FC = () => {
                 Close
               </Button>
 
-              {inspectActivity.approval_status === 'PENDING' && (
+              {inspectActivity.approval_status === 'PENDING' && (inspectActivity as any).can_review !== false && (
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const act = inspectActivity;
-                      setInspectActivity(null);
-                      handleOpenReview(act, 'REJECT');
-                    }}
-                    className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-white border border-[#FECACA] hover:bg-[#FEF2F2] text-[#DC2626] text-xs font-bold shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-98"
-                  >
-                    <XCircle className="w-3.5 h-3.5 text-[#DC2626]" />
-                    <span>Reject Entry</span>
-                  </button>
-
                   <button
                     type="button"
                     onClick={() => {

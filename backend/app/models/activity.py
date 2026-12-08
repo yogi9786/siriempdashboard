@@ -42,6 +42,12 @@ class CustomerActivity(Base):
     assigned_to_admin = Column(Boolean, default=False, nullable=False)
     assigned_to_admin_by = Column(String(120), nullable=True)
     assigned_to_admin_at = Column(DateTime, nullable=True)
+    assigned_to_role = Column(String(30), nullable=True)
+    assigned_to_user_id = Column(Integer, nullable=True)
+    assigned_to_name = Column(String(120), nullable=True)
+    assigned_by_name = Column(String(120), nullable=True)
+    assigned_at = Column(DateTime, nullable=True)
+    assignment_history = Column(Text, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 

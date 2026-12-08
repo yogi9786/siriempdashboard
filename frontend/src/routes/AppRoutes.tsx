@@ -25,7 +25,6 @@ const ShowroomCustomerLogPage = lazy(() => import('../pages/customers/ShowroomCu
 const OutdoorCustomerLeadsPage = lazy(() => import('../pages/outdoor/OutdoorCustomerLeadsPage').then(m => ({ default: m.OutdoorCustomerLeadsPage })));
 const PendingCustomerActivityPage = lazy(() => import('../pages/customers/PendingCustomerActivityPage').then(m => ({ default: m.PendingCustomerActivityPage })));
 const WhatsAppTemplatesPage = lazy(() => import('../pages/whatsapp/WhatsAppTemplatesPage').then(m => ({ default: m.WhatsAppTemplatesPage })));
-const BranchRevenuePage = lazy(() => import('../pages/revenue/BranchRevenuePage').then(m => ({ default: m.BranchRevenuePage })));
 
 // HR Management Portal Pages & Guard
 import { HrProtectedRoute } from './HrProtectedRoute';
@@ -34,7 +33,6 @@ const HrDashboardPage = lazy(() => import('../pages/hr/HrDashboardPage').then(m 
 const HrEmployeesPage = lazy(() => import('../pages/hr/HrEmployeesPage').then(m => ({ default: m.HrEmployeesPage })));
 const HrPaySlipsPage = lazy(() => import('../pages/hr/HrPaySlipsPage').then(m => ({ default: m.HrPaySlipsPage })));
 const HrCustomersPage = lazy(() => import('../pages/hr/HrCustomersPage').then(m => ({ default: m.HrCustomersPage })));
-const HrRevenuePage = lazy(() => import('../pages/hr/HrRevenuePage').then(m => ({ default: m.HrRevenuePage })));
 const HrLeavesPage = lazy(() => import('../pages/hr/HrLeavesPage').then(m => ({ default: m.HrLeavesPage })));
 
 // Employee Module Pages & Guard
@@ -110,7 +108,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/outdoor-marketing/daily" element={<OutdoorMarketingPage />} />
             <Route path="/outdoor-customers" element={<Navigate to="/outdoor-marketing" replace />} />
             <Route path="/outdoor" element={<Navigate to="/outdoor-marketing" replace />} />
-            <Route path="/revenue" element={<BranchRevenuePage />} />
+            <Route path="/revenue" element={<Navigate to="/dashboard" replace />} />
             <Route path="/account" element={<AccountSettingsPage />} />
 
             <Route path="/profile" element={<Navigate to="/account" replace />} />
@@ -126,7 +124,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/hr/employees/add" element={<HrEmployeesPage />} />
             <Route path="/hr/payslips" element={<HrPaySlipsPage />} />
             <Route path="/hr/customers" element={<HrCustomersPage />} />
-            <Route path="/hr/revenue" element={<HrRevenuePage />} />
+            <Route path="/hr/revenue" element={<Navigate to="/hr/dashboard" replace />} />
             <Route path="/hr/review-points" element={<GoogleReviewsPage />} />
             <Route path="/hr/feedback-responses" element={<FeedbackFormResponsesPage />} />
             <Route path="/hr/leaves" element={<HrLeavesPage />} />

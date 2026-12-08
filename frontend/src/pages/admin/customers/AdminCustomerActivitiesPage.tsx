@@ -36,6 +36,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [activities, setActivities] = useState<CustomerActivity[]>([]);
+  const [assignees, setAssignees] = useState<Array<{ role: string; user_id: number | null; name: string; label: string }>>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [branchFilter, setBranchFilter] = useState<string>(
@@ -74,10 +75,16 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
       if (fromDate) params.from_date = fromDate;
       if (toDate) params.to_date = toDate;
 
-      const res = await api.get<CustomerActivity[]>('/api/v1/admin/customer-activities', {
-        params,
-      });
+      const [res, assigneesRes] = await Promise.all([
+        api.get<CustomerActivity[]>('/api/v1/admin/customer-activities', {
+          params,
+        }),
+        assignees.length === 0 ? api.get('/api/v1/admin/leaves/assignees') : Promise.resolve({ data: assignees }),
+      ]);
       setActivities(res.data);
+      if (assigneesRes?.data && assignees.length === 0) {
+        setAssignees(assigneesRes.data);
+      }
     } catch (err) {
       console.error('Failed to load customer activities:', err);
       toastError('Failed to fetch walk-ins and inquiries.');
@@ -632,15 +639,27 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                             Counter Ref (+2 if Sold): {(a as any).referred_counter_note || 'Yes'}
                           </div>
                         )}
-                        {(a as any).assigned_to_admin && (
-                          <span className="inline-block px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] text-[10px] font-bold">
-                            Assigned to Admin
-                          </span>
+                        {((a as any).assigned_to_name || (a as any).assigned_to_admin) && (
+                          <div className="px-2 py-1 rounded-lg bg-[#F3E8FF] text-[#7E22CE] border border-[#D8B4FE] text-[10px] font-bold space-y-0.5">
+                            <div>Assigned to: {(a as any).assigned_to_name || 'Admin'}</div>
+                            {((a as any).assigned_by_name || (a as any).assigned_to_admin_by) && (
+                              <div className="text-[9.5px] font-semibold text-[#5E5A52]">
+                                By: {(a as any).assigned_by_name || (a as any).assigned_to_admin_by}
+                              </div>
+                            )}
+                            {Array.isArray((a as any).assignment_history) && (a as any).assignment_history.length > 0 && (
+                              <div className="pt-0.5 border-t border-[#D8B4FE]/60 text-[9px] font-medium text-[#6B21A8]">
+                                {(a as any).assignment_history.map((h: any, idx: number) => (
+                                  <div key={idx}>{idx + 1}. {h.from} → {h.to}</div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
                         )}
                       </td>
                       <td className="px-4 py-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
-                          {(a as any).assigned_to_admin && a.approval_status === 'PENDING' && (
+                          {(a as any).can_review !== false && a.approval_status === 'PENDING' && (
                             <>
                               <button
                                 type="button"
@@ -672,6 +691,36 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                               >
                                 Reject
                               </button>
+                              <select
+                                defaultValue=""
+                                onChange={async (e) => {
+                                  const val = e.target.value;
+                                  e.target.value = '';
+                                  if (!val) return;
+                                  const [target_role, uidStr] = val.split('::');
+                                  const target_user_id = uidStr && uidStr !== 'null' ? parseInt(uidStr, 10) : null;
+                                  try {
+                                    await api.post(`/api/v1/admin/customer-activities/${a.id}/assign`, {
+                                      target_role,
+                                      target_user_id,
+                                    });
+                                    toastSuccess('Customer log assigned.');
+                                    fetchActivities();
+                                  } catch (err: any) {
+                                    toastError(err?.response?.data?.detail || 'Failed to assign customer log.');
+                                  }
+                                }}
+                                className="w-[100px] max-w-[115px] px-2 py-1 rounded-lg bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] text-[10px] font-bold cursor-pointer truncate"
+                              >
+                                <option value="">Assign...</option>
+                                {assignees
+                                  .filter((asg) => asg.role !== 'HR')
+                                  .map((asg) => (
+                                    <option key={`${asg.role}-${asg.user_id ?? 'none'}`} value={`${asg.role}::${asg.user_id ?? 'null'}`}>
+                                      {asg.label}
+                                    </option>
+                                  ))}
+                              </select>
                             </>
                           )}
                           <button

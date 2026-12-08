@@ -176,3 +176,125 @@ def ensure_can_review_leave(
         status_code=status.HTTP_403_FORBIDDEN,
         detail=f"This leave request is assigned to {req.assigned_to_name}. Only they can approve or reject it.",
     )
+
+
+def assign_customer_activity(
+    db: Session,
+    record,
+    target_role: str,
+    target_user_id: Optional[int],
+    actor_role: str,
+    actor_user_id: Optional[int],
+    actor_label: str,
+):
+    """Assign a pending customer activity log to Admin, HR, or a specific Manager."""
+    if (getattr(record, "approval_status", "PENDING") or "PENDING").upper() != "PENDING":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only pending customer activities can be assigned.",
+        )
+
+    eff_role = getattr(record, "assigned_to_role", None) or (
+        "ADMIN" if getattr(record, "assigned_to_admin", False) else None
+    )
+    eff_name = getattr(record, "assigned_to_name", None) or ("Admin" if eff_role == "ADMIN" else None)
+
+    if eff_role:
+        is_current_assignee = False
+        if actor_role == "ADMIN" and eff_role == "ADMIN":
+            is_current_assignee = True
+        elif actor_role == "HR" and eff_role == "HR" and (
+            getattr(record, "assigned_to_user_id", None) is None or record.assigned_to_user_id == actor_user_id
+        ):
+            is_current_assignee = True
+        elif actor_role == "MANAGER" and eff_role == "MANAGER" and getattr(record, "assigned_to_user_id", None) == actor_user_id:
+            is_current_assignee = True
+        if not is_current_assignee:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"This customer log is already assigned to {eff_name}. Only the assigned person can act on it.",
+            )
+
+    role_norm = (target_role or "").strip().upper()
+    if role_norm not in ("ADMIN", "MANAGER"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Customer logs can only be assigned to ADMIN or MANAGER.",
+        )
+
+    resolved_name = "Admin"
+    resolved_user_id: Optional[int] = None
+
+    if role_norm == "ADMIN":
+        resolved_name = "Admin"
+        resolved_user_id = None
+    elif role_norm == "HR":
+        if target_user_id:
+            hr_user = db.query(User).filter(User.id == target_user_id, User.role == "HR").first()
+            if not hr_user:
+                raise HTTPException(status_code=404, detail="Selected HR user not found.")
+            resolved_user_id = hr_user.id
+            resolved_name = f"HR ({hr_user.full_name or hr_user.username})"
+        else:
+            resolved_name = f"HR ({getattr(settings, 'HR_NAME', 'HR') or 'HR'})"
+            resolved_user_id = None
+    elif role_norm == "MANAGER":
+        if not target_user_id:
+            raise HTTPException(status_code=400, detail="Please select a manager to assign this customer log.")
+        mgr = db.query(User).filter(User.id == target_user_id, User.role == "MANAGER", User.is_active == True).first()
+        if not mgr:
+            raise HTTPException(status_code=404, detail="Selected manager not found.")
+        branch = db.query(Branch).filter(Branch.id == mgr.branch_id).first()
+        resolved_user_id = mgr.id
+        resolved_name = f"Manager: {mgr.full_name} ({branch.name if branch else 'Showroom'})"
+
+    now_utc = datetime.now(timezone.utc)
+    record.assigned_to_role = role_norm
+    record.assigned_to_user_id = resolved_user_id
+    record.assigned_to_name = resolved_name
+    record.assigned_by_name = actor_label
+    record.assigned_at = now_utc
+    record.assigned_to_admin = (role_norm == "ADMIN")
+    record.assigned_to_admin_by = actor_label if role_norm == "ADMIN" else None
+    record.assigned_to_admin_at = now_utc if role_norm == "ADMIN" else None
+    record.updated_at = now_utc
+
+    try:
+        hist = json.loads(record.assignment_history) if getattr(record, "assignment_history", None) else []
+        if not isinstance(hist, list):
+            hist = []
+    except Exception:
+        hist = []
+    hist.append({"from": actor_label, "to": resolved_name, "at": now_utc.isoformat()})
+    record.assignment_history = json.dumps(hist)
+
+    commit_or_rollback(db, "Failed to assign customer activity.")
+    db.refresh(record)
+    return record
+
+
+def ensure_can_review_activity(
+    record,
+    actor_role: str,
+    actor_user_id: Optional[int],
+) -> None:
+    """Enforce that if a customer activity is assigned, ONLY the assigned person can act on it."""
+    eff_role = getattr(record, "assigned_to_role", None) or (
+        "ADMIN" if getattr(record, "assigned_to_admin", False) else None
+    )
+    if not eff_role:
+        return
+    if actor_role == "ADMIN" and eff_role == "ADMIN":
+        return
+    if actor_role == "HR" and eff_role == "HR" and (
+        getattr(record, "assigned_to_user_id", None) is None or record.assigned_to_user_id == actor_user_id
+    ):
+        return
+    if actor_role == "MANAGER" and eff_role == "MANAGER" and getattr(record, "assigned_to_user_id", None) == actor_user_id:
+        return
+
+    eff_name = getattr(record, "assigned_to_name", None) or ("Admin" if eff_role == "ADMIN" else eff_role)
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=f"This customer log is assigned to {eff_name}. Only they can approve or act on it.",
+    )

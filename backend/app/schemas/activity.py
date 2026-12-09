@@ -244,6 +244,9 @@ class CustomerActivityResponse(BaseModel):
     assigned_at: Optional[datetime] = None
     assignment_history: Optional[List[Dict[str, Any]]] = None
     can_review: Optional[bool] = None
+    manager_note: Optional[str] = None
+    manager_note_by: Optional[str] = None
+    manager_note_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
 

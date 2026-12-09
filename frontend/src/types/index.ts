@@ -78,6 +78,8 @@ export interface Employee {
   google_review_points?: number;
   video_review_points?: number;
   feedback_points?: number;
+  scheme_points?: number;
+  conversion_points?: number;
   total_points?: number;
   created_at?: string;
   updated_at?: string;
@@ -233,6 +235,8 @@ export interface EmployeeDashboardSummary {
   google_review_points?: number;
   video_review_points?: number;
   feedback_points?: number;
+  scheme_points?: number;
+  conversion_points?: number;
   approved_google_reviews?: number;
   approved_video_reviews?: number;
   approved_feedbacks?: number;
@@ -635,6 +639,8 @@ export interface AdminBranchMetric {
   google_review_points?: number;
   video_review_points?: number;
   feedback_points?: number;
+  scheme_points?: number;
+  conversion_points?: number;
   total_points?: number;
   average_rating: number;
   outdoor_leads: number;
@@ -723,6 +729,8 @@ export interface AdminBranchSummary {
   google_review_points?: number;
   video_review_points?: number;
   feedback_points?: number;
+  scheme_points?: number;
+  conversion_points?: number;
   total_points?: number;
   average_rating: number;
   outdoor_leads: number;
@@ -779,6 +787,8 @@ export interface AdminEmployee {
   google_review_points?: number;
   video_review_points?: number;
   feedback_points?: number;
+  scheme_points?: number;
+  conversion_points?: number;
   total_points?: number;
   average_rating: number;
   attire_compliance_pct: number;
@@ -811,6 +821,8 @@ export interface AdminEmployeePerformance {
   google_review_points?: number;
   video_review_points?: number;
   feedback_points?: number;
+  scheme_points?: number;
+  conversion_points?: number;
   total_points?: number;
   average_rating: number;
   attire_proper: number;

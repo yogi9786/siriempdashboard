@@ -1329,7 +1329,7 @@ export const OutdoorCustomerLeadsPage: React.FC = () => {
               label="Customer Full Name *"
               value={formData.customer_name}
               onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
-              placeholder="e.g. Ramesh Kumar"
+              placeholder="Enter customer name"
               required
               autoFocus
             />
@@ -1338,7 +1338,7 @@ export const OutdoorCustomerLeadsPage: React.FC = () => {
               type="tel"
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              placeholder="e.g. 9876543210"
+              placeholder="Enter mobile number"
             />
           </div>
 
@@ -1371,7 +1371,7 @@ export const OutdoorCustomerLeadsPage: React.FC = () => {
               label="Campaign Area / Location *"
               value={formData.area_name}
               onChange={(e) => setFormData({ ...formData, area_name: e.target.value })}
-              placeholder="e.g. Yelahanka Old Town Market"
+              placeholder="Enter area / locality"
               required
             />
           </div>
@@ -1463,191 +1463,6 @@ export const OutdoorCustomerLeadsPage: React.FC = () => {
             />
           </div>
 
-          {/* Side by Side: Google Review & Customer Feedback */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Google Review Checkbox */}
-            <div className="p-3 rounded-xl bg-[#FAF9F6] border border-[#E8E6E1] space-y-2">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={formData.has_google_review}
-                  onChange={(e) => setFormData({ ...formData, has_google_review: e.target.checked })}
-                  className="w-4 h-4 rounded text-[#D97706] focus:ring-[#D97706]"
-                />
-                <span className="text-xs font-bold text-[#1D1D1B] flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 text-[#D97706] fill-current" />
-                  <span>5-Star Google Review</span>
-                </span>
-              </label>
-
-              {formData.has_google_review && (
-                <div className="space-y-2 pt-1">
-                  <div>
-                    <Select
-                      label="Rating"
-                      value={formData.google_review_rating.toString()}
-                      onChange={(e) => setFormData({ ...formData, google_review_rating: parseInt(e.target.value) || 5 })}
-                      options={[
-                        { value: '5', label: '⭐⭐⭐⭐⭐ 5 Stars' },
-                        { value: '4', label: '⭐⭐⭐⭐ 4 Stars' },
-                        { value: '3', label: '⭐⭐⭐ 3 Stars' },
-                      ]}
-                    />
-                  </div>
-                  <div>
-                    <Input
-                      label="Review Snippet"
-                      value={formData.google_review_text}
-                      onChange={(e) => setFormData({ ...formData, google_review_text: e.target.value })}
-                      placeholder="e.g. Very helpful staff..."
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-[#5E5A52] uppercase mb-1">
-                      Google Review Proof Screenshot
-                    </label>
-                    {formData.google_review_screenshot ? (
-                      <div className="flex items-center gap-2 bg-white border border-[#FDE68A] rounded-xl p-2 shadow-2xs">
-                        <img
-                          src={getMediaUrl(formData.google_review_screenshot)}
-                          alt="Review Proof"
-                          className="w-10 h-10 object-cover rounded-lg border border-[#E6E1D6] shrink-0"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-[#92400E] truncate">Screenshot Attached</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setPreviewProofUrl(formData.google_review_screenshot)}
-                          className="p-1.5 text-[#92400E] hover:bg-[#FEF3C7] rounded-lg cursor-pointer"
-                          title="View"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFormData({ ...formData, google_review_screenshot: '' })}
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
-                          title="Remove"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-xl border border-dashed border-[#D97706]/40 hover:border-[#D97706] bg-white text-xs font-bold text-[#D97706] cursor-pointer transition-all">
-                        {uploadingProofKey === 'google_review_screenshot' ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Camera className="w-3.5 h-3.5" />
-                        )}
-                        <span>{uploadingProofKey === 'google_review_screenshot' ? 'Uploading...' : '+ Upload Review Screenshot'}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            if (e.target.files?.[0]) handleUploadProof('google_review_screenshot', e.target.files[0]);
-                          }}
-                        />
-                      </label>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Customer Direct Feedback Checkbox */}
-            <div className="p-3 rounded-xl bg-[#F0FDF4] border border-[#DCFCE7] space-y-2">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={formData.has_customer_feedback}
-                  onChange={(e) => setFormData({ ...formData, has_customer_feedback: e.target.checked })}
-                  className="w-4 h-4 rounded text-[#065F46] focus:ring-[#065F46]"
-                />
-                <span className="text-xs font-bold text-[#1D1D1B] flex items-center gap-1">
-                  <MessageSquareHeart className="w-3.5 h-3.5 text-[#065F46]" />
-                  <span>Customer Direct Feedback</span>
-                </span>
-              </label>
-
-              {formData.has_customer_feedback && (
-                <div className="space-y-2 pt-1">
-                  <div>
-                    <Select
-                      label="Rating"
-                      value={formData.feedback_rating.toString()}
-                      onChange={(e) => setFormData({ ...formData, feedback_rating: parseInt(e.target.value) || 5 })}
-                      options={[
-                        { value: '5', label: '⭐⭐⭐⭐⭐ 5 Stars' },
-                        { value: '4', label: '⭐⭐⭐⭐ 4 Stars' },
-                        { value: '3', label: '⭐⭐⭐ 3 Stars' },
-                        { value: '2', label: '⭐⭐ 2 Stars' },
-                        { value: '1', label: '⭐ 1 Star' },
-                      ]}
-                    />
-                  </div>
-                  <div>
-                    <Input
-                      label="Feedback Notes"
-                      value={formData.feedback_text}
-                      onChange={(e) => setFormData({ ...formData, feedback_text: e.target.value })}
-                      placeholder="e.g. Explained scheme clearly..."
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-[#5E5A52] uppercase mb-1">
-                      Feedback Video / Proof
-                    </label>
-                    {formData.customer_feedback_proof ? (
-                      <div className="flex items-center gap-2 bg-white border border-[#DCFCE7] rounded-xl p-2 shadow-2xs">
-                        <div className="w-10 h-10 rounded-lg bg-[#E8F4EE] border border-[#A7F3D0] flex items-center justify-center shrink-0 text-[#065F46] font-bold text-xs">
-                          {formData.customer_feedback_proof.match(/\.(mp4|webm|mov|avi)$/i) ? '🎬' : '🖼️'}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-[#065F46] truncate">Feedback Proof Attached</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setPreviewProofUrl(formData.customer_feedback_proof)}
-                          className="p-1.5 text-[#065F46] hover:bg-[#E8F4EE] rounded-lg cursor-pointer"
-                          title="View"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setFormData({ ...formData, customer_feedback_proof: '' })}
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
-                          title="Remove"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ) : (
-                      <label className="flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-xl border border-dashed border-[#065F46]/40 hover:border-[#065F46] bg-white text-xs font-bold text-[#065F46] cursor-pointer transition-all">
-                        {uploadingProofKey === 'customer_feedback_proof' ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Camera className="w-3.5 h-3.5" />
-                        )}
-                        <span>{uploadingProofKey === 'customer_feedback_proof' ? 'Uploading...' : '+ Upload Feedback Proof (Photo/Video)'}</span>
-                        <input
-                          type="file"
-                          accept="image/*,video/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            if (e.target.files?.[0]) handleUploadProof('customer_feedback_proof', e.target.files[0]);
-                          }}
-                        />
-                      </label>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
           {/* Customer Video Review Box */}
           <div className="p-3.5 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] space-y-2.5">
             <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -1670,13 +1485,13 @@ export const OutdoorCustomerLeadsPage: React.FC = () => {
                     label="Video Review Title / Description"
                     value={formData.video_review_title}
                     onChange={(e) => setFormData({ ...formData, video_review_title: e.target.value })}
-                    placeholder="e.g. Bridal Jewellery Customer Experience"
+                    placeholder="Enter video review title"
                   />
                   <Input
                     label="Video Link / Reel URL (Optional)"
                     value={formData.video_review_url}
                     onChange={(e) => setFormData({ ...formData, video_review_url: e.target.value })}
-                    placeholder="e.g. https://youtu.be/... or Instagram reel"
+                    placeholder="Enter video URL"
                   />
                 </div>
 
@@ -1737,7 +1552,7 @@ export const OutdoorCustomerLeadsPage: React.FC = () => {
               label="Inquiries & Follow-up Remarks / Notes"
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-              placeholder="e.g. Promised showroom visit on Sunday for bridal set"
+              placeholder="Enter follow-up notes"
             />
             <div>
               <Input

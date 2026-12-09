@@ -149,7 +149,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Full Name *"
-              placeholder="e.g. GAGAN"
+              placeholder="Enter full name"
               value={formData.full_name}
               onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
               required
@@ -186,7 +186,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
             />
             <Input
               label="Designation"
-              placeholder="e.g. Sales Executive"
+              placeholder="Enter designation / role"
               value={formData.designation}
               onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
             />
@@ -228,14 +228,14 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Phone Number"
-              placeholder="e.g. 9845112233"
+              placeholder="Enter mobile number"
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
             />
             <Input
               label="Email Address"
               type="email"
-              placeholder="e.g. staff@sirisamruddhi.com"
+              placeholder="Enter email address"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             />
@@ -243,7 +243,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
 
           <Input
             label="Internal Notes (Optional)"
-            placeholder="e.g. Counter #2 Gold Section"
+            placeholder="Enter department / section"
             value={formData.notes}
             onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
           />

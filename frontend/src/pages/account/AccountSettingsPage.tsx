@@ -397,7 +397,7 @@ export const AccountSettingsPage: React.FC = () => {
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="e.g. ADARSHA"
+                      placeholder="Enter username"
                       className="w-full pl-10 pr-3.5 py-2.5 input-luxury-beige rounded-xl text-xs transition-all font-medium"
                       required
                     />
@@ -415,7 +415,7 @@ export const AccountSettingsPage: React.FC = () => {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="e.g. manager@sirisamruddhigold.com"
+                      placeholder="Enter email address"
                       className="w-full pl-10 pr-3.5 py-2.5 input-luxury-beige rounded-xl text-xs transition-all font-medium"
                     />
                   </div>

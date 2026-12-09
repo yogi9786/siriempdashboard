@@ -490,7 +490,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <span>Showroom Leaderboard</span>
               </span>
               <span className="text-xs font-bold text-[#7E22CE] bg-[#F3E8FF] px-2.5 py-0.5 rounded-full border border-[#D8B4FE]">
-                1 Review = 1 Pt • 1 Video = 5 Pts (5 pts per video)
+                Schemes (2–5 Pts) • Sold &amp; Referral (+2 Pts)
               </span>
             </div>
             <h2 className="text-lg sm:text-xl font-black text-[#1D1D1B] mt-1.5 flex items-center gap-2">
@@ -735,7 +735,7 @@ export const AdminDashboardPage: React.FC = () => {
                       <th className="px-4 py-3">Showroom</th>
                       <th className="px-4 py-3 text-center">Google Reviews</th>
                       <th className="px-4 py-3 text-center">Video Reviews</th>
-                      <th className="px-4 py-3 text-center">Feedback (1 pt)</th>
+                      <th className="px-4 py-3 text-center">Feedback</th>
                       <th className="px-4 py-3 text-center">Total Points</th>
                       <th className="px-4 py-3 text-right">Standing</th>
                     </tr>

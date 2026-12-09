@@ -48,6 +48,7 @@ def list_leave_assignees(db: Session) -> List[Dict]:
                 {
                     "role": "MANAGER",
                     "user_id": u.id,
+                    "branch_id": u.branch_id,
                     "name": u.full_name,
                     "label": f"Manager: {u.full_name} ({b_name})",
                 }
@@ -129,6 +130,11 @@ def assign_leave_request(
         mgr = db.query(User).filter(User.id == target_user_id, User.role == "MANAGER", User.is_active == True).first()
         if not mgr:
             raise HTTPException(status_code=404, detail="Selected manager not found.")
+        if req.branch_id and mgr.branch_id != req.branch_id:
+            raise HTTPException(
+                status_code=400,
+                detail="Leave requests can only be assigned to a manager of the employee's branch.",
+            )
         branch = db.query(Branch).filter(Branch.id == mgr.branch_id).first()
         resolved_user_id = mgr.id
         resolved_name = f"Manager: {mgr.full_name} ({branch.name if branch else 'Showroom'})"

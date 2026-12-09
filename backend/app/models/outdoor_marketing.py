@@ -91,6 +91,7 @@ class OutdoorMarketingCustomer(Base):
     interested_in = Column(String(100), default="", nullable=True)  # Gold, Diamond, Silver
     notes = Column(Text, nullable=True)
     note_notification_date = Column(Date, nullable=True)
+    note_notification_time = Column(String(20), nullable=True)
     updated_by_manager = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)

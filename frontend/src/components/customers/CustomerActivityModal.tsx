@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
+import { SchemeReminderDatePicker } from '../schemes/SchemeReminderDatePicker';
 import { useToast } from '../../context/ToastContext';
 import { CustomerActivity, CustomerDetailItem, Employee } from '../../types';
 import { parseCustomerBreakdown } from '../../utils/customerUtils';
@@ -141,7 +142,7 @@ const ProductTagSelector: React.FC<{
             if (suggestions.length > 0) setShowDropdown(true);
           }}
           onBlur={handleBlur}
-          placeholder="Type Tag No (e.g. 7231412)"
+          placeholder="Type Tag No"
           className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2 font-mono uppercase pr-8"
         />
         {isSearching && (
@@ -1206,7 +1207,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                         onChange={(e) =>
                           handleCustomerFieldChange(idx, 'name', e.target.value)
                         }
-                        placeholder="e.g. Ramesh Kumar"
+                        placeholder="Enter customer name"
                         className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
                       />
                     </div>
@@ -1223,7 +1224,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                         onChange={(e) =>
                           handleCustomerFieldChange(idx, 'phone', e.target.value)
                         }
-                        placeholder="e.g. 9876543210"
+                        placeholder="Enter mobile number"
                         className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
                       />
                     </div>
@@ -1240,7 +1241,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                         onChange={(e) =>
                           handleCustomerFieldChange(idx, 'whatsapp_number', e.target.value)
                         }
-                        placeholder="e.g. 9876543210"
+                        placeholder="Enter mobile number"
                         className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
                       />
                     </div>
@@ -1316,7 +1317,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                         onChange={(e) =>
                           handleCustomerFieldChange(idx, 'visit_source_note', e.target.value)
                         }
-                        placeholder="Enter who referred this customer (e.g. Mrs. Kavya / existing customer)"
+                        placeholder="Enter who referred this customer"
                         className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
                       />
                     </div>
@@ -1490,7 +1491,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                               e.target.value
                             )
                           }
-                          placeholder="e.g. 45000"
+                          placeholder="Enter amount"
                           className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2 font-mono"
                         />
                       </div>
@@ -1509,7 +1510,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                       onChange={(e) =>
                         handleCustomerFieldChange(idx, 'notes', e.target.value)
                       }
-                      placeholder="e.g. Looked at 22kt antique gold necklace, asked for festival discount & exchange estimate"
+                      placeholder="Enter inquiry or product details..."
                       className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2"
                     />
                   </div>
@@ -1608,7 +1609,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                               onChange={(e) =>
                                 handleCustomerFieldChange(idx, 'scheme_amount', e.target.value)
                               }
-                              placeholder="e.g. 5000"
+                              placeholder="Enter monthly amount"
                               className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2 font-mono"
                             />
                           </div>
@@ -1623,7 +1624,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                               onChange={(e) =>
                                 handleCustomerFieldChange(idx, 'scheme_notes', e.target.value)
                               }
-                              placeholder="e.g. ₹5,000/mo lock rate"
+                              placeholder="Enter price notes"
                               className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
                             />
                           </div>
@@ -1631,15 +1632,13 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                           <div>
                             <label className="text-[11px] font-bold text-[#7E22CE] mb-1 flex items-center gap-1">
                               <Calendar className="w-3 h-3 text-[#7E22CE]" />
-                              <span>Calendar Reminder Date *</span>
+                              <span>Calendar Reminder Date (1–28) *</span>
                             </label>
-                            <input
-                              type="date"
+                            <SchemeReminderDatePicker
                               value={item.scheme_reminder_date || ''}
-                              onChange={(e) =>
-                                handleCustomerFieldChange(idx, 'scheme_reminder_date', e.target.value)
+                              onChange={(val) =>
+                                handleCustomerFieldChange(idx, 'scheme_reminder_date', val)
                               }
-                              className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2 font-medium"
                             />
                           </div>
                         </div>
@@ -1649,8 +1648,8 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                           <Award className="w-4 h-4 text-[#D97706] shrink-0" />
                           <span>
                             {item.scheme_name.toUpperCase().includes('NIDHI')
-                              ? 'Nidhi Scheme Auto-Alert: Exactly 10 monthly reminders will be auto-scheduled for manager notification starting on this date.'
-                              : 'Gold Scheme Auto-Alert: Monthly payment reminders (11 installments) will be auto-scheduled for manager notification.'}
+                              ? 'Nidhi Scheme Auto-Alert: 10 monthly reminders (Days 1–28 only) will notify you & your manager every month on this date.'
+                              : 'Gold Scheme Auto-Alert: 11 monthly reminders (Days 1–28 only) will notify you & your manager every month on this date.'}
                           </span>
                         </div>
                       </div>
@@ -1686,7 +1685,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                           onChange={(e) =>
                             handleCustomerFieldChange(idx, 'supported_by_note', e.target.value)
                           }
-                          placeholder="e.g. Supported by Manager Adarsha, closed Diamond Necklace"
+                          placeholder="Enter who supported and which jewellery closed"
                           className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
                         />
                       </div>
@@ -1724,7 +1723,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                           onChange={(e) =>
                             handleCustomerFieldChange(idx, 'referred_counter_note', e.target.value)
                           }
-                          placeholder="e.g. Referred to Diamond Counter / Bridal Section with customer details"
+                          placeholder="Enter counter & customer referral details"
                           className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
                         />
                       </div>

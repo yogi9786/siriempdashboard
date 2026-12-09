@@ -626,7 +626,7 @@ export const GoogleReviewsPage: React.FC = () => {
           <div className="text-xl sm:text-2xl lg:text-3xl font-black text-[#BE185D] tabular-nums mt-1 truncate">
             {totalApprovedFeedbackPoints} <span className="text-xs font-bold text-[#BE185D]">Pts</span>
           </div>
-          <span className="text-[10px] text-[#8A8479] block truncate">1 feedback = 1 point</span>
+          <span className="text-[10px] text-[#8A8479] block truncate">Customer feedback entries</span>
         </div>
 
         {/* Top Performer #1 */}
@@ -1463,7 +1463,7 @@ export const GoogleReviewsPage: React.FC = () => {
                     type="text"
                     value={gCustomerName}
                     onChange={(e) => setGCustomerName(e.target.value)}
-                    placeholder="e.g. Ramesh Kumar"
+                    placeholder="Enter customer name"
                     className="w-full px-3 py-2 rounded-xl border border-[#C5D5E6] text-xs font-medium text-[#1D1D1B] focus:ring-2 focus:ring-[#D97706] outline-hidden"
                   />
                 </div>
@@ -1615,7 +1615,7 @@ export const GoogleReviewsPage: React.FC = () => {
                     required
                     value={vCustomerName}
                     onChange={(e) => setVCustomerName(e.target.value)}
-                    placeholder="e.g. Ananya Rao"
+                    placeholder="Enter customer name"
                     className="w-full px-3 py-2 rounded-xl border border-[#C5D5E6] text-xs font-medium text-[#1D1D1B] focus:ring-2 focus:ring-[#2563EB] outline-hidden"
                   />
                 </div>
@@ -1638,7 +1638,7 @@ export const GoogleReviewsPage: React.FC = () => {
                   type="text"
                   value={vVideoTitle}
                   onChange={(e) => setVVideoTitle(e.target.value)}
-                  placeholder="e.g. Customer Bridal Gold Feedback"
+                  placeholder="Enter video title"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#C5D5E6] text-xs font-medium text-[#1D1D1B] focus:ring-2 focus:ring-[#2563EB] outline-hidden"
                 />
               </div>

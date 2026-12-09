@@ -268,7 +268,7 @@ export const SendWhatsAppModal: React.FC<SendWhatsAppModalProps> = ({
                 required
                 value={campaignName}
                 onChange={(e) => setCampaignName(e.target.value)}
-                placeholder="e.g. diwali_festival_special"
+                placeholder="Enter campaign name"
                 className="w-full px-3 py-2 rounded-xl border border-[#C5D5E6] bg-[#FAF8F5] text-xs font-mono font-semibold text-[#1D1D1B] focus:bg-white focus:ring-2 focus:ring-[#16A34A] outline-hidden"
               />
             </div>
@@ -282,7 +282,7 @@ export const SendWhatsAppModal: React.FC<SendWhatsAppModalProps> = ({
                 type="text"
                 value={templateId}
                 onChange={(e) => setTemplateId(e.target.value)}
-                placeholder="e.g. festival_offer_v1"
+                placeholder="Enter template name"
                 className="w-full px-3 py-2 rounded-xl border border-[#C5D5E6] bg-[#FAF8F5] text-xs font-mono font-semibold text-[#1D1D1B] focus:bg-white focus:ring-2 focus:ring-[#16A34A] outline-hidden"
               />
             </div>

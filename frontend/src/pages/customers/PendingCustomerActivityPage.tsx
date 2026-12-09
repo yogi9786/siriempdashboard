@@ -30,6 +30,7 @@ import {
   FileImage,
   Compass,
   MapPin,
+  MessageSquarePlus,
 } from 'lucide-react';
 import api from '../../api/client';
 import { CustomerActivity, Employee } from '../../types';
@@ -274,6 +275,17 @@ export const PendingCustomerActivityPage: React.FC = () => {
   const [rejectionReason, setRejectionReason] = useState<string>('');
   const [isSubmittingReview, setIsSubmittingReview] = useState<boolean>(false);
   const [inspectActivity, setInspectActivity] = useState<CustomerActivity | null>(null);
+  const [noteTarget, setNoteTarget] = useState<CustomerActivity | null>(null);
+  const [managerNoteText, setManagerNoteText] = useState<string>('');
+  const [isSavingNote, setIsSavingNote] = useState<boolean>(false);
+  const [pendingAssign, setPendingAssign] = useState<{
+    kind: 'activity' | 'leave';
+    id: number;
+    value: string;
+    targetLabel: string;
+    subjectLabel: string;
+  } | null>(null);
+  const [isAssignConfirming, setIsAssignConfirming] = useState<boolean>(false);
   const [productMetaMap, setProductMetaMap] = useState<Record<string, ProductMeta>>({});
 
   // Auto-fetch product names & categories from catalog for any tag_no present in activities
@@ -386,6 +398,28 @@ export const PendingCustomerActivityPage: React.FC = () => {
       fetchActivities();
     } catch (err: any) {
       toastError(err?.response?.data?.detail || 'Failed to assign customer activity.');
+    }
+  };
+
+  const handleSaveManagerNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!noteTarget) return;
+    const trimmed = managerNoteText.trim();
+    if (!trimmed) {
+      toastError('Please enter a note for the employee.');
+      return;
+    }
+    try {
+      setIsSavingNote(true);
+      await api.post(`/api/v1/customers/${noteTarget.id}/manager-note`, { note: trimmed });
+      success(`Note saved and notification sent to ${noteTarget.employee_name || 'employee'}.`);
+      setNoteTarget(null);
+      setManagerNoteText('');
+      fetchActivities();
+    } catch (err: any) {
+      toastError(err?.response?.data?.detail || 'Failed to save manager note.');
+    } finally {
+      setIsSavingNote(false);
     }
   };
 
@@ -1139,14 +1173,23 @@ export const PendingCustomerActivityPage: React.FC = () => {
                           </button>
 
                           <button
-                            onClick={() => handleDeleteActivity(act.id)}
-                            className="p-1.5 rounded-xl bg-white hover:bg-red-50 text-[#C24141] border border-[#E4DFD4] transition-colors cursor-pointer shadow-2xs"
-                            title="Delete Customer Log"
+                            onClick={() => {
+                              setNoteTarget(act);
+                              setManagerNoteText((act as any).manager_note || '');
+                            }}
+                            className="p-1.5 rounded-xl bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] border border-[#FCD34D] transition-colors cursor-pointer shadow-2xs"
+                            title="Add Note & Notify Employee"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <MessageSquarePlus className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>
+
+                      {(act as any).manager_note && (
+                        <div className="px-2.5 py-1.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-[10px] font-semibold">
+                          <span className="font-bold">Manager Note:</span> {(act as any).manager_note}
+                        </div>
+                      )}
 
                       {(act as any).assigned_to_name && (
                         <div className="px-2.5 py-1.5 rounded-xl bg-[#F3E8FF] border border-[#D8B4FE] text-[#7E22CE] text-[10px] font-bold space-y-0.5">
@@ -1169,33 +1212,40 @@ export const PendingCustomerActivityPage: React.FC = () => {
                       )}
 
                       {isPending && (act as any).can_review !== false && (
-                        <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#F0ECE1]/80">
+                        <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-[#F0ECE1]/80">
                           <button
                             onClick={() => handleOpenReview(act, 'APPROVE')}
-                            className="w-full py-2.5 px-3 rounded-xl bg-[#23815F] hover:bg-[#1C694D] active:bg-[#16563F] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer shadow-xs"
+                            className="w-full py-2 px-2 rounded-xl bg-[#23815F] hover:bg-[#1C694D] text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer shadow-xs"
                             title="Approve Customer Activity"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Approve</span>
                           </button>
 
-                          <select
-                            defaultValue=""
-                            onChange={(e) => {
-                              handleAssignActivity(act.id, e.target.value);
-                              e.target.value = '';
-                            }}
-                            className="w-full min-w-0 py-2 px-2 rounded-xl bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] text-xs font-bold cursor-pointer truncate"
+                          <button
+                            onClick={() => handleOpenReview(act, 'REJECT')}
+                            className="w-full py-2 px-2 rounded-xl bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer shadow-2xs"
+                            title="Reject Customer Activity"
                           >
-                            <option value="">Assign...</option>
-                            {leaveAssignees
-                              .filter((a) => a.role !== 'HR')
-                              .map((a) => (
-                                <option key={`${a.role}-${a.user_id ?? 'none'}`} value={`${a.role}::${a.user_id ?? 'null'}`}>
-                                  {a.label}
-                                </option>
-                              ))}
-                          </select>
+                            <XCircle className="w-3.5 h-3.5 text-[#DC2626]" />
+                            <span>Reject</span>
+                          </button>
+
+                          <button
+                            onClick={() =>
+                              setPendingAssign({
+                                kind: 'activity',
+                                id: act.id,
+                                value: 'ADMIN::null',
+                                targetLabel: 'Admin (Super Admin)',
+                                subjectLabel: act.customer_name || 'Customer Log',
+                              })
+                            }
+                            className="w-full py-2 px-2 rounded-xl bg-[#F3E8FF] hover:bg-[#E9D5FF] border border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold cursor-pointer truncate"
+                            title="Assign to Admin"
+                          >
+                            Assign Admin
+                          </button>
                         </div>
                       )}
                     </div>
@@ -1462,6 +1512,11 @@ export const PendingCustomerActivityPage: React.FC = () => {
                       {/* Actions */}
                       <td className="px-4 py-3.5 whitespace-nowrap text-right">
                         <div className="flex flex-col items-end gap-1.5">
+                          {(act as any).manager_note && (
+                            <div className="px-2.5 py-1 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-[10px] font-semibold max-w-[240px] truncate text-right" title={(act as any).manager_note}>
+                              Note: {(act as any).manager_note}
+                            </div>
+                          )}
                           {(act as any).assigned_to_name && (
                             <div className="px-2.5 py-1 rounded-lg bg-[#F3E8FF] border border-[#D8B4FE] text-[#7E22CE] text-[10px] font-bold text-right">
                               <div>Assigned to: {(act as any).assigned_to_name}</div>
@@ -1491,11 +1546,15 @@ export const PendingCustomerActivityPage: React.FC = () => {
                             </button>
 
                             <button
-                              onClick={() => handleDeleteActivity(act.id)}
-                              className="p-1.5 rounded-xl bg-white hover:bg-red-50 text-[#C24141] hover:border-red-200 border border-[#E4DFD4] transition-colors cursor-pointer shadow-2xs"
-                              title="Delete Customer Log"
+                              onClick={() => {
+                                setNoteTarget(act);
+                                setManagerNoteText((act as any).manager_note || '');
+                              }}
+                              className="px-2 py-1.5 rounded-xl bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#92400E] border border-[#FCD34D] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer shadow-2xs"
+                              title="Add Note & Notify Employee"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <MessageSquarePlus className="w-3.5 h-3.5" />
+                              <span>Note</span>
                             </button>
 
                             {isPending && (act as any).can_review !== false && (
@@ -1509,23 +1568,30 @@ export const PendingCustomerActivityPage: React.FC = () => {
                                   <span>Approve</span>
                                 </button>
 
-                                <select
-                                  defaultValue=""
-                                  onChange={(e) => {
-                                    handleAssignActivity(act.id, e.target.value);
-                                    e.target.value = '';
-                                  }}
-                                  className="w-[105px] max-w-[115px] px-2 py-1.5 rounded-xl bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] text-xs font-bold cursor-pointer truncate"
+                                <button
+                                  onClick={() => handleOpenReview(act, 'REJECT')}
+                                  className="px-2.5 py-1.5 rounded-xl bg-[#C24141] hover:bg-[#A33434] text-white text-xs font-bold flex items-center gap-1 transition-all shadow-xs cursor-pointer"
+                                  title="Reject Customer Activity"
                                 >
-                                  <option value="">Assign...</option>
-                                  {leaveAssignees
-                                    .filter((a) => a.role !== 'HR')
-                                    .map((a) => (
-                                      <option key={`${a.role}-${a.user_id ?? 'none'}`} value={`${a.role}::${a.user_id ?? 'null'}`}>
-                                        {a.label}
-                                      </option>
-                                    ))}
-                                </select>
+                                  <XCircle className="w-3.5 h-3.5" />
+                                  <span>Reject</span>
+                                </button>
+
+                                <button
+                                  onClick={() =>
+                                    setPendingAssign({
+                                      kind: 'activity',
+                                      id: act.id,
+                                      value: 'ADMIN::null',
+                                      targetLabel: 'Admin (Super Admin)',
+                                      subjectLabel: act.customer_name || 'Customer Log',
+                                    })
+                                  }
+                                  className="px-2.5 py-1.5 rounded-xl bg-[#F3E8FF] hover:bg-[#E9D5FF] border border-[#D8B4FE] text-[#7E22CE] text-xs font-bold cursor-pointer whitespace-nowrap"
+                                  title="Assign to Admin"
+                                >
+                                  Assign to Admin
+                                </button>
                               </>
                             )}
                           </div>
@@ -1657,17 +1723,28 @@ export const PendingCustomerActivityPage: React.FC = () => {
                                 defaultValue=""
                                 disabled={isProcessingLeave}
                                 onChange={(e) => {
-                                  handleAssignLeave(req.id, e.target.value);
+                                  const val = e.target.value;
+                                  const targetLabel = e.target.options[e.target.selectedIndex]?.text || val;
                                   e.target.value = '';
+                                  if (!val) return;
+                                  setPendingAssign({
+                                    kind: 'leave',
+                                    id: req.id,
+                                    value: val,
+                                    targetLabel,
+                                    subjectLabel: `${req.employee_name || 'Employee'}'s leave request`,
+                                  });
                                 }}
                                 className="w-[105px] max-w-[115px] px-2 py-1.5 rounded-lg bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] text-xs font-bold cursor-pointer truncate"
                               >
                                 <option value="">Assign...</option>
-                                {leaveAssignees.map((a) => (
-                                  <option key={`${a.role}-${a.user_id ?? 'none'}`} value={`${a.role}::${a.user_id ?? 'null'}`}>
-                                    {a.label}
-                                  </option>
-                                ))}
+                                {leaveAssignees
+                                  .filter((a) => a.role !== 'MANAGER' || (a as any).branch_id === req.branch_id)
+                                  .map((a) => (
+                                    <option key={`${a.role}-${a.user_id ?? 'none'}`} value={`${a.role}::${a.user_id ?? 'null'}`}>
+                                      {a.label}
+                                    </option>
+                                  ))}
                               </select>
                             </div>
                           )}
@@ -1759,7 +1836,7 @@ export const PendingCustomerActivityPage: React.FC = () => {
                   rows={3}
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
-                  placeholder="Explain why this entry is being rejected (e.g., duplicate customer, incorrect amount, missing contact details)..."
+                  placeholder="Explain why this entry is being rejected..."
                   className="w-full bg-[#FAF8F3] border border-[#D5CFC4] rounded-xl p-3 text-xs text-[#1D1D1B] placeholder-[#8A8479] focus:outline-hidden focus:border-red-500 focus:ring-1 focus:ring-red-500"
                 />
                 <p className="text-[11px] text-[#8A8479]">
@@ -2196,6 +2273,19 @@ export const PendingCustomerActivityPage: React.FC = () => {
                     onClick={() => {
                       const act = inspectActivity;
                       setInspectActivity(null);
+                      handleOpenReview(act, 'REJECT');
+                    }}
+                    className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-white border border-[#FECACA] hover:bg-[#FEF2F2] text-[#DC2626] text-xs font-bold shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-98"
+                  >
+                    <XCircle className="w-3.5 h-3.5 text-[#DC2626]" />
+                    <span>Reject Entry</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const act = inspectActivity;
+                      setInspectActivity(null);
                       handleOpenReview(act, 'APPROVE');
                     }}
                     className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-[#23815F] hover:bg-[#1B694C] text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-98 hover:scale-[1.02]"
@@ -2255,6 +2345,91 @@ export const PendingCustomerActivityPage: React.FC = () => {
         </div>
       )}
 
+      {/* Assign Confirmation Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(pendingAssign)}
+        title="Confirm Assignment"
+        message={
+          pendingAssign
+            ? `Are you sure you want to assign ${pendingAssign.subjectLabel} to ${pendingAssign.targetLabel}? Once assigned, only they can approve, reject, or reassign it.`
+            : ''
+        }
+        confirmText="Yes, Assign"
+        variant="primary"
+        isLoading={isAssignConfirming}
+        onConfirm={async () => {
+          if (!pendingAssign) return;
+          const target = pendingAssign;
+          try {
+            setIsAssignConfirming(true);
+            setPendingAssign(null);
+            if (target.kind === 'activity') {
+              await handleAssignActivity(target.id, target.value);
+            } else {
+              await handleAssignLeave(target.id, target.value);
+            }
+          } finally {
+            setIsAssignConfirming(false);
+          }
+        }}
+        onClose={() => setPendingAssign(null)}
+      />
+
+      {/* Manager Note Modal (Notifies Employee) */}
+      {noteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-[#FEF3C7] text-[#92400E] flex items-center justify-center">
+                <MessageSquarePlus className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-base font-extrabold text-[#1D1D1B]">Add Note for Employee</h3>
+                <p className="text-xs text-[#6B6559]">
+                  Notifies <span className="font-bold text-[#1D1D1B]">{noteTarget.employee_name || 'Employee'}</span> about{' '}
+                  <span className="font-semibold">{noteTarget.customer_name || 'Customer Log'}</span>
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSaveManagerNote} className="space-y-4">
+              <div>
+                <label className="block text-[11px] font-bold text-[#6B6559] uppercase tracking-wider mb-1">
+                  Manager Note *
+                </label>
+                <textarea
+                  rows={3}
+                  value={managerNoteText}
+                  onChange={(e) => setManagerNoteText(e.target.value)}
+                  placeholder="Enter note or instructions for the employee..."
+                  className="w-full rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] px-3 py-2 text-xs text-[#1D1D1B] focus:outline-none focus:ring-2 focus:ring-[#D97706]"
+                  required
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNoteTarget(null);
+                    setManagerNoteText('');
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-bold text-[#6B6559] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingNote}
+                  className="px-4 py-2 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {isSavingNote ? 'Sending...' : 'Save & Notify Employee'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Decline Leave Request Modal */}
       {leaveRejectTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
@@ -2279,7 +2454,7 @@ export const PendingCustomerActivityPage: React.FC = () => {
                   rows={3}
                   value={leaveRejectReason}
                   onChange={(e) => setLeaveRejectReason(e.target.value)}
-                  placeholder="e.g. Critical showroom event, insufficient staff on selected dates"
+                  placeholder="Enter reason for declining..."
                   className="w-full p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs focus:outline-none focus:border-red-500 focus:bg-white"
                 />
               </div>

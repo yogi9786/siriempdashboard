@@ -131,7 +131,7 @@ export const EmployeeAddPage: React.FC = () => {
               name="full_name"
               value={formData.full_name}
               onChange={handleChange}
-              placeholder="e.g. GAGAN"
+              placeholder="Enter full name"
               required
               autoFocus
             />
@@ -164,7 +164,7 @@ export const EmployeeAddPage: React.FC = () => {
               name="designation"
               value={formData.designation}
               onChange={handleChange}
-              placeholder="e.g. Sales Executive"
+              placeholder="Enter designation / role"
             />
           </div>
 
@@ -206,7 +206,7 @@ export const EmployeeAddPage: React.FC = () => {
               type="tel"
               value={formData.phone}
               onChange={handleChange}
-              placeholder="e.g. 9845112233"
+              placeholder="Enter mobile number"
             />
 
             <Input
@@ -215,7 +215,7 @@ export const EmployeeAddPage: React.FC = () => {
               type="email"
               value={formData.email}
               onChange={handleChange}
-              placeholder="e.g. staff@sirisamruddhigold.com"
+              placeholder="Enter email address"
             />
           </div>
 
@@ -226,7 +226,7 @@ export const EmployeeAddPage: React.FC = () => {
               name="notes"
               value={formData.notes}
               onChange={handleChange}
-              placeholder="e.g. Counter #1 Gold Section"
+              placeholder="Enter department / section"
             />
 
             <Input

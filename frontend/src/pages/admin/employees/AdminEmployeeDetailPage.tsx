@@ -29,6 +29,8 @@ import {
   CalendarDays,
   Download,
   X,
+  Filter,
+  RotateCcw,
 } from 'lucide-react';
 import { AdminEmployeeDetail } from '../../../types';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
@@ -54,6 +56,41 @@ export const AdminEmployeeDetailPage: React.FC = () => {
   const [custSourceFilter, setCustSourceFilter] = useState<string>('all');
   const [custFromDate, setCustFromDate] = useState<string>('');
   const [custToDate, setCustToDate] = useState<string>('');
+  const [custDatePreset, setCustDatePreset] = useState<string>('all');
+
+  const handleCustDatePreset = (preset: string) => {
+    setCustDatePreset(preset);
+    const now = new Date();
+    const toLocalISO = (d: Date) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+    const todayStr = toLocalISO(now);
+    if (preset === 'all') {
+      setCustFromDate('');
+      setCustToDate('');
+    } else if (preset === 'today') {
+      setCustFromDate(todayStr);
+      setCustToDate(todayStr);
+    } else if (preset === 'yesterday') {
+      const y = new Date(now);
+      y.setDate(now.getDate() - 1);
+      const yStr = toLocalISO(y);
+      setCustFromDate(yStr);
+      setCustToDate(yStr);
+    } else if (preset === 'this_week') {
+      const w = new Date(now);
+      w.setDate(now.getDate() - 7);
+      setCustFromDate(toLocalISO(w));
+      setCustToDate(todayStr);
+    } else if (preset === 'this_month') {
+      const m = new Date(now.getFullYear(), now.getMonth(), 1);
+      setCustFromDate(toLocalISO(m));
+      setCustToDate(todayStr);
+    }
+  };
   const [viewingActivity, setViewingActivity] = useState<any | null>(null);
   const [viewingScheme, setViewingScheme] = useState<any | null>(null);
   const [payslipPreviewUrl, setPayslipPreviewUrl] = useState<string | null>(null);
@@ -117,10 +154,40 @@ export const AdminEmployeeDetailPage: React.FC = () => {
     calls_pending_count = 0,
   } = data;
 
+  const isCustFiltered =
+    custDatePreset !== 'all' ||
+    Boolean(custFromDate) ||
+    Boolean(custToDate) ||
+    custStatusFilter !== 'all' ||
+    custApprovalFilter !== 'all' ||
+    custSourceFilter !== 'all' ||
+    Boolean(custSearchTerm.trim());
+
+  const filteredCustomers = customer_activities.filter((c: any) => {
+    const q = custSearchTerm.trim().toLowerCase();
+    const matchSearch =
+      !q ||
+      (c.customer_name || '').toLowerCase().includes(q) ||
+      (c.phone_number || '').toLowerCase().includes(q) ||
+      (c.whatsapp_number || '').toLowerCase().includes(q) ||
+      (c.notes || '').toLowerCase().includes(q);
+    const matchStatus = custStatusFilter === 'all' || (c.status || '') === custStatusFilter;
+    const matchApproval = custApprovalFilter === 'all' || (c.approval_status || 'PENDING') === custApprovalFilter;
+    const src = c.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : (c.visit_source || '');
+    const matchSource = custSourceFilter === 'all' || src === custSourceFilter;
+    const matchFrom = !custFromDate || (c.activity_date && c.activity_date >= custFromDate);
+    const matchTo = !custToDate || (c.activity_date && c.activity_date <= custToDate);
+    return matchSearch && matchStatus && matchApproval && matchSource && matchFrom && matchTo;
+  });
+
   const totalSchemesAmount = schemes.reduce((acc, s) => acc + (s.amount || 0), 0);
   const totalSchemesCount = schemes.reduce((acc, s) => acc + (s.customers_count || 1), 0);
-  const totalCustomersAttended = employee.customers_attended_count ?? customer_activities.reduce((acc, c) => acc + (c.customers_count || 1), 0);
-  const totalCustomersClosed = employee.customers_closed_count ?? customer_activities.filter((c) => c.status === 'Closed' || c.status === 'Sold').reduce((acc, c) => acc + (c.customers_count || 1), 0);
+  const totalCustomersAttended = isCustFiltered
+    ? filteredCustomers.reduce((acc, c) => acc + (c.customers_count || 1), 0)
+    : (employee.customers_attended_count ?? customer_activities.reduce((acc, c) => acc + (c.customers_count || 1), 0));
+  const totalCustomersClosed = isCustFiltered
+    ? filteredCustomers.filter((c) => c.status === 'Closed' || c.status === 'Sold').reduce((acc, c) => acc + (c.customers_count || 1), 0)
+    : (employee.customers_closed_count ?? customer_activities.filter((c) => c.status === 'Closed' || c.status === 'Sold').reduce((acc, c) => acc + (c.customers_count || 1), 0));
   const conversionPct = totalCustomersAttended > 0 ? Math.round((totalCustomersClosed / totalCustomersAttended) * 100) : 100;
 
   // Calls analytics
@@ -164,6 +231,128 @@ export const AdminEmployeeDetailPage: React.FC = () => {
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FAF5FF] border border-[#D8B4FE] text-[#7E22CE] font-bold text-xs">
           <Eye className="w-3.5 h-3.5" />
           <span>Read-Only Enterprise Mode • Managed by Showroom Manager</span>
+        </div>
+      </div>
+
+      {/* -------------------------------------------------------------
+          1b. FULL-TOP FILTER SECTION (ABOVE EMPLOYEE NAME)
+      ------------------------------------------------------------- */}
+      <div className="bg-white border border-[#E4DFD4] rounded-2xl p-4 shadow-2xs space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs font-bold text-[#737373] mr-1 flex items-center gap-1">
+              <Filter className="w-3.5 h-3.5" />
+              <span>Presets:</span>
+            </span>
+            {[
+              { id: 'all', label: 'All Dates' },
+              { id: 'today', label: 'Today' },
+              { id: 'yesterday', label: 'Yesterday' },
+              { id: 'this_week', label: 'This Week' },
+              { id: 'this_month', label: 'This Month' },
+            ].map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleCustDatePreset(preset.id)}
+                className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  custDatePreset === preset.id
+                    ? 'bg-[#7E22CE] text-white shadow-2xs'
+                    : 'bg-[#F5F4F0] text-[#5E5A52] hover:bg-[#EAE8E1]'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 sm:w-64">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8A8479]" />
+              <input
+                type="text"
+                value={custSearchTerm}
+                onChange={(e) => setCustSearchTerm(e.target.value)}
+                placeholder="Search customer, phone, notes..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-medium text-[#1D1D1B]"
+              />
+              {custSearchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setCustSearchTerm('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8A8479] hover:text-[#1D1D1B]"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            {isCustFiltered && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCustSearchTerm('');
+                  setCustStatusFilter('all');
+                  setCustApprovalFilter('all');
+                  setCustSourceFilter('all');
+                  handleCustDatePreset('all');
+                }}
+                className="px-2.5 py-1.5 text-xs font-bold text-[#C24141] bg-[#FDECEC] hover:bg-[#FCD8D8] rounded-xl flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Reset</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#F0EFEA] text-xs">
+          <div className="flex items-center gap-1.5">
+            <span className="font-bold text-[#737373]">Status:</span>
+            <select
+              value={custStatusFilter}
+              onChange={(e) => setCustStatusFilter(e.target.value)}
+              className="px-2.5 py-1 rounded-lg border border-[#E4DFD4] bg-white text-xs font-bold text-[#1D1D1B] cursor-pointer"
+            >
+              <option value="all">All Statuses (Show All)</option>
+              <option value="Walkin">Walkin</option>
+              <option value="Sold">Sold</option>
+              <option value="Exchange">Exchange</option>
+              <option value="In Hold / Follow Up">In Hold / Follow Up</option>
+              <option value="Lost">Lost</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="font-bold text-[#737373]">From:</span>
+            <input
+              type="date"
+              value={custFromDate}
+              onChange={(e) => {
+                setCustFromDate(e.target.value);
+                setCustDatePreset('custom');
+              }}
+              className="px-2.5 py-1 rounded-lg border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-medium cursor-pointer"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="font-bold text-[#737373]">To:</span>
+            <input
+              type="date"
+              value={custToDate}
+              onChange={(e) => {
+                setCustToDate(e.target.value);
+                setCustDatePreset('custom');
+              }}
+              className="px-2.5 py-1 rounded-lg border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-medium cursor-pointer"
+            />
+          </div>
+
+          <div className="ml-auto text-[11px] text-[#737373] font-medium">
+            Showing <strong className="text-[#1D1D1B]">{filteredCustomers.length}</strong> of{' '}
+            {customer_activities.length} interactions
+          </div>
         </div>
       </div>
 
@@ -298,12 +487,12 @@ export const AdminEmployeeDetailPage: React.FC = () => {
           className="bg-white border border-[#E4DFD4] rounded-2xl p-4 shadow-2xs space-y-1 cursor-pointer hover:border-[#7E22CE] transition-colors"
         >
           <div className="flex items-center justify-between text-[#B97855]">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#5E5A52]">Review Points</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#5E5A52]">Total Points</span>
             <Star className="w-4 h-4 fill-[#B97855] text-[#B97855]" />
           </div>
           <p className="text-xl font-black text-[#1D1D1B]">{employee.total_points ?? employee.reviews_count ?? 0} pts</p>
           <p className="text-[10px] text-[#5E5A52] font-semibold">
-            G:{employee.google_review_points ?? 0} • V:{employee.video_review_points ?? 0} • F:{employee.feedback_points ?? 0} ({(employee.average_rating || 5.0).toFixed(1)}★)
+            Schemes &amp; Sales Conversions
           </p>
         </div>
 
@@ -467,25 +656,7 @@ export const AdminEmployeeDetailPage: React.FC = () => {
         </div>
 
         {/* ---------------- TAB 1: CUSTOMERS ---------------- */}
-        {activeTab === 'customers' && (() => {
-          const filteredCustomers = customer_activities.filter((c: any) => {
-            const q = custSearchTerm.trim().toLowerCase();
-            const matchSearch =
-              !q ||
-              (c.customer_name || '').toLowerCase().includes(q) ||
-              (c.phone_number || '').toLowerCase().includes(q) ||
-              (c.whatsapp_number || '').toLowerCase().includes(q) ||
-              (c.notes || '').toLowerCase().includes(q);
-            const matchStatus = custStatusFilter === 'all' || (c.status || '') === custStatusFilter;
-            const matchApproval = custApprovalFilter === 'all' || (c.approval_status || 'PENDING') === custApprovalFilter;
-            const src = c.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : (c.visit_source || '');
-            const matchSource = custSourceFilter === 'all' || src === custSourceFilter;
-            const matchFrom = !custFromDate || (c.activity_date && c.activity_date >= custFromDate);
-            const matchTo = !custToDate || (c.activity_date && c.activity_date <= custToDate);
-            return matchSearch && matchStatus && matchApproval && matchSource && matchFrom && matchTo;
-          });
-
-          return (
+        {activeTab === 'customers' && (
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h3 className="text-sm font-bold text-[#1D1D1B]">
@@ -493,30 +664,8 @@ export const AdminEmployeeDetailPage: React.FC = () => {
               </h3>
             </div>
 
-            {/* Filters */}
+            {/* Extra Tab Filters (Approval & Source) */}
             <div className="p-3 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4] flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 min-w-[180px]">
-                <Search className="w-3.5 h-3.5 text-[#8A8479] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={custSearchTerm}
-                  onChange={(e) => setCustSearchTerm(e.target.value)}
-                  placeholder="Search customer, phone, WhatsApp..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-[#E4DFD4] bg-white text-xs font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#7E22CE]"
-                />
-              </div>
-              <select
-                value={custStatusFilter}
-                onChange={(e) => setCustStatusFilter(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-[#E4DFD4] bg-white text-xs font-bold text-[#1D1D1B] cursor-pointer"
-              >
-                <option value="all">All Status</option>
-                <option value="Sold">Sold</option>
-                <option value="Exchange">Exchange</option>
-                <option value="In Hold / Follow Up">In Hold / Follow Up</option>
-                <option value="Walkin">Walkin</option>
-                <option value="Lost">Lost</option>
-              </select>
               <select
                 value={custApprovalFilter}
                 onChange={(e) => setCustApprovalFilter(e.target.value)}
@@ -539,37 +688,6 @@ export const AdminEmployeeDetailPage: React.FC = () => {
                 <option value="Outdoor Marketing">Outdoor Marketing</option>
                 <option value="Reference">Reference</option>
               </select>
-              <input
-                type="date"
-                value={custFromDate}
-                onChange={(e) => setCustFromDate(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-[#E4DFD4] bg-white text-xs font-semibold"
-                title="From Date"
-              />
-              <span className="text-[11px] text-[#8A8479] font-bold">to</span>
-              <input
-                type="date"
-                value={custToDate}
-                onChange={(e) => setCustToDate(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-[#E4DFD4] bg-white text-xs font-semibold"
-                title="To Date"
-              />
-              {(custSearchTerm || custStatusFilter !== 'all' || custApprovalFilter !== 'all' || custSourceFilter !== 'all' || custFromDate || custToDate) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCustSearchTerm('');
-                    setCustStatusFilter('all');
-                    setCustApprovalFilter('all');
-                    setCustSourceFilter('all');
-                    setCustFromDate('');
-                    setCustToDate('');
-                  }}
-                  className="px-2.5 py-1.5 rounded-xl bg-white border border-[#E4DFD4] text-xs font-bold text-[#DC2626] cursor-pointer"
-                >
-                  Clear
-                </button>
-              )}
             </div>
 
             {filteredCustomers.length === 0 ? (
@@ -659,8 +777,7 @@ export const AdminEmployeeDetailPage: React.FC = () => {
               </div>
             )}
           </div>
-          );
-        })()}
+        )}
 
         {/* ---------------- TAB: CUSTOMER CALLS (CALLS DONE & PENDING) ---------------- */}
         {activeTab === 'calls' && (

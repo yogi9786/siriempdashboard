@@ -21,6 +21,7 @@ import { SCHEMES, SchemeName } from '../../../constants/schemes';
 import { getMediaUrl } from '../../../utils/media';
 import api from '../../../api/client';
 import { useToast } from '../../../context/ToastContext';
+import { SchemeReminderDatePicker } from '../../../components/schemes/SchemeReminderDatePicker';
 
 export interface OutdoorModalCustomerData {
   id?: number;
@@ -51,6 +52,7 @@ export interface OutdoorModalCustomerData {
   status: string;
   notes: string;
   note_notification_date?: string;
+  note_notification_time?: string;
 }
 
 interface EmployeeOutdoorCustomerModalProps {
@@ -145,6 +147,7 @@ export const EmployeeOutdoorCustomerModal: React.FC<EmployeeOutdoorCustomerModal
         status: form.status || (form.is_converted ? 'Converted' : 'Outdoor Marketing'),
         notes: form.notes?.trim() || undefined,
         note_notification_date: form.note_notification_date || undefined,
+        note_notification_time: form.note_notification_time || undefined,
       };
 
       await api.post('/api/v1/employee/outdoor/customer', payload);
@@ -213,7 +216,7 @@ export const EmployeeOutdoorCustomerModal: React.FC<EmployeeOutdoorCustomerModal
               <input
                 type="text"
                 required
-                placeholder="e.g. Yelahanka Old Town Market"
+                placeholder="Enter area / locality"
                 value={form.area_name}
                 onChange={(e) => setForm({ ...form, area_name: e.target.value })}
                 className="w-full bg-[#FAF8F5] border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs text-[#1D1D1B] font-medium focus:border-[#21845F] focus:outline-hidden"
@@ -244,7 +247,7 @@ export const EmployeeOutdoorCustomerModal: React.FC<EmployeeOutdoorCustomerModal
               </label>
               <input
                 type="tel"
-                placeholder="e.g. 9876543210"
+                placeholder="Enter phone number"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 className="w-full bg-[#FAF8F5] border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs text-[#1D1D1B] font-mono focus:border-[#21845F] focus:outline-hidden"
@@ -423,7 +426,7 @@ export const EmployeeOutdoorCustomerModal: React.FC<EmployeeOutdoorCustomerModal
                       step="any"
                       value={form.scheme_amount || ''}
                       onChange={(e) => setForm({ ...form, scheme_amount: e.target.value })}
-                      placeholder="e.g. 5000"
+                      placeholder="Enter monthly amount"
                       className="w-full text-xs bg-white border border-[#CBD5E1] rounded-xl px-2.5 py-2 font-mono text-[#1D1D1B] focus:border-[#D97706]"
                     />
                   </div>
@@ -436,7 +439,7 @@ export const EmployeeOutdoorCustomerModal: React.FC<EmployeeOutdoorCustomerModal
                       type="text"
                       value={form.scheme_notes || ''}
                       onChange={(e) => setForm({ ...form, scheme_notes: e.target.value })}
-                      placeholder="e.g. Gold lock rate option"
+                      placeholder="Enter price notes"
                       className="w-full text-xs bg-white border border-[#CBD5E1] rounded-xl px-2.5 py-2 text-[#1D1D1B] focus:border-[#D97706]"
                     />
                   </div>
@@ -444,13 +447,11 @@ export const EmployeeOutdoorCustomerModal: React.FC<EmployeeOutdoorCustomerModal
                   <div>
                     <label className="text-[11px] font-bold text-[#7E22CE] mb-1 flex items-center gap-1">
                       <Calendar className="w-3 h-3 text-[#7E22CE]" />
-                      <span>Calendar Reminder Date</span>
+                      <span>Calendar Reminder Date (1–28)</span>
                     </label>
-                    <input
-                      type="date"
+                    <SchemeReminderDatePicker
                       value={form.scheme_reminder_date || ''}
-                      onChange={(e) => setForm({ ...form, scheme_reminder_date: e.target.value })}
-                      className="w-full text-xs bg-white border border-[#CBD5E1] rounded-xl px-2.5 py-2 font-medium text-[#1D1D1B] focus:border-[#7E22CE] cursor-pointer"
+                      onChange={(val) => setForm({ ...form, scheme_reminder_date: val })}
                     />
                   </div>
                 </div>
@@ -459,249 +460,15 @@ export const EmployeeOutdoorCustomerModal: React.FC<EmployeeOutdoorCustomerModal
                   <Award className="w-4 h-4 text-[#D97706] shrink-0" />
                   <span>
                     {form.scheme_name.toUpperCase().includes('NIDHI')
-                      ? 'Nidhi Scheme Auto-Alert: 10 monthly payment reminders will be auto-scheduled for manager notifications.'
-                      : 'Gold Scheme Auto-Alert: Monthly payment reminders (11 installments) will be auto-scheduled for manager notifications.'}
+                      ? 'Nidhi Scheme Auto-Alert: 10 monthly reminders (Days 1–28 only) will notify you & your manager every month on this date.'
+                      : 'Gold Scheme Auto-Alert: 11 monthly reminders (Days 1–28 only) will notify you & your manager every month on this date.'}
                   </span>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Row 6: Field Photo Proof */}
-          <div>
-            <label className="block text-xs font-bold text-[#5E5A52] uppercase mb-1 flex items-center gap-1">
-              <Camera className="w-3.5 h-3.5 text-[#21845F]" />
-              <span>Field Photo Proof (1)</span>
-            </label>
-            {form.photo_url ? (
-              <div className="flex items-center gap-2 bg-[#FAF8F5] border border-[#C5E3D5] rounded-xl p-2 shadow-2xs">
-                <img
-                  src={getMediaUrl(form.photo_url)}
-                  alt="Field Proof Preview"
-                  className="w-12 h-12 object-cover rounded-lg border border-[#E6E1D6] shrink-0"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-[#21845F] truncate">Field Photo Attached</p>
-                  <p className="text-[10px] text-[#8A8479]">Ready to submit</p>
-                </div>
-                <div className="flex items-center gap-1 shrink-0 pr-1">
-                  <button
-                    type="button"
-                    onClick={() => setViewProofUrl(getMediaUrl(form.photo_url))}
-                    className="p-1.5 rounded-lg bg-[#E8F4EE] hover:bg-[#D1FAE5] text-[#21845F] transition-all cursor-pointer"
-                    title="View Photo"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setForm({ ...form, photo_url: '' })}
-                    className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 transition-all cursor-pointer"
-                    title="Remove Photo"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <label className="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-xl border border-dashed border-[#CBD5E1] hover:border-[#21845F] bg-[#FAF8F5] hover:bg-[#E8F4EE] text-xs font-bold text-[#21845F] cursor-pointer transition-all shadow-2xs">
-                {isUploadingFile ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-[#21845F]" />
-                ) : (
-                  <Camera className="w-4 h-4 text-[#21845F]" />
-                )}
-                <span>{isUploadingFile ? 'Uploading photo...' : '+ Upload Field Photo (1)'}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={(e) => {
-                    if (e.target.files?.[0]) handleUploadFile('photo_url', e.target.files[0]);
-                  }}
-                  disabled={isUploadingFile}
-                  className="hidden"
-                />
-              </label>
-            )}
-          </div>
-
-          {/* Row 7: Google Review Box */}
-          <div className={`p-3.5 rounded-2xl border transition-all ${
-            form.has_google_review ? 'bg-[#FEFCE8] border-[#CA8A04]' : 'bg-[#FAF8F5] border-[#E6E1D6]'
-          }`}>
-            <label className="inline-flex items-center gap-2 text-xs font-bold text-[#1D1D1B] cursor-pointer mb-2">
-              <input
-                type="checkbox"
-                checked={form.has_google_review}
-                onChange={(e) => setForm({ ...form, has_google_review: e.target.checked })}
-                className="w-4 h-4 text-[#CA8A04] rounded border-[#CBD5E1] focus:ring-[#CA8A04]"
-              />
-              <span className="flex items-center gap-1 text-[#854D0E] font-black">
-                <Star className="w-4 h-4 fill-[#CA8A04] text-[#CA8A04]" />
-                <span>Google 5-Star Review Given</span>
-              </span>
-            </label>
-
-            {form.has_google_review && (
-              <div className="space-y-2 mt-2 pt-2 border-t border-[#FDE047]">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-[#854D0E]">Rating:</span>
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setForm({ ...form, google_review_rating: star })}
-                      className="p-0.5 cursor-pointer"
-                    >
-                      <Star
-                        className={`w-4 h-4 ${
-                          star <= (form.google_review_rating || 5)
-                            ? 'fill-[#F59E0B] text-[#F59E0B]'
-                            : 'text-gray-300'
-                        }`}
-                      />
-                    </button>
-                  ))}
-                </div>
-                <input
-                  type="text"
-                  placeholder="Review summary or text..."
-                  value={form.google_review_text}
-                  onChange={(e) => setForm({ ...form, google_review_text: e.target.value })}
-                  className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-xl text-xs text-[#1D1D1B] focus:border-[#CA8A04] focus:outline-hidden"
-                />
-
-                {form.google_review_screenshot ? (
-                  <div className="flex items-center gap-2 bg-white border border-[#FDE68A] rounded-xl p-2 shadow-2xs">
-                    <img
-                      src={getMediaUrl(form.google_review_screenshot)}
-                      alt="Review Proof"
-                      className="w-10 h-10 object-cover rounded-lg border border-[#E6E1D6] shrink-0"
-                    />
-                    <p className="text-xs font-bold text-[#854D0E] flex-1 truncate">Screenshot Attached</p>
-                    <button
-                      type="button"
-                      onClick={() => setViewProofUrl(getMediaUrl(form.google_review_screenshot))}
-                      className="p-1.5 text-[#854D0E] hover:bg-[#FEF3C7] rounded-lg cursor-pointer"
-                      title="View"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setForm({ ...form, google_review_screenshot: '' })}
-                      className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
-                      title="Remove"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <label className="flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-xl border border-dashed border-[#CA8A04]/50 bg-white hover:bg-[#FEFCE8] text-xs font-bold text-[#854D0E] cursor-pointer transition-all">
-                    <Camera className="w-4 h-4" />
-                    <span>+ Upload Review Screenshot</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        if (e.target.files?.[0]) handleUploadFile('google_review_screenshot', e.target.files[0]);
-                      }}
-                    />
-                  </label>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Row 8: Customer Feedback Box */}
-          <div className={`p-3.5 rounded-2xl border transition-all ${
-            form.has_customer_feedback ? 'bg-[#FAF5FF] border-[#A855F7]' : 'bg-[#FAF8F5] border-[#E6E1D6]'
-          }`}>
-            <label className="inline-flex items-center gap-2 text-xs font-bold text-[#1D1D1B] cursor-pointer mb-2">
-              <input
-                type="checkbox"
-                checked={form.has_customer_feedback}
-                onChange={(e) => setForm({ ...form, has_customer_feedback: e.target.checked })}
-                className="w-4 h-4 text-[#7E22CE] rounded border-[#CBD5E1] focus:ring-[#7E22CE]"
-              />
-              <span className="flex items-center gap-1 text-[#7E22CE] font-black">
-                <MessageSquareHeart className="w-4 h-4 text-[#7E22CE]" />
-                <span>Customer Feedback Recorded</span>
-              </span>
-            </label>
-
-            {form.has_customer_feedback && (
-              <div className="space-y-2 mt-2 pt-2 border-t border-[#E9D5FF]">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-[#7E22CE]">Rating:</span>
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setForm({ ...form, feedback_rating: star })}
-                      className="p-0.5 cursor-pointer"
-                    >
-                      <Star
-                        className={`w-4 h-4 ${
-                          star <= (form.feedback_rating || 5)
-                            ? 'fill-[#7E22CE] text-[#7E22CE]'
-                            : 'text-gray-300'
-                        }`}
-                      />
-                    </button>
-                  ))}
-                </div>
-                <input
-                  type="text"
-                  placeholder="Customer feedback notes, collection impressions..."
-                  value={form.feedback_text}
-                  onChange={(e) => setForm({ ...form, feedback_text: e.target.value })}
-                  className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-xl text-xs text-[#1D1D1B] focus:border-[#7E22CE] focus:outline-hidden"
-                />
-
-                {form.customer_feedback_proof ? (
-                  <div className="flex items-center gap-2 bg-white border border-[#E9D5FF] rounded-xl p-2 shadow-2xs">
-                    <div className="w-10 h-10 rounded-lg bg-[#FAF5FF] border border-[#D8B4FE] flex items-center justify-center shrink-0 text-sm">
-                      {form.customer_feedback_proof.match(/\.(mp4|webm|mov|avi)$/i) ? '🎬' : '🖼️'}
-                    </div>
-                    <p className="text-xs font-bold text-[#7E22CE] flex-1 truncate">Feedback Proof Attached</p>
-                    <button
-                      type="button"
-                      onClick={() => setViewProofUrl(getMediaUrl(form.customer_feedback_proof))}
-                      className="p-1.5 text-[#7E22CE] hover:bg-[#FAF5FF] rounded-lg cursor-pointer"
-                      title="View"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setForm({ ...form, customer_feedback_proof: '' })}
-                      className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
-                      title="Remove"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <label className="flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-xl border border-dashed border-[#A855F7]/50 bg-white hover:bg-[#FAF5FF] text-xs font-bold text-[#7E22CE] cursor-pointer transition-all">
-                    <Camera className="w-4 h-4" />
-                    <span>+ Upload Feedback Proof (Photo/Video)</span>
-                    <input
-                      type="file"
-                      accept="image/*,video/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        if (e.target.files?.[0]) handleUploadFile('customer_feedback_proof', e.target.files[0]);
-                      }}
-                    />
-                  </label>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Row 9: DISCUSSION NOTES + CALENDAR REMINDER DATE */}
+          {/* Row 6: DISCUSSION NOTES + CALENDAR REMINDER DATE & TIME */}
           <div className="space-y-2 p-3.5 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
             <div>
               <label className="block text-xs font-bold text-[#1E293B] uppercase mb-1 flex items-center gap-1">
@@ -717,13 +484,13 @@ export const EmployeeOutdoorCustomerModal: React.FC<EmployeeOutdoorCustomerModal
               />
             </div>
 
-            {/* Note Calendar Reminder Date */}
+            {/* Note Calendar Reminder Date & Time */}
             <div className="pt-2 border-t border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#2563EB]">
                 <BellRing className="w-4 h-4 text-[#2563EB] shrink-0" />
-                <span>Note Calendar Reminder / Notify Date:</span>
+                <span>Note Calendar Reminder / Notify Date &amp; Time:</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <input
                   type="date"
                   value={form.note_notification_date || ''}
@@ -731,10 +498,17 @@ export const EmployeeOutdoorCustomerModal: React.FC<EmployeeOutdoorCustomerModal
                   className="bg-white border border-[#93C5FD] rounded-xl px-3 py-1.5 text-xs text-[#1D1D1B] font-bold focus:border-[#2563EB] focus:outline-hidden cursor-pointer"
                   title="Select reminder date for this note"
                 />
-                {form.note_notification_date && (
+                <input
+                  type="time"
+                  value={form.note_notification_time || ''}
+                  onChange={(e) => setForm({ ...form, note_notification_time: e.target.value })}
+                  className="bg-white border border-[#93C5FD] rounded-xl px-3 py-1.5 text-xs text-[#1D1D1B] font-bold focus:border-[#2563EB] focus:outline-hidden cursor-pointer"
+                  title="Select reminder time for this note"
+                />
+                {(form.note_notification_date || form.note_notification_time) && (
                   <button
                     type="button"
-                    onClick={() => setForm({ ...form, note_notification_date: '' })}
+                    onClick={() => setForm({ ...form, note_notification_date: '', note_notification_time: '' })}
                     className="text-[11px] text-red-600 hover:underline font-bold"
                   >
                     Clear
@@ -743,7 +517,7 @@ export const EmployeeOutdoorCustomerModal: React.FC<EmployeeOutdoorCustomerModal
               </div>
             </div>
             <p className="text-[10px] text-[#64748B]">
-              📅 When a date is selected, a live reminder alert is scheduled for you and your branch manager on that date.
+              📅 When a date &amp; time is selected, a live reminder alert is scheduled for you and your branch manager.
             </p>
           </div>
 

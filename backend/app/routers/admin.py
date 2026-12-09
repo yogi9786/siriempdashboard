@@ -2126,7 +2126,7 @@ def list_admin_customer_activities(
                 "customers_count": act.customers_count or 1,
                 "breakdown": act.breakdown,
                 "breakdown_summary": clean_act_bd,
-                "approval_status": getattr(act, "approval_status", "APPROVED") or "APPROVED",
+                "approval_status": getattr(act, "approval_status", "PENDING") or "PENDING",
                 "reviewed_by_id": rev_by_id,
                 "reviewed_by_name": rev_by_name,
                 "reviewed_at": act.reviewed_at.isoformat() if getattr(act, "reviewed_at", None) else None,
@@ -3309,6 +3309,23 @@ def get_admin_outdoor_customers(
     for r in records:
         branch = r.branch
         emp = r.marketing_employee
+        tag = f"[Outdoor Customer #{r.id}]"
+        linked_act = (
+            db.query(CustomerActivity)
+            .filter(
+                CustomerActivity.branch_id == r.branch_id,
+                CustomerActivity.notes.like(f"%{tag}%"),
+            )
+            .first()
+        )
+        if linked_act:
+            app_status = (linked_act.approval_status or "PENDING").upper()
+            rej_reason = linked_act.rejection_reason
+        else:
+            r_st = (r.status or "").strip().lower()
+            app_status = "REJECTED" if r_st == "rejected" else ("APPROVED" if r.is_converted or r_st in ("approved", "converted", "closed") else "PENDING")
+            rej_reason = None
+
         result.append({
             "id": r.id,
             "branch_id": r.branch_id,
@@ -3329,12 +3346,59 @@ def get_admin_outdoor_customers(
             "scheme_name": r.scheme_name,
             "date": r.date,
             "status": "Converted" if r.is_converted else (r.status or "Attended"),
+            "approval_status": app_status,
+            "rejection_reason": rej_reason,
             "notes": r.notes,
             "created_at": r.created_at,
             "updated_at": r.updated_at,
         })
 
     return result
+
+
+@router.post("/outdoor/customers/{customer_id}/review", summary="Approve or reject an outdoor customer log by Admin")
+def review_admin_outdoor_customer(
+    customer_id: int,
+    payload: dict = Body(...),
+    current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
+    db: Session = Depends(get_db),
+):
+    from backend.app.routers.outdoor_marketing import _sync_outdoor_customer_to_activity
+    from backend.app.routers.customers import _sync_activity_subrecords
+
+    customer = db.query(OutdoorMarketingCustomer).filter(OutdoorMarketingCustomer.id == customer_id).first()
+    if not customer:
+        raise HTTPException(status_code=404, detail="Outdoor customer not found.")
+
+    action = (payload.get("action") or payload.get("status") or "").strip().upper()
+    if action in ("APPROVE", "APPROVED"):
+        target_status = "APPROVED"
+        customer.status = "Converted" if customer.is_converted else "Approved"
+    elif action in ("REJECT", "REJECTED"):
+        target_status = "REJECTED"
+        customer.status = "Rejected"
+    else:
+        raise HTTPException(status_code=400, detail="Action must be APPROVE or REJECT.")
+
+    reason = (payload.get("rejection_reason") or payload.get("notes") or "").strip() or None
+    customer.updated_by_manager = True
+
+    act = _sync_outdoor_customer_to_activity(customer, db, approval_status=target_status)
+    if act:
+        act.approval_status = target_status
+        act.reviewed_by_id = None
+        act.reviewed_at = datetime.now(timezone.utc)
+        act.rejection_reason = reason if target_status == "REJECTED" else None
+        db.flush()
+        _sync_activity_subrecords(act, db)
+
+    commit_or_rollback(db, "Failed to review outdoor customer.")
+    return {
+        "id": customer.id,
+        "approval_status": target_status,
+        "rejection_reason": reason if target_status == "REJECTED" else None,
+        "message": f"Outdoor customer #{customer.id} marked as {target_status}.",
+    }
 
 
 @router.get("/outdoor/customers/export-csv", summary="Super Admin Export Outdoor Customers Leads to CSV")
@@ -3579,5 +3643,94 @@ def review_admin_leave(
         "reviewed_by_name": req.reviewed_by_name,
         "rejection_reason": req.rejection_reason,
         "message": f"Leave request #{req.id} marked as {decision}.",
+    }
+
+
+@router.get("/notifications", summary="Get live Super Admin notifications for assignments and pending reviews")
+def get_admin_notifications(
+    branch_id: Optional[int] = Query(None, description="Optional branch filter"),
+    current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
+    db: Session = Depends(get_db),
+):
+    from backend.app.models.hr import EmployeeLeaveRequest
+
+    act_q = db.query(CustomerActivity)
+    leave_q = db.query(EmployeeLeaveRequest)
+    if branch_id:
+        act_q = act_q.filter(CustomerActivity.branch_id == branch_id)
+        leave_q = leave_q.filter(EmployeeLeaveRequest.branch_id == branch_id)
+
+    assigned_acts = (
+        act_q.filter(
+            or_(
+                CustomerActivity.assigned_to_admin == True,
+                CustomerActivity.assigned_to_role == "ADMIN",
+            )
+        )
+        .order_by(CustomerActivity.assigned_at.desc(), CustomerActivity.id.desc())
+        .limit(20)
+        .all()
+    )
+
+    assigned_leaves = (
+        leave_q.filter(EmployeeLeaveRequest.assigned_to_role == "ADMIN")
+        .order_by(EmployeeLeaveRequest.assigned_at.desc(), EmployeeLeaveRequest.id.desc())
+        .limit(20)
+        .all()
+    )
+
+    pending_activities_count = act_q.filter(CustomerActivity.approval_status == "PENDING").count()
+    pending_leaves_count = leave_q.filter(EmployeeLeaveRequest.status == "PENDING").count()
+    pending_outdoor_count = act_q.filter(
+        CustomerActivity.approval_status == "PENDING",
+        CustomerActivity.notes.like("%[Outdoor Customer #%"),
+    ).count()
+
+    items = []
+    for a in assigned_acts:
+        b_name = a.branch.name if getattr(a, "branch", None) else "Showroom"
+        emp_name = a.employee.full_name if getattr(a, "employee", None) else "Staff"
+        assigned_by = getattr(a, "assigned_by_name", None) or getattr(a, "assigned_to_admin_by", None) or "Manager"
+        st = (a.approval_status or "PENDING").upper()
+        items.append({
+            "id": f"act_{a.id}",
+            "category": "customer_activity",
+            "title": f"Customer Log: {a.customer_name or 'Walk-in'}",
+            "subtitle": f"{emp_name} • {b_name}",
+            "assigned_by_name": assigned_by,
+            "status": st,
+            "date": str(a.activity_date),
+            "timestamp": (a.assigned_at or a.updated_at or a.created_at).isoformat() if (a.assigned_at or a.updated_at or a.created_at) else "",
+            "route": "/admin/customer-activities",
+        })
+
+    for lr in assigned_leaves:
+        b_name = lr.branch.name if getattr(lr, "branch", None) else "Showroom"
+        emp_name = lr.employee.full_name if getattr(lr, "employee", None) else "Staff"
+        assigned_by = getattr(lr, "assigned_by_name", None) or "Manager / HR"
+        st = (lr.status or "PENDING").upper()
+        items.append({
+            "id": f"leave_{lr.id}",
+            "category": "leave",
+            "title": f"Leave Request: {lr.subject or lr.leave_type}",
+            "subtitle": f"{emp_name} ({lr.days_count}d) • {b_name}",
+            "assigned_by_name": assigned_by,
+            "status": st,
+            "date": f"{lr.from_date}",
+            "timestamp": (lr.assigned_at or lr.updated_at or lr.created_at).isoformat() if (lr.assigned_at or lr.updated_at or lr.created_at) else "",
+            "route": "/admin/leaves",
+        })
+
+    items.sort(key=lambda x: x["timestamp"], reverse=True)
+    assigned_pending_count = sum(1 for i in items if i["status"] == "PENDING")
+    total_count = pending_activities_count + pending_leaves_count
+
+    return {
+        "total_count": total_count,
+        "assigned_pending_count": assigned_pending_count,
+        "pending_activities_count": pending_activities_count,
+        "pending_outdoor_count": pending_outdoor_count,
+        "pending_leaves_count": pending_leaves_count,
+        "items": items[:25],
     }
 

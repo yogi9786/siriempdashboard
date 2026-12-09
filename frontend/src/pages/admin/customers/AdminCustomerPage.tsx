@@ -336,7 +336,7 @@ export const AdminCustomerPage: React.FC = () => {
               label="Customer Full Name"
               value={addName}
               onChange={(e) => setAddName(e.target.value)}
-              placeholder="e.g. Smt. Lakshmi Devi"
+              placeholder="Enter customer name"
               required
             />
 
@@ -345,7 +345,7 @@ export const AdminCustomerPage: React.FC = () => {
                 label="Phone Number"
                 value={addPhone}
                 onChange={(e) => setAddPhone(e.target.value)}
-                placeholder="e.g. 9845012345"
+                placeholder="Enter mobile number"
                 required
               />
               <Input
@@ -353,7 +353,7 @@ export const AdminCustomerPage: React.FC = () => {
                 type="email"
                 value={addEmail}
                 onChange={(e) => setAddEmail(e.target.value)}
-                placeholder="e.g. lakshmi@gmail.com"
+                placeholder="Enter email address"
               />
             </div>
 
@@ -362,7 +362,7 @@ export const AdminCustomerPage: React.FC = () => {
                 label="City / Locality"
                 value={addCity}
                 onChange={(e) => setAddCity(e.target.value)}
-                placeholder="e.g. Bangalore"
+                placeholder="Enter city"
               />
               <Select
                 label="Registered Showroom Branch"

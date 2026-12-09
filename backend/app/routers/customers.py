@@ -450,6 +450,11 @@ def _add_months(orig_date: date, months: int) -> date:
     return date(year, month, day)
 
 
+def _clamp_scheme_day_28(d: date) -> date:
+    """Cap reminder day to 28 so monthly reminders never hit 29, 30, 31 or leap-year issues."""
+    return d.replace(day=min(d.day, 28))
+
+
 def _sync_activity_subrecords(record: CustomerActivity, db: Session) -> None:
     """Sync individual customer scheme records, google reviews, direct feedbacks, and scheme payment reminders from breakdown."""
     if not record.breakdown:
@@ -550,16 +555,16 @@ def _sync_activity_subrecords(record: CustomerActivity, db: Session) -> None:
                     )
                     db.add(sr)
 
-                # Scheme Payment Reminders: Auto-added when saved
+                # Scheme Payment Reminders: Auto-added when saved (day capped at 28 for Feb/leap-year safety)
                 # Nidhi scheme is exactly 10 months; other 2 schemes are 11 months
                 rem_date_str = item.get("scheme_reminder_date") or item.get("reminder_date")
                 if rem_date_str:
                     try:
-                        start_due = date.fromisoformat(str(rem_date_str).split("T")[0])
+                        start_due = _clamp_scheme_day_28(date.fromisoformat(str(rem_date_str).split("T")[0]))
                     except Exception:
-                        start_due = _add_months(act_date, 1)
+                        start_due = _clamp_scheme_day_28(_add_months(act_date, 1))
                 else:
-                    start_due = _add_months(act_date, 1)
+                    start_due = _clamp_scheme_day_28(_add_months(act_date, 1))
 
                 if "NIDHI" in s_name.upper():
                     total_inst = 10
@@ -868,9 +873,50 @@ def _build_activity_response(
         assigned_at=eff_at,
         assignment_history=hist,
         can_review=can_review,
+        manager_note=getattr(record, 'manager_note', None),
+        manager_note_by=getattr(record, 'manager_note_by', None),
+        manager_note_at=getattr(record, 'manager_note_at', None),
         created_at=record.created_at,
         updated_at=record.updated_at,
     )
+
+
+@router.post("/{record_id:int}/manager-note", response_model=CustomerActivityResponse, summary="Add a manager note on a customer log and notify the employee")
+def add_manager_note_to_activity(
+    record_id: int,
+    payload: dict = Body(...),
+    current_user: User = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+):
+    note_clean = (payload.get("note") or "").strip()
+    if not note_clean:
+        raise HTTPException(status_code=400, detail="Please enter a note.")
+
+    record = (
+        db.query(CustomerActivity)
+        .filter(
+            CustomerActivity.id == record_id,
+            or_(
+                CustomerActivity.branch_id == current_user.branch_id,
+                and_(
+                    CustomerActivity.assigned_to_role == "MANAGER",
+                    CustomerActivity.assigned_to_user_id == current_user.id,
+                ),
+            ),
+        )
+        .first()
+    )
+    if not record:
+        raise HTTPException(status_code=404, detail="Customer activity record not found.")
+
+    now_utc = datetime.now(timezone.utc)
+    record.manager_note = note_clean
+    record.manager_note_by = current_user.full_name
+    record.manager_note_at = now_utc
+    record.updated_at = now_utc
+    commit_or_rollback(db, "Failed to save manager note.")
+    db.refresh(record)
+    return _build_activity_response(record, current_user_id=current_user.id)
 
 
 @router.post("/{record_id:int}/assign", response_model=CustomerActivityResponse, summary="Assign customer log to Admin, HR, or a Manager")

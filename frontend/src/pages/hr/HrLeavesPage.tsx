@@ -16,6 +16,7 @@ import {
 import api from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { EmployeeLeaveRequest } from '../../types';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
 export const HrLeavesPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -23,6 +24,12 @@ export const HrLeavesPage: React.FC = () => {
 
   const [leaves, setLeaves] = useState<EmployeeLeaveRequest[]>([]);
   const [assignees, setAssignees] = useState<Array<{ role: string; user_id: number | null; name: string; label: string }>>([]);
+  const [pendingAssign, setPendingAssign] = useState<{
+    leaveId: number;
+    value: string;
+    targetLabel: string;
+    employeeName: string;
+  } | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [branchFilter, setBranchFilter] = useState<string>(
     searchParams.get('branch')?.toUpperCase() || 'ALL'
@@ -483,17 +490,27 @@ export const HrLeavesPage: React.FC = () => {
                                 defaultValue=""
                                 disabled={isProcessing}
                                 onChange={(e) => {
-                                  handleAssignLeave(req.id, e.target.value);
+                                  const val = e.target.value;
+                                  const targetLabel = e.target.options[e.target.selectedIndex]?.text || val;
                                   e.target.value = '';
+                                  if (!val) return;
+                                  setPendingAssign({
+                                    leaveId: req.id,
+                                    value: val,
+                                    targetLabel,
+                                    employeeName: req.employee_name || 'Employee',
+                                  });
                                 }}
                                 className="px-2 py-1 rounded-lg bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold cursor-pointer"
                               >
                                 <option value="">Assign...</option>
-                                {assignees.map((a) => (
-                                  <option key={`${a.role}-${a.user_id ?? 'none'}`} value={`${a.role}::${a.user_id ?? 'null'}`}>
-                                    {a.label}
-                                  </option>
-                                ))}
+                                {assignees
+                                  .filter((a) => a.role !== 'MANAGER' || (a as any).branch_id === req.branch_id)
+                                  .map((a) => (
+                                    <option key={`${a.role}-${a.user_id ?? 'none'}`} value={`${a.role}::${a.user_id ?? 'null'}`}>
+                                      {a.label}
+                                    </option>
+                                  ))}
                               </select>
                             </div>
                           ) : (
@@ -543,7 +560,7 @@ export const HrLeavesPage: React.FC = () => {
                   rows={3}
                   value={rejectReason}
                   onChange={(e) => setRejectReason(e.target.value)}
-                  placeholder="e.g. Critical showroom event, insufficient staff on selected dates"
+                  placeholder="Enter reason for rejection..."
                   className="w-full p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs focus:outline-none focus:border-red-500 focus:bg-white"
                 />
               </div>
@@ -568,6 +585,25 @@ export const HrLeavesPage: React.FC = () => {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        isOpen={Boolean(pendingAssign)}
+        title="Confirm Leave Assignment"
+        message={
+          pendingAssign
+            ? `Are you sure you want to assign ${pendingAssign.employeeName}'s leave request to ${pendingAssign.targetLabel}? Once assigned, only they can approve, reject, or reassign it.`
+            : ''
+        }
+        confirmText="Yes, Assign"
+        variant="primary"
+        isLoading={isProcessing}
+        onConfirm={async () => {
+          if (!pendingAssign) return;
+          const target = pendingAssign;
+          setPendingAssign(null);
+          await handleAssignLeave(target.leaveId, target.value);
+        }}
+        onClose={() => setPendingAssign(null)}
+      />
     </div>
   );
 };

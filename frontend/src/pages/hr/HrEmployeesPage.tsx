@@ -546,7 +546,7 @@ export const HrEmployeesPage: React.FC = () => {
                   required
                   value={addForm.full_name}
                   onChange={(e) => setAddForm({ ...addForm, full_name: e.target.value })}
-                  placeholder="e.g. Ramesh Kumar"
+                  placeholder="Enter employee name"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:bg-white"
                 />
               </div>
@@ -560,7 +560,7 @@ export const HrEmployeesPage: React.FC = () => {
                     type="text"
                     value={addForm.employee_code}
                     onChange={(e) => setAddForm({ ...addForm, employee_code: e.target.value })}
-                    placeholder="e.g. EMP-YEL-220 (auto-generated if empty)"
+                    placeholder="Enter employee code (auto-generated if empty)"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-mono font-bold text-[#536B8A] focus:outline-none focus:border-[#21845F] focus:bg-white uppercase"
                   />
                 </div>

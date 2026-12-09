@@ -39,7 +39,16 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle, onOpenMobileMenu }
   const [notifications, setNotifications] = useState<ManagerNotificationsResponse | null>(null);
   const [showNotificationsPopover, setShowNotificationsPopover] = useState(false);
   const [isLoadingNotifications, setIsLoadingNotifications] = useState(false);
+  const [seenNotifCount, setSeenNotifCount] = useState<number>(() => {
+    try {
+      return Number(localStorage.getItem(`mgr_notif_seen_count_${user?.id || 'default'}`) || '0') || 0;
+    } catch {
+      return 0;
+    }
+  });
   const popoverRef = useRef<HTMLDivElement>(null);
+
+  const unreadNotifCount = Math.max(0, (notifications?.total_count || 0) - seenNotifCount);
 
   const handleMenuClick = onOpenMobileMenu || onMenuToggle;
 
@@ -54,6 +63,16 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle, onOpenMobileMenu }
       setIsLoadingNotifications(true);
       const res = await api.get<ManagerNotificationsResponse>('/api/v1/dashboard/notifications');
       setNotifications(res.data);
+      const total = res.data?.total_count || 0;
+      setSeenNotifCount((prev) => {
+        if (total < prev) {
+          try {
+            localStorage.setItem(`mgr_notif_seen_count_${user?.id || 'default'}`, String(total));
+          } catch {}
+          return total;
+        }
+        return prev;
+      });
     } catch (err) {
       console.error('Failed to fetch manager notifications:', err);
     } finally {
@@ -131,17 +150,25 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle, onOpenMobileMenu }
             <button
               type="button"
               onClick={() => {
-                setShowNotificationsPopover(!showNotificationsPopover);
-                if (!showNotificationsPopover) fetchNotifications();
+                const opening = !showNotificationsPopover;
+                setShowNotificationsPopover(opening);
+                if (opening) {
+                  const total = notifications?.total_count || 0;
+                  setSeenNotifCount(total);
+                  try {
+                    localStorage.setItem(`mgr_notif_seen_count_${user?.id || 'default'}`, String(total));
+                  } catch {}
+                  fetchNotifications();
+                }
               }}
               className="relative p-1.5 sm:p-2 rounded-xl sm:rounded-2xl bg-[#222226] hover:bg-[#2C2C32] border border-[#3E3E44] text-[#D4D4D8] hover:text-white transition-all cursor-pointer shadow-xs"
               title="Showroom Notifications (Pending Activity & Outdoor Notes)"
               aria-label="Showroom notifications"
             >
               <Bell className="w-4 h-4 text-[#E4E4E7]" />
-              {(notifications?.total_count || 0) > 0 && (
+              {unreadNotifCount > 0 && (
                 <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#EF4444] text-white text-[10px] font-black border border-[#18181B] shadow-xs">
-                  {notifications!.total_count > 99 ? '99+' : notifications!.total_count}
+                  {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
                 </span>
               )}
             </button>

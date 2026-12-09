@@ -432,7 +432,7 @@ export const GalleryPage: React.FC = () => {
             label="Remarks / Notes (Optional)"
             value={uploadNotes}
             onChange={(e) => setUploadNotes(e.target.value)}
-            placeholder="e.g. End of day cash & gold count"
+            placeholder="Enter notes"
           />
         </form>
       </Modal>

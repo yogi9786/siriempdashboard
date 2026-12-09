@@ -825,13 +825,6 @@ export const CustomerActivityPage: React.FC = () => {
                       >
                         {(act as any).assigned_to_admin ? 'Assigned' : 'Assign Admin'}
                       </button>
-                      <button
-                        onClick={() => setDeleteTarget(act)}
-                        className="p-1.5 rounded-lg text-[#8A8479] hover:text-[#C24141] hover:bg-[#FDECEC] transition-colors"
-                        title="Delete Activity"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
                     </div>
                   </div>
 
@@ -1234,14 +1227,6 @@ export const CustomerActivityPage: React.FC = () => {
                             title="Assign to Admin for Approval"
                           >
                             {(act as any).assigned_to_admin ? 'Assigned' : 'Assign Admin'}
-                          </button>
-
-                          <button
-                            onClick={() => setDeleteTarget(act)}
-                            className="p-2 rounded-xl text-[#8A8479] hover:text-[#C24141] hover:bg-[#FDECEC] transition-colors cursor-pointer"
-                            title="Delete Activity"
-                          >
-                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </td>

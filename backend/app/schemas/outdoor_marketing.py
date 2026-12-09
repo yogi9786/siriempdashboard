@@ -97,6 +97,9 @@ class OutdoorCustomerCreate(BaseModel):
     photo_url: Optional[str] = None
     area_name: Optional[str] = None
     scheme_name: Optional[str] = None
+    scheme_amount: Optional[float] = 0.0
+    scheme_notes: Optional[str] = None
+    scheme_reminder_date: Optional[date] = None
     date: Optional[date] = None
     is_converted: bool = False
     has_google_review: bool = False
@@ -115,9 +118,10 @@ class OutdoorCustomerCreate(BaseModel):
     interested_in: Optional[str] = None
     notes: Optional[str] = None
     note_notification_date: Optional[date] = None
+    note_notification_time: Optional[str] = None
     updated_by_manager: bool = False
 
-    @field_validator("dob", "anniversary_date", "follow_up_date", "date", "note_notification_date", mode="before")
+    @field_validator("dob", "anniversary_date", "follow_up_date", "date", "note_notification_date", "scheme_reminder_date", mode="before")
     @classmethod
     def parse_create_dates(cls, v: Any) -> Optional[date]:
         if v is None or v == "" or (isinstance(v, str) and not v.strip()):
@@ -142,6 +146,9 @@ class OutdoorCustomerUpdate(BaseModel):
     photo_url: Optional[str] = None
     area_name: Optional[str] = None
     scheme_name: Optional[str] = None
+    scheme_amount: Optional[float] = None
+    scheme_notes: Optional[str] = None
+    scheme_reminder_date: Optional[date] = None
     date: Optional[date] = None
     is_converted: Optional[bool] = None
     has_google_review: Optional[bool] = None
@@ -160,9 +167,10 @@ class OutdoorCustomerUpdate(BaseModel):
     interested_in: Optional[str] = None
     notes: Optional[str] = None
     note_notification_date: Optional[date] = None
+    note_notification_time: Optional[str] = None
     updated_by_manager: Optional[bool] = True
 
-    @field_validator("dob", "anniversary_date", "follow_up_date", "date", "note_notification_date", mode="before")
+    @field_validator("dob", "anniversary_date", "follow_up_date", "date", "note_notification_date", "scheme_reminder_date", mode="before")
     @classmethod
     def parse_update_dates(cls, v: Any) -> Optional[date]:
         if v is None or v == "" or (isinstance(v, str) and not v.strip()):
@@ -192,6 +200,9 @@ class OutdoorCustomerResponse(BaseModel):
     photo_url: Optional[str] = None
     area_name: Optional[str] = None
     scheme_name: Optional[str] = None
+    scheme_amount: Optional[float] = 0.0
+    scheme_notes: Optional[str] = None
+    scheme_reminder_date: Optional[date] = None
     date: date
     is_converted: bool = False
     has_google_review: bool = False
@@ -210,6 +221,7 @@ class OutdoorCustomerResponse(BaseModel):
     interested_in: Optional[str] = None
     notes: Optional[str] = None
     note_notification_date: Optional[date] = None
+    note_notification_time: Optional[str] = None
     updated_by_manager: bool = False
     created_at: datetime
     updated_at: datetime

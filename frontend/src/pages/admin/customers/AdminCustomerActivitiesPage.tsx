@@ -36,7 +36,9 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [activities, setActivities] = useState<CustomerActivity[]>([]);
-  const [assignees, setAssignees] = useState<Array<{ role: string; user_id: number | null; name: string; label: string }>>([]);
+  const [rejectTarget, setRejectTarget] = useState<CustomerActivity | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [isRejecting, setIsRejecting] = useState(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [branchFilter, setBranchFilter] = useState<string>(
@@ -75,16 +77,10 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
       if (fromDate) params.from_date = fromDate;
       if (toDate) params.to_date = toDate;
 
-      const [res, assigneesRes] = await Promise.all([
-        api.get<CustomerActivity[]>('/api/v1/admin/customer-activities', {
-          params,
-        }),
-        assignees.length === 0 ? api.get('/api/v1/admin/leaves/assignees') : Promise.resolve({ data: assignees }),
-      ]);
+      const res = await api.get<CustomerActivity[]>('/api/v1/admin/customer-activities', {
+        params,
+      });
       setActivities(res.data);
-      if (assigneesRes?.data && assignees.length === 0) {
-        setAssignees(assigneesRes.data);
-      }
     } catch (err) {
       console.error('Failed to load customer activities:', err);
       toastError('Failed to fetch walk-ins and inquiries.');
@@ -409,8 +405,8 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white border border-[#E4DFD4] rounded-3xl p-6 shadow-[0_4px_18px_rgba(40,35,25,0.045)]">
+      {/* Table & Mobile Cards */}
+      <div className="bg-white border border-[#E4DFD4] rounded-2xl sm:rounded-3xl p-3 sm:p-6 shadow-[0_4px_18px_rgba(40,35,25,0.045)]">
         {isLoading ? (
           <LoadingSpinner message="Loading customer walk-in records..." />
         ) : activities.length === 0 ? (
@@ -419,7 +415,141 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
             description="No walk-in logs match your criteria."
           />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile Card View (< md) */}
+          <div className="md:hidden space-y-3">
+            {filteredActivities.map((a) => {
+              const count = a.customers_count || 1;
+              const customerItems = parseCustomerBreakdown(
+                a.breakdown,
+                count,
+                a.status,
+                a.customer_name,
+                a.phone_number,
+                a.dob,
+                a.anniversary,
+                a.product_value,
+                a.whatsapp_number,
+                a.visit_source,
+                a.visit_source_note
+              );
+              const schemeItem = customerItems.find((ci) => ci.has_scheme || ci.scheme_name);
+
+              return (
+                <div key={a.id} className="p-3.5 rounded-2xl border border-[#E4DFD4] bg-[#FAF8F3]/60 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-extrabold text-sm text-[#1D1D1B] truncate">
+                        {a.customer_name || 'Walk-in Group'}
+                      </div>
+                      <div className="text-[11px] text-[#5E5A52] flex items-center gap-2 flex-wrap mt-0.5">
+                        <span className="font-mono">{a.activity_date}</span>
+                        <span>•</span>
+                        <span className="font-bold text-[#7E22CE]">{a.branch_name}</span>
+                        <span>•</span>
+                        <span>{a.employee_name || 'Staff'}</span>
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 ${
+                        a.approval_status === 'APPROVED'
+                          ? 'bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]'
+                          : a.approval_status === 'REJECTED'
+                          ? 'bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA]'
+                          : 'bg-[#FEF3C7] text-[#D97706] border border-[#FDE68A]'
+                      }`}
+                    >
+                      {a.approval_status || 'PENDING'}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    {a.phone_number && (
+                      <span className="font-mono text-[#5E5A52] bg-white px-2 py-0.5 rounded-md border border-[#E4DFD4]">
+                        📞 {a.phone_number}
+                      </span>
+                    )}
+                    <span className="font-bold px-2 py-0.5 rounded-md bg-white border border-[#E4DFD4] text-[#1D1D1B]">
+                      {a.status || 'Walk-in'}
+                    </span>
+                    {a.product_value && a.product_value > 0 ? (
+                      <span className="font-mono font-bold text-[#21845F] bg-[#E8F4EE] px-2 py-0.5 rounded-md">
+                        ₹{a.product_value.toLocaleString('en-IN')}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {schemeItem?.scheme_name && (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-[#FAF5FF] text-[#7E22CE] border border-[#E9D5FF]">
+                        ✨ {schemeItem.scheme_name}
+                      </span>
+                      {schemeItem.scheme_amount && (
+                        <span className="text-[11px] font-mono font-bold text-[#8A8479]">
+                          ₹{Number(schemeItem.scheme_amount).toLocaleString('en-IN')}/mo
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {((a as any).assigned_to_name || (a as any).assigned_to_admin) && (
+                    <div className="px-2.5 py-1.5 rounded-lg bg-[#F3E8FF] text-[#7E22CE] border border-[#D8B4FE] text-[10px] font-bold">
+                      Assigned to: {(a as any).assigned_to_name || 'Admin'}
+                      {((a as any).assigned_by_name || (a as any).assigned_to_admin_by) && (
+                        <span className="text-[#5E5A52] font-semibold">
+                          {' '}• By: {(a as any).assigned_by_name || (a as any).assigned_to_admin_by}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E4DFD4]/80 flex-wrap">
+                    {(a as any).can_review !== false && (a.approval_status || 'PENDING').toUpperCase() === 'PENDING' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await api.post(`/api/v1/admin/customer-activities/${a.id}/review`, { action: 'APPROVE' });
+                              toastSuccess('Customer log approved.');
+                              window.dispatchEvent(new Event('admin-notifications-refresh'));
+                              fetchActivities();
+                            } catch (err: any) {
+                              toastError(err?.response?.data?.detail || 'Failed to approve customer log.');
+                            }
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-[#21845F] hover:bg-[#1A6B4C] text-white text-xs font-bold cursor-pointer"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRejectTarget(a);
+                            setRejectReason('');
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-white border border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626] text-xs font-bold cursor-pointer"
+                        >
+                          Reject
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setViewingActivity(a)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-[#E4DFD4] text-[#7E22CE] text-xs font-bold cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>View</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Table View (>= md) */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#5E5A52] uppercase font-bold text-[11px]">
                 <tr>
@@ -574,7 +704,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                           if (schemeItem && schemeItem.scheme_name) {
                             return (
                               <div className="space-y-0.5">
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FAF5FF] text-[#7E22CE] border border-[#E9D5FF]">
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FAF5FF] text-[#7E22CE] border border-[#E9D5FF] whitespace-nowrap">
                                   ✨ {schemeItem.scheme_name}
                                 </span>
                                 {schemeItem.scheme_amount && (
@@ -597,7 +727,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                       <td className="px-4 py-3.5">
                         {a.approval_status === 'APPROVED' ? (
                           <div className="space-y-0.5">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5] whitespace-nowrap">
                               <CheckCircle2 className="w-3 h-3 text-[#21845F]" />
                               <span>Approved by {a.reviewed_by_name || 'Manager'}</span>
                             </span>
@@ -609,7 +739,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                           </div>
                         ) : a.approval_status === 'REJECTED' ? (
                           <div className="space-y-0.5">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA]">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA] whitespace-nowrap">
                               <XCircle className="w-3 h-3 text-[#DC2626]" />
                               <span>Rejected by {a.reviewed_by_name || 'Manager'}</span>
                             </span>
@@ -620,7 +750,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                             )}
                           </div>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#D97706] border border-[#FDE68A]">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#D97706] border border-[#FDE68A] whitespace-nowrap">
                             <Clock className="w-3 h-3 text-[#D97706]" />
                             <span>Pending Review</span>
                           </span>
@@ -659,7 +789,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                       </td>
                       <td className="px-4 py-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
-                          {(a as any).can_review !== false && a.approval_status === 'PENDING' && (
+                          {(a as any).can_review !== false && (a.approval_status || 'PENDING').toUpperCase() === 'PENDING' && (
                             <>
                               <button
                                 type="button"
@@ -667,60 +797,26 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                                   try {
                                     await api.post(`/api/v1/admin/customer-activities/${a.id}/review`, { action: 'APPROVE' });
                                     toastSuccess('Customer log approved.');
+                                    window.dispatchEvent(new Event('admin-notifications-refresh'));
                                     fetchActivities();
-                                  } catch {
-                                    toastError('Failed to approve customer log.');
+                                  } catch (err: any) {
+                                    toastError(err?.response?.data?.detail || 'Failed to approve customer log.');
                                   }
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-[#21845F] text-white text-[10px] font-bold cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-[#21845F] hover:bg-[#1A6B4C] text-white text-[10px] font-bold cursor-pointer"
                               >
                                 Approve
                               </button>
                               <button
                                 type="button"
-                                onClick={async () => {
-                                  try {
-                                    await api.post(`/api/v1/admin/customer-activities/${a.id}/review`, { action: 'REJECT', rejection_reason: 'Declined by Admin' });
-                                    toastSuccess('Customer log rejected.');
-                                    fetchActivities();
-                                  } catch {
-                                    toastError('Failed to reject customer log.');
-                                  }
+                                onClick={() => {
+                                  setRejectTarget(a);
+                                  setRejectReason('');
                                 }}
-                                className="px-2.5 py-1 rounded-lg bg-white border border-[#FECACA] text-[#DC2626] text-[10px] font-bold cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-white border border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626] text-[10px] font-bold cursor-pointer"
                               >
                                 Reject
                               </button>
-                              <select
-                                defaultValue=""
-                                onChange={async (e) => {
-                                  const val = e.target.value;
-                                  e.target.value = '';
-                                  if (!val) return;
-                                  const [target_role, uidStr] = val.split('::');
-                                  const target_user_id = uidStr && uidStr !== 'null' ? parseInt(uidStr, 10) : null;
-                                  try {
-                                    await api.post(`/api/v1/admin/customer-activities/${a.id}/assign`, {
-                                      target_role,
-                                      target_user_id,
-                                    });
-                                    toastSuccess('Customer log assigned.');
-                                    fetchActivities();
-                                  } catch (err: any) {
-                                    toastError(err?.response?.data?.detail || 'Failed to assign customer log.');
-                                  }
-                                }}
-                                className="w-[100px] max-w-[115px] px-2 py-1 rounded-lg bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] text-[10px] font-bold cursor-pointer truncate"
-                              >
-                                <option value="">Assign...</option>
-                                {assignees
-                                  .filter((asg) => asg.role !== 'HR')
-                                  .map((asg) => (
-                                    <option key={`${asg.role}-${asg.user_id ?? 'none'}`} value={`${asg.role}::${asg.user_id ?? 'null'}`}>
-                                      {asg.label}
-                                    </option>
-                                  ))}
-                              </select>
                             </>
                           )}
                           <button
@@ -739,6 +835,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -747,6 +844,75 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
         onClose={() => setViewingActivity(null)}
         activity={viewingActivity}
       />
+
+      {rejectTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-red-100 text-red-600 flex items-center justify-center">
+                <XCircle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-extrabold text-[#1D1D1B]">Reject Customer Log</h3>
+                <p className="text-xs text-[#6B6559]">
+                  {rejectTarget.customer_name || 'Customer'} ({rejectTarget.employee_name || 'Staff'})
+                </p>
+              </div>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  setIsRejecting(true);
+                  await api.post(`/api/v1/admin/customer-activities/${rejectTarget.id}/review`, {
+                    action: 'REJECT',
+                    rejection_reason: rejectReason.trim() || 'Declined by Admin',
+                  });
+                  toastSuccess('Customer log rejected.');
+                  window.dispatchEvent(new Event('admin-notifications-refresh'));
+                  setRejectTarget(null);
+                  setRejectReason('');
+                  fetchActivities();
+                } catch (err: any) {
+                  toastError(err?.response?.data?.detail || 'Failed to reject customer log.');
+                } finally {
+                  setIsRejecting(false);
+                }
+              }}
+              className="space-y-4"
+            >
+              <textarea
+                rows={3}
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder="Reason for rejecting this customer log..."
+                className="w-full rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] px-3 py-2 text-xs"
+                required
+              />
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRejectTarget(null);
+                    setRejectReason('');
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-bold text-[#6B6559] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isRejecting}
+                  className="px-4 py-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold cursor-pointer"
+                >
+                  {isRejecting ? 'Rejecting...' : 'Confirm Reject'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };

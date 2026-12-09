@@ -131,7 +131,7 @@ export const EmployeeLeavesTab: React.FC<EmployeeLeavesTabProps> = ({
                 required
                 value={form.subject}
                 onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                placeholder="e.g. Sister wedding ceremony in hometown"
+                placeholder="Enter leave subject"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-medium text-[#1D1D1B] focus:outline-none focus:border-[#D97706] focus:bg-white"
               />
             </div>

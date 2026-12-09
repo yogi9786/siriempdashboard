@@ -262,6 +262,9 @@ def _sync_outdoor_customer_to_activity(customer: OutdoorMarketingCustomer, db: S
         else:
             target_approval = "APPROVED" if customer.status in ("Approved", "Converted", "Closed") and customer.updated_by_manager else "PENDING"
 
+    if getattr(customer, "scheme_reminder_date", None) and customer.scheme_reminder_date.day > 28:
+        customer.scheme_reminder_date = customer.scheme_reminder_date.replace(day=28)
+
     breakdown_data = [{
         "id": 1,
         "name": customer.customer_name,
@@ -294,7 +297,9 @@ def _sync_outdoor_customer_to_activity(customer: OutdoorMarketingCustomer, db: S
     }]
 
     clean_notes = (customer.notes or "").replace(tag, "").strip()
-    note_rem_tag = f" [Note Reminder: {customer.note_notification_date}]" if getattr(customer, "note_notification_date", None) else ""
+    note_time = (getattr(customer, "note_notification_time", None) or "").strip()
+    note_time_str = f" {note_time}" if note_time else ""
+    note_rem_tag = f" [Note Reminder: {customer.note_notification_date}{note_time_str}]" if getattr(customer, "note_notification_date", None) else ""
     full_notes = f"[Outdoor Marketing - Area: {customer.area_name or 'Field'}]{note_rem_tag} {tag}\n{clean_notes}".strip()
 
     if not activity:
@@ -326,6 +331,13 @@ def _sync_outdoor_customer_to_activity(customer: OutdoorMarketingCustomer, db: S
         if target_approval:
             activity.approval_status = target_approval
         activity.notes = full_notes
+
+    try:
+        db.flush()
+        from backend.app.routers.customers import _sync_activity_subrecords
+        _sync_activity_subrecords(activity, db)
+    except Exception:
+        pass
 
     return activity
 
@@ -915,6 +927,10 @@ def create_outdoor_customer(
             detail="Marketing employee not found in your showroom branch.",
         )
 
+    rem_date_val = customer_data.scheme_reminder_date
+    if rem_date_val and rem_date_val.day > 28:
+        rem_date_val = rem_date_val.replace(day=28)
+
     record = OutdoorMarketingCustomer(
         branch_id=current_user.branch_id,
         marketing_employee_id=employee.id,
@@ -924,6 +940,9 @@ def create_outdoor_customer(
         anniversary_date=customer_data.anniversary_date,
         area_name=customer_data.area_name.strip() if customer_data.area_name else None,
         scheme_name=customer_data.scheme_name.strip() if customer_data.scheme_name else None,
+        scheme_amount=float(customer_data.scheme_amount or 0.0),
+        scheme_notes=customer_data.scheme_notes.strip() if customer_data.scheme_notes else None,
+        scheme_reminder_date=rem_date_val,
         date=customer_data.date or date.today(),
         has_google_review=customer_data.has_google_review,
         google_review_rating=customer_data.google_review_rating or 5,
@@ -941,6 +960,7 @@ def create_outdoor_customer(
         interested_in=customer_data.interested_in,
         notes=customer_data.notes,
         note_notification_date=customer_data.note_notification_date,
+        note_notification_time=customer_data.note_notification_time.strip() if customer_data.note_notification_time else None,
         updated_by_manager=True,
     )
     try:
@@ -1022,6 +1042,13 @@ def update_outdoor_customer(
         record.area_name = update_data.area_name.strip()
     if update_data.scheme_name is not None:
         record.scheme_name = update_data.scheme_name.strip() if update_data.scheme_name else None
+    if update_data.scheme_amount is not None:
+        record.scheme_amount = float(update_data.scheme_amount or 0.0)
+    if update_data.scheme_notes is not None:
+        record.scheme_notes = update_data.scheme_notes.strip() if update_data.scheme_notes else None
+    if update_data.scheme_reminder_date is not None:
+        rem_d = update_data.scheme_reminder_date
+        record.scheme_reminder_date = rem_d.replace(day=min(rem_d.day, 28))
     if update_data.date is not None:
         record.date = update_data.date
     if update_data.has_google_review is not None:
@@ -1056,6 +1083,8 @@ def update_outdoor_customer(
         record.notes = update_data.notes
     if update_data.note_notification_date is not None:
         record.note_notification_date = update_data.note_notification_date
+    if update_data.note_notification_time is not None:
+        record.note_notification_time = update_data.note_notification_time.strip() if update_data.note_notification_time else None
     record.updated_by_manager = True
 
     try:

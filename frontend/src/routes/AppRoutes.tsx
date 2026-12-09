@@ -24,6 +24,7 @@ const AccountSettingsPage = lazy(() => import('../pages/account/AccountSettingsP
 const ShowroomCustomerLogPage = lazy(() => import('../pages/customers/ShowroomCustomerLogPage').then(m => ({ default: m.ShowroomCustomerLogPage })));
 const OutdoorCustomerLeadsPage = lazy(() => import('../pages/outdoor/OutdoorCustomerLeadsPage').then(m => ({ default: m.OutdoorCustomerLeadsPage })));
 const PendingCustomerActivityPage = lazy(() => import('../pages/customers/PendingCustomerActivityPage').then(m => ({ default: m.PendingCustomerActivityPage })));
+const ManagerLeavesPage = lazy(() => import('../pages/leaves/ManagerLeavesPage').then(m => ({ default: m.ManagerLeavesPage })));
 const WhatsAppTemplatesPage = lazy(() => import('../pages/whatsapp/WhatsAppTemplatesPage').then(m => ({ default: m.WhatsAppTemplatesPage })));
 
 // HR Management Portal Pages & Guard
@@ -93,6 +94,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/customer-logs" element={<ShowroomCustomerLogPage />} />
             <Route path="/pending-customer-activity" element={<PendingCustomerActivityPage />} />
+            <Route path="/leave-requests" element={<ManagerLeavesPage />} />
             <Route path="/customers" element={<CustomerActivityPage />} />
             <Route path="/customer-activity" element={<Navigate to="/customer-logs" replace />} />
             <Route path="/whatsapp" element={<WhatsAppTemplatesPage />} />

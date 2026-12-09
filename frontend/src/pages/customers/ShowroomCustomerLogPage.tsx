@@ -904,13 +904,6 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                         >
                           {(row.parentActivity as any)?.assigned_to_admin ? 'Assigned' : 'Assign Admin'}
                         </button>
-                        <button
-                          onClick={() => setDeleteTarget(row.parentActivity)}
-                          title="Delete Activity Record"
-                          className="p-1.5 text-[#8A8479] hover:text-[#C24141] hover:bg-[#FEE2E2] rounded-lg transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
                       </div>
                     </td>
                   </tr>

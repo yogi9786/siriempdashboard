@@ -668,7 +668,7 @@ export const WhatsAppTemplatesPage: React.FC = () => {
                   required
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  placeholder="e.g. Akshaya Tritiya Gold Special Offer"
+                  placeholder="Enter template title"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-[#C5D5E6] text-xs font-semibold text-[#1D1D1B] focus:ring-2 focus:ring-[#16A34A] outline-hidden"
                 />
               </div>
@@ -681,7 +681,7 @@ export const WhatsAppTemplatesPage: React.FC = () => {
                     required
                     value={formCampaign}
                     onChange={(e) => setFormCampaign(e.target.value)}
-                    placeholder="e.g. akshaya_gold_2026"
+                    placeholder="Enter campaign name"
                     className="w-full px-3 py-2 rounded-xl border border-[#C5D5E6] text-xs font-mono font-semibold text-[#1D1D1B] focus:ring-2 focus:ring-[#16A34A] outline-hidden"
                   />
                 </div>
@@ -693,7 +693,7 @@ export const WhatsAppTemplatesPage: React.FC = () => {
                     required
                     value={formTemplateId}
                     onChange={(e) => setFormTemplateId(e.target.value)}
-                    placeholder="e.g. akshaya_offer_v1"
+                    placeholder="Enter template name"
                     className="w-full px-3 py-2 rounded-xl border border-[#C5D5E6] text-xs font-mono font-semibold text-[#1D1D1B] focus:ring-2 focus:ring-[#16A34A] outline-hidden"
                   />
                 </div>

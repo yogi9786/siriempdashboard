@@ -108,7 +108,7 @@ export const AdminPerformancePage: React.FC = () => {
             Staff Points Leaderboard
           </h1>
           <p className="text-xs text-[#8A8479] font-medium mt-0.5">
-            Showroom staff ranked by total verified points earned from Google Reviews, Customer Feedbacks, and Video Reviews
+            Showroom staff ranked by total verified points earned from Gold Schemes, Sold Conversions, and Counter Referrals
           </p>
         </div>
       </div>
@@ -122,19 +122,10 @@ export const AdminPerformancePage: React.FC = () => {
           <p className="font-bold text-[#1D1D1B]">Staff Points Formula:</p>
           <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-[#5E5A52]">
             <span className="bg-white px-2.5 py-0.5 rounded-md border border-[#E4DFD4]">
-              Google Review: <b className="text-[#7E22CE]">1 Point</b>
-            </span>
-            <span className="bg-white px-2.5 py-0.5 rounded-md border border-[#E4DFD4]">
-              Customer Feedback: <b className="text-[#BE185D]">1 Point</b>
-            </span>
-            <span className="bg-white px-2.5 py-0.5 rounded-md border border-[#E4DFD4]">
-              Video Review: <b className="text-[#2563EB]">5 Points</b>
-            </span>
-            <span className="bg-white px-2.5 py-0.5 rounded-md border border-[#E4DFD4]">
               Schemes: <b className="text-[#D97706]">Dreams 5 • Ambari 3 • Nidhi 2</b>
             </span>
             <span className="bg-white px-2.5 py-0.5 rounded-md border border-[#E4DFD4]">
-              Counter Ref / Random Sold: <b className="text-[#21845F]">+2 Points</b>
+              Sold Product / Counter Referral: <b className="text-[#21845F]">+2 Points</b>
             </span>
           </div>
         </div>

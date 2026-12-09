@@ -88,6 +88,7 @@ export const EmployeeDetailPage: React.FC = () => {
   const [toDate, setToDate] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchFilter, setSearchFilter] = useState<string>('');
+  const [selectedActivityIds, setSelectedActivityIds] = useState<number[]>([]);
 
   // Customer Feedback State & Modals
   const [customerFeedbacks, setCustomerFeedbacks] = useState<CustomerFeedback[]>([]);
@@ -506,6 +507,29 @@ export const EmployeeDetailPage: React.FC = () => {
       return true;
     });
   }, [customerActivities, statusFilter, fromDate, toDate, searchFilter]);
+
+  const isActivityFiltered =
+    datePreset !== 'all' ||
+    Boolean(fromDate) ||
+    Boolean(toDate) ||
+    statusFilter !== 'all' ||
+    Boolean(searchFilter.trim());
+
+  const filteredActivityMetrics = useMemo(() => {
+    let attended = 0;
+    let closed = 0;
+    let schemesClosed = 0;
+    filteredCustomerActivities.forEach((act) => {
+      const cnt = act.customers_count || 1;
+      attended += cnt;
+      const items = parseCustomerBreakdown(act.breakdown, cnt, act.status);
+      items.forEach((item) => {
+        if ((item.status || '').toLowerCase() === 'sold') closed++;
+        if (item.has_scheme || item.scheme_name) schemesClosed++;
+      });
+    });
+    return { attended, closed, schemesClosed };
+  }, [filteredCustomerActivities]);
 
   // Aggregated Schemes Closed Count (from customer activity breakdowns, scheme records & employee stat)
   const totalSchemesClosedCount = useMemo(() => {
@@ -1102,6 +1126,131 @@ export const EmployeeDetailPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Full-Top Filter Section (Above Employee Name & KPIs) */}
+      <div className="bg-white border border-[#E8E6E1] rounded-2xl p-4 shadow-2xs space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Quick Date Presets */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-xs font-bold text-[#737373] mr-1 flex items-center gap-1">
+              <Filter className="w-3.5 h-3.5" />
+              <span>Presets:</span>
+            </span>
+            {[
+              { id: 'all', label: 'All Dates' },
+              { id: 'today', label: 'Today' },
+              { id: 'yesterday', label: 'Yesterday' },
+              { id: 'this_week', label: 'This Week' },
+              { id: 'this_month', label: 'This Month' },
+            ].map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleDatePreset(preset.id)}
+                className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                  datePreset === preset.id
+                    ? 'bg-[#536B8A] text-white shadow-2xs'
+                    : 'bg-[#F5F4F0] text-[#5E5A52] hover:bg-[#EAE8E1]'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Search & Actions */}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 sm:w-64">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8A8479]" />
+              <input
+                type="text"
+                value={searchFilter}
+                onChange={(e) => setSearchFilter(e.target.value)}
+                placeholder="Search customer, phone, notes..."
+                className="w-full pl-8 pr-3 py-1.5 input-luxury-beige rounded-xl text-xs font-medium"
+              />
+              {searchFilter && (
+                <button
+                  type="button"
+                  onClick={() => setSearchFilter('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8A8479] hover:text-[#1D1D1B]"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            {(datePreset !== 'all' || fromDate || toDate || statusFilter !== 'all' || searchFilter) && (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="px-2.5 py-1.5 text-xs font-bold text-[#C24141] bg-[#FDECEC] hover:bg-[#FCD8D8] rounded-xl flex items-center gap-1 cursor-pointer transition-colors"
+                title="Reset all filters"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Reset</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Status Filter & Custom Date Range Pickers */}
+        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#F0EFEA] text-xs">
+          <div className="flex items-center gap-1.5">
+            <span className="font-bold text-[#737373]">Status:</span>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-2.5 py-1 select-luxury-slate rounded-lg text-xs font-bold cursor-pointer"
+            >
+              <option value="all">All Statuses (Show All)</option>
+              <option value="Walkin">Walkin</option>
+              <option value="Sold">Sold</option>
+              <option value="Exchange">Exchange (Gold / Diamond / Silver)</option>
+              <option value="In Hold / Follow Up">In Hold / Follow Up</option>
+              <option value="Lost">Lost</option>
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="font-bold text-[#737373]">From:</span>
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => {
+                setFromDate(e.target.value);
+                setDatePreset('custom');
+              }}
+              className="px-2.5 py-1 input-luxury-beige rounded-lg text-xs font-medium cursor-pointer"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="font-bold text-[#737373]">To:</span>
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => {
+                setToDate(e.target.value);
+                setDatePreset('custom');
+              }}
+              className="px-2.5 py-1 input-luxury-beige rounded-lg text-xs font-medium cursor-pointer"
+            />
+          </div>
+
+          <div className="ml-auto flex items-center gap-3 text-[11px] text-[#737373] font-medium">
+            {selectedActivityIds.length > 0 && (
+              <span className="px-2.5 py-1 rounded-full bg-[#F3E8FF] border border-[#D8B4FE] text-[#7E22CE] font-bold">
+                Selected: {selectedActivityIds.length}
+              </span>
+            )}
+            <span>
+              Showing <strong className="text-[#1D1D1B]">{filteredCustomerActivities.length}</strong> of{' '}
+              {customerActivities.length} interactions
+            </span>
+          </div>
+        </div>
+      </div>
+
       {/* Employee Profile Header Card (Light Slate Sapphire Theme) */}
       <div className="bg-linear-to-br from-[#FAF8F3] via-white to-[#F0F4F8] border border-[#C5D5E6] rounded-3xl p-6 sm:p-7 shadow-sm text-[#1D1D1B] flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
         {/* Subtle Ambient Shimmer */}
@@ -1205,13 +1354,13 @@ export const EmployeeDetailPage: React.FC = () => {
         </div>
       ) : (
         /* Standard Sales Staff KPI Cards */
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white border border-[#E8E6E1] rounded-2xl p-5 shadow-2xs">
             <div className="text-[11px] font-semibold text-[#737373] uppercase tracking-wider mb-1.5">
               Customers Attended
             </div>
             <div className="text-2xl font-bold text-[#171717]">
-              {employee.customers_attended_count}
+              {isActivityFiltered ? filteredActivityMetrics.attended : employee.customers_attended_count}
             </div>
             <p className="text-xs text-[#737373] mt-2 font-medium">Visitor interactions logged</p>
           </div>
@@ -1221,7 +1370,7 @@ export const EmployeeDetailPage: React.FC = () => {
               Customers Closed
             </div>
             <div className="text-2xl font-bold text-[#16845B]">
-              {employee.customers_closed_count}
+              {isActivityFiltered ? filteredActivityMetrics.closed : employee.customers_closed_count}
             </div>
             <p className="text-xs text-[#737373] mt-2 font-medium">Sales closed successfully</p>
           </div>
@@ -1231,27 +1380,9 @@ export const EmployeeDetailPage: React.FC = () => {
               Schemes Closed
             </div>
             <div className="text-2xl font-bold text-[#C9A227]">
-              {totalSchemesClosedCount}
+              {isActivityFiltered ? filteredActivityMetrics.schemesClosed : totalSchemesClosedCount}
             </div>
             <p className="text-xs text-[#737373] mt-2 font-medium">Gold plans enrolled</p>
-          </div>
-
-          <div className="bg-white border border-[#E8E6E1] rounded-2xl p-5 shadow-2xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-semibold text-[#737373] uppercase tracking-wider">
-                Google Reviews
-              </span>
-              <div className="flex items-center gap-0.5 text-[#C9A227]">
-                <Star className="w-3.5 h-3.5 fill-[#C9A227]" />
-                <span className="text-xs font-bold text-[#171717] ml-0.5">
-                  {employee.average_rating ? employee.average_rating.toFixed(1) : '5.0'}
-                </span>
-              </div>
-            </div>
-            <div className="text-2xl font-bold text-[#171717]">
-              {totalGoogleReviewsCount}
-            </div>
-            <p className="text-xs text-[#737373] mt-2 font-medium">Positive customer reviews</p>
           </div>
 
           <div className="bg-white border border-[#C5E3D5] rounded-2xl p-5 shadow-2xs">
@@ -1326,128 +1457,6 @@ export const EmployeeDetailPage: React.FC = () => {
         // Content Renderer: Customer Activity
         const renderCustomersContent = () => (
           <div className="space-y-4">
-            {/* Date Filters & All Filter Toolbar */}
-            <div className="bg-white border border-[#E8E6E1] rounded-2xl p-4 shadow-2xs space-y-3">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                {/* Quick Date Presets */}
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-xs font-bold text-[#737373] mr-1 flex items-center gap-1">
-                    <Filter className="w-3.5 h-3.5" />
-                    <span>Presets:</span>
-                  </span>
-                  {[
-                    { id: 'all', label: 'All Dates' },
-                    { id: 'today', label: 'Today' },
-                    { id: 'yesterday', label: 'Yesterday' },
-                    { id: 'this_week', label: 'This Week' },
-                    { id: 'this_month', label: 'This Month' },
-                  ].map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => handleDatePreset(preset.id)}
-                      className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                        datePreset === preset.id
-                          ? 'bg-[#536B8A] text-white shadow-2xs'
-                          : 'bg-[#F5F4F0] text-[#5E5A52] hover:bg-[#EAE8E1]'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Search & Actions */}
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1 sm:w-64">
-                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8A8479]" />
-                    <input
-                      type="text"
-                      value={searchFilter}
-                      onChange={(e) => setSearchFilter(e.target.value)}
-                      placeholder="Search customer, phone, notes..."
-                      className="w-full pl-8 pr-3 py-1.5 input-luxury-beige rounded-xl text-xs font-medium"
-                    />
-                    {searchFilter && (
-                      <button
-                        type="button"
-                        onClick={() => setSearchFilter('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8A8479] hover:text-[#1D1D1B]"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-
-                  {(datePreset !== 'all' || fromDate || toDate || statusFilter !== 'all' || searchFilter) && (
-                    <button
-                      type="button"
-                      onClick={clearAllFilters}
-                      className="px-2.5 py-1.5 text-xs font-bold text-[#C24141] bg-[#FDECEC] hover:bg-[#FCD8D8] rounded-xl flex items-center gap-1 cursor-pointer transition-colors"
-                      title="Reset all filters"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Reset</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Status Filter & Custom Date Range Pickers */}
-              <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#F0EFEA] text-xs">
-                {/* Status All-Filter Option */}
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-[#737373]">Status:</span>
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="px-2.5 py-1 select-luxury-slate rounded-lg text-xs font-bold cursor-pointer"
-                  >
-                    <option value="all">All Statuses (Show All)</option>
-                    <option value="Walkin">Walkin</option>
-                    <option value="Sold">Sold</option>
-                    <option value="Exchange">Exchange (Gold / Diamond / Silver)</option>
-                    <option value="In Hold / Follow Up">In Hold / Follow Up</option>
-                    <option value="Lost">Lost</option>
-                  </select>
-                </div>
-
-                {/* From Date */}
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-[#737373]">From:</span>
-                  <input
-                    type="date"
-                    value={fromDate}
-                    onChange={(e) => {
-                      setFromDate(e.target.value);
-                      setDatePreset('custom');
-                    }}
-                    className="px-2.5 py-1 input-luxury-beige rounded-lg text-xs font-medium cursor-pointer"
-                  />
-                </div>
-
-                {/* To Date */}
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-[#737373]">To:</span>
-                  <input
-                    type="date"
-                    value={toDate}
-                    onChange={(e) => {
-                      setToDate(e.target.value);
-                      setDatePreset('custom');
-                    }}
-                    className="px-2.5 py-1 input-luxury-beige rounded-lg text-xs font-medium cursor-pointer"
-                  />
-                </div>
-
-                {/* Live Count */}
-                <div className="ml-auto text-[11px] text-[#737373] font-medium">
-                  Showing <strong className="text-[#1D1D1B]">{filteredCustomerActivities.length}</strong> of{' '}
-                  {customerActivities.length} interactions
-                </div>
-              </div>
-            </div>
-
             {customerActivities.length === 0 ? (
               <EmptyState
                 title="No customer interactions logged."
@@ -1498,32 +1507,26 @@ export const EmployeeDetailPage: React.FC = () => {
                     return (
                       <div key={act.id} className="p-3.5 space-y-2.5 bg-white">
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-xs text-[#171717] flex items-center gap-1.5">
+                          <label className="font-bold text-xs text-[#171717] flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={selectedActivityIds.includes(act.id)}
+                              onChange={(e) => {
+                                setSelectedActivityIds((prev) =>
+                                  e.target.checked ? [...prev, act.id] : prev.filter((id) => id !== act.id)
+                                );
+                              }}
+                              className="rounded text-[#7E22CE] cursor-pointer"
+                            />
                             <span>{act.customer_name || 'Walk-in Customer'}</span>
                             {count > 1 && (
                               <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-[#FAF5FF] text-[#7E22CE] border border-[#D8B4FE] font-bold">
                                 {count} Cust
                               </span>
                             )}
-                          </span>
+                          </label>
                           <div className="flex items-center gap-1">
                             {getCustomerStatusBadge(act.status)}
-                            <button
-                              type="button"
-                              onClick={() => openEditCustomerModal(act)}
-                              className="p-1 text-[#737373] hover:text-[#536B8A] hover:bg-[#F0F4F8] rounded-md transition-colors"
-                              title="Edit Activity"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTarget({ type: 'customer', id: act.id, title: `${act.activity_date} (${count} Customers)` })}
-                              className="p-1 text-[#A3A3A3] hover:text-[#C24141] hover:bg-[#FDECEC] rounded-md transition-colors"
-                              title="Delete Activity"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
                           </div>
                         </div>
 
@@ -1646,6 +1649,24 @@ export const EmployeeDetailPage: React.FC = () => {
                   <table className="w-full text-left text-xs border-collapse">
                     <thead className="bg-[#FAF9F6] border-b border-[#E8E6E1] text-[#737373] font-bold uppercase tracking-wider text-[11px]">
                       <tr>
+                        <th className="px-4 py-3.5 w-10">
+                          <input
+                            type="checkbox"
+                            checked={
+                              filteredCustomerActivities.length > 0 &&
+                              filteredCustomerActivities.every((a) => selectedActivityIds.includes(a.id))
+                            }
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setSelectedActivityIds(filteredCustomerActivities.map((a) => a.id));
+                              } else {
+                                setSelectedActivityIds([]);
+                              }
+                            }}
+                            className="rounded text-[#7E22CE] cursor-pointer"
+                            title="Select All"
+                          />
+                        </th>
                         <th className="px-5 py-3.5">Date</th>
                         <th className="px-5 py-3.5">Customer Details</th>
                         <th className="px-5 py-3.5">DOB & Anniversary</th>
@@ -1655,7 +1676,6 @@ export const EmployeeDetailPage: React.FC = () => {
                         <th className="px-5 py-3.5">Google Reviews</th>
                         <th className="px-5 py-3.5 text-center">Customer Feedback</th>
                         <th className="px-5 py-3.5">Inquiries / Notes</th>
-                        <th className="px-5 py-3.5 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#F0EFEA] font-medium">
@@ -1680,6 +1700,18 @@ export const EmployeeDetailPage: React.FC = () => {
 
                         return (
                           <tr key={act.id} className="hover:bg-[#FAF9F6] transition-colors">
+                            <td className="px-4 py-3.5">
+                              <input
+                                type="checkbox"
+                                checked={selectedActivityIds.includes(act.id)}
+                                onChange={(e) => {
+                                  setSelectedActivityIds((prev) =>
+                                    e.target.checked ? [...prev, act.id] : prev.filter((id) => id !== act.id)
+                                  );
+                                }}
+                                className="rounded text-[#7E22CE] cursor-pointer"
+                              />
+                            </td>
                             <td className="px-5 py-3.5 font-semibold text-[#171717] whitespace-nowrap">
                               {act.activity_date}
                             </td>
@@ -1830,26 +1862,6 @@ export const EmployeeDetailPage: React.FC = () => {
                                 truncate
                                 emptyFallback={<span>—</span>}
                               />
-                            </td>
-                            <td className="px-5 py-3.5 text-right">
-                              <div className="flex items-center justify-end gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => openEditCustomerModal(act)}
-                                  className="p-1 text-[#737373] hover:text-[#536B8A] hover:bg-[#F0F4F8] rounded-md transition-colors cursor-pointer"
-                                  title="Edit Activity"
-                                >
-                                  <Edit2 className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setDeleteTarget({ type: 'customer', id: act.id, title: `${act.activity_date} (${count} Customers)` })}
-                                  className="p-1 text-[#A3A3A3] hover:text-[#C24141] hover:bg-[#FDECEC] rounded-md transition-colors cursor-pointer"
-                                  title="Delete Activity"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
                             </td>
                           </tr>
                         );
@@ -3067,7 +3079,7 @@ export const EmployeeDetailPage: React.FC = () => {
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Ramesh Kumar"
+                  placeholder="Enter customer name"
                   value={callForm.customer_name}
                   onChange={(e) => setCallForm((prev) => ({ ...prev, customer_name: e.target.value }))}
                   className="w-full text-xs font-semibold select-luxury-beige rounded-xl pl-9 pr-3 py-2.5"
@@ -3082,7 +3094,7 @@ export const EmployeeDetailPage: React.FC = () => {
                 <input
                   type="tel"
                   required
-                  placeholder="e.g. 9876543210"
+                  placeholder="Enter mobile number"
                   value={callForm.phone_number}
                   onChange={(e) => setCallForm((prev) => ({ ...prev, phone_number: e.target.value }))}
                   className="w-full text-xs font-semibold select-luxury-beige rounded-xl pl-9 pr-3 py-2.5 font-mono"
@@ -3212,7 +3224,7 @@ export const EmployeeDetailPage: React.FC = () => {
             <label className="block text-xs font-semibold text-[#1D1D1B] mb-1.5">Discussion Notes / Remarks</label>
             <textarea
               rows={2}
-              placeholder="e.g. Discussed Golden Nidhi 11-month plan, customer requested callback on weekend..."
+              placeholder="Enter call notes and follow-up details..."
               value={callForm.notes}
               onChange={(e) => setCallForm((prev) => ({ ...prev, notes: e.target.value }))}
               className="w-full text-xs font-semibold select-luxury-beige rounded-xl p-2.5 resize-none"
@@ -3290,7 +3302,7 @@ export const EmployeeDetailPage: React.FC = () => {
               type="number"
               value={schemeAmount}
               onChange={(e) => setSchemeAmount(e.target.value)}
-              placeholder="e.g. 5000"
+              placeholder="Enter amount"
               required
             />
             <Input
@@ -3305,7 +3317,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Remarks / Passbook / Customer Details"
             value={schemeNotes}
             onChange={(e) => setSchemeNotes(e.target.value)}
-            placeholder="e.g. Passbook #SSG-8821, Customer Mrs. Lakshmi"
+            placeholder="Enter scheme notes"
           />
         </form>
       </Modal>
@@ -3363,7 +3375,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Review Text / Feedback *"
             value={newReviewForm.review_text}
             onChange={(e) => setNewReviewForm({ ...newReviewForm, review_text: e.target.value })}
-            placeholder="e.g. Wonderful service by staff, great gold collection!"
+            placeholder="Enter review text..."
             required
           />
 
@@ -3371,7 +3383,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Customer Name / Details (Optional)"
             value={newReviewForm.notes}
             onChange={(e) => setNewReviewForm({ ...newReviewForm, notes: e.target.value })}
-            placeholder="e.g. Ananya Sharma from Yelahanka"
+            placeholder="Enter customer name"
           />
         </form>
       </Modal>
@@ -3433,7 +3445,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Remarks / Notes (Optional)"
             value={uploadNotes}
             onChange={(e) => setUploadNotes(e.target.value)}
-            placeholder="e.g. End of day counter reconciliation"
+            placeholder="Enter form notes"
           />
         </form>
       </Modal>
@@ -3478,7 +3490,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Manager Feedback / Notes"
             value={attireNotes}
             onChange={(e) => setAttireNotes(e.target.value)}
-            placeholder="e.g. Clean badge and uniform verified"
+            placeholder="Enter attire check notes"
           />
         </form>
       </Modal>
@@ -3562,7 +3574,7 @@ export const EmployeeDetailPage: React.FC = () => {
               type="number"
               value={schemeAmount}
               onChange={(e) => setSchemeAmount(e.target.value)}
-              placeholder="e.g. 5000"
+              placeholder="Enter amount"
               required
             />
             <Input
@@ -3577,7 +3589,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Remarks / Passbook / Customer Details"
             value={schemeNotes}
             onChange={(e) => setSchemeNotes(e.target.value)}
-            placeholder="e.g. Passbook #SSG-8821, Customer Mrs. Lakshmi"
+            placeholder="Enter scheme notes"
           />
         </form>
       </Modal>
@@ -3645,7 +3657,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Review Text / Feedback *"
             value={newReviewForm.review_text}
             onChange={(e) => setNewReviewForm({ ...newReviewForm, review_text: e.target.value })}
-            placeholder="e.g. Wonderful service by staff, great gold collection!"
+            placeholder="Enter review text..."
             required
           />
 
@@ -3653,7 +3665,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Customer Name / Details (Optional)"
             value={newReviewForm.notes}
             onChange={(e) => setNewReviewForm({ ...newReviewForm, notes: e.target.value })}
-            placeholder="e.g. Ananya Sharma from Yelahanka"
+            placeholder="Enter customer name"
           />
         </form>
       </Modal>
@@ -3701,7 +3713,7 @@ export const EmployeeDetailPage: React.FC = () => {
               label="Customer Name *"
               value={feedbackForm.customer_name}
               onChange={(e) => setFeedbackForm({ ...feedbackForm, customer_name: e.target.value })}
-              placeholder="e.g. Ramesh Kumar"
+              placeholder="Enter customer name"
               required
               autoFocus
             />
@@ -3710,7 +3722,7 @@ export const EmployeeDetailPage: React.FC = () => {
               label="Customer Phone (Optional)"
               value={feedbackForm.customer_phone}
               onChange={(e) => setFeedbackForm({ ...feedbackForm, customer_phone: e.target.value })}
-              placeholder="e.g. 9876543210"
+              placeholder="Enter mobile number"
             />
           </div>
 
@@ -3775,7 +3787,7 @@ export const EmployeeDetailPage: React.FC = () => {
               rows={3}
               value={feedbackForm.feedback_text}
               onChange={(e) => setFeedbackForm({ ...feedbackForm, feedback_text: e.target.value })}
-              placeholder="e.g. Excellent attention and polite behavior by the executive. Explained the gold rate calculation very clearly!"
+              placeholder="Enter customer feedback..."
               required
             />
           </div>
@@ -3796,7 +3808,7 @@ export const EmployeeDetailPage: React.FC = () => {
               label="Manager / Internal Note (Optional)"
               value={feedbackForm.notes}
               onChange={(e) => setFeedbackForm({ ...feedbackForm, notes: e.target.value })}
-              placeholder="e.g. Attended counter 2, purchased 8g chain"
+              placeholder="Enter interaction notes"
             />
           </div>
         </form>
@@ -3846,7 +3858,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Remarks / Notes (Optional)"
             value={uploadNotes}
             onChange={(e) => setUploadNotes(e.target.value)}
-            placeholder="e.g. End of day counter reconciliation"
+            placeholder="Enter form notes"
           />
         </form>
       </Modal>
@@ -3896,7 +3908,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Area / Zone Name *"
             value={newAreaForm.area_name}
             onChange={(e) => setNewAreaForm({ ...newAreaForm, area_name: e.target.value })}
-            placeholder="e.g. Sahakara Nagar / Main Market"
+            placeholder="Enter area / locality"
             required
             autoFocus
           />
@@ -3904,7 +3916,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Specific Location / Landmark"
             value={newAreaForm.location}
             onChange={(e) => setNewAreaForm({ ...newAreaForm, location: e.target.value })}
-            placeholder="e.g. Near Bus Stand & Commercial Complex"
+            placeholder="Enter landmark / location details"
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
@@ -3928,7 +3940,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Campaign Objectives / Notes"
             value={newAreaForm.notes}
             onChange={(e) => setNewAreaForm({ ...newAreaForm, notes: e.target.value })}
-            placeholder="e.g. Leaflet distribution and scheme enrollment counter"
+            placeholder="Enter outdoor duty notes"
           />
         </form>
       </Modal>
@@ -3955,7 +3967,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Customer Name *"
             value={newOutdoorCustForm.customer_name}
             onChange={(e) => setNewOutdoorCustForm({ ...newOutdoorCustForm, customer_name: e.target.value })}
-            placeholder="e.g. Srinivas Rao"
+            placeholder="Enter customer name"
             required
             autoFocus
           />
@@ -3965,13 +3977,13 @@ export const EmployeeDetailPage: React.FC = () => {
               type="tel"
               value={newOutdoorCustForm.phone}
               onChange={(e) => setNewOutdoorCustForm({ ...newOutdoorCustForm, phone: e.target.value })}
-              placeholder="e.g. 9845112233"
+              placeholder="Enter mobile number"
             />
             <Input
               label="Campaign Area"
               value={newOutdoorCustForm.area_name}
               onChange={(e) => setNewOutdoorCustForm({ ...newOutdoorCustForm, area_name: e.target.value })}
-              placeholder="e.g. Kolar Town Centre"
+              placeholder="Enter area / locality"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -4022,7 +4034,7 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Notes / Customer Requirements"
             value={newOutdoorCustForm.notes}
             onChange={(e) => setNewOutdoorCustForm({ ...newOutdoorCustForm, notes: e.target.value })}
-            placeholder="e.g. Interested in gold coin scheme for Diwali"
+            placeholder="Enter customer notes"
           />
         </form>
       </Modal>
@@ -4081,7 +4093,7 @@ export const EmployeeDetailPage: React.FC = () => {
               label="Promotion Area / Location *"
               value={newOutdoorSchemeForm.area}
               onChange={(e) => setNewOutdoorSchemeForm({ ...newOutdoorSchemeForm, area: e.target.value })}
-              placeholder="e.g. Yelahanka Old Town"
+              placeholder="Enter area / locality"
               required
             />
             <Input
@@ -4095,13 +4107,13 @@ export const EmployeeDetailPage: React.FC = () => {
             label="Description / Target Benefits"
             value={newOutdoorSchemeForm.description}
             onChange={(e) => setNewOutdoorSchemeForm({ ...newOutdoorSchemeForm, description: e.target.value })}
-            placeholder="e.g. Zero making charges on maturity"
+            placeholder="Enter scheme description"
           />
           <Input
             label="Campaign Remarks"
             value={newOutdoorSchemeForm.notes}
             onChange={(e) => setNewOutdoorSchemeForm({ ...newOutdoorSchemeForm, notes: e.target.value })}
-            placeholder="e.g. Distributed 150 brochures"
+            placeholder="Enter activity notes"
           />
         </form>
       </Modal>

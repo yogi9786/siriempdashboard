@@ -282,86 +282,130 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
                 <Award className="w-3.5 h-3.5" />
                 <span>Staff Leaderboard</span>
               </NavLink>
-
-              <NavLink
-                to="/admin/leaves"
-                onClick={onCloseMobile}
-                className={({ isActive }) =>
-                  `flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    isActive ? 'bg-[#D97706] text-white font-semibold' : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
-                  }`
-                }
-              >
-                <Shield className="w-3.5 h-3.5" />
-                <span>Leave Requests</span>
-              </NavLink>
-
-              <NavLink
-                to="/admin/outdoor-marketing"
-                onClick={onCloseMobile}
-                className={({ isActive }) =>
-                  `flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    isActive ? 'bg-[#D97706] text-white font-semibold' : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
-                  }`
-                }
-              >
-                <Compass className="w-3.5 h-3.5" />
-                <span>Outdoor Marketing</span>
-              </NavLink>
-
-              <NavLink
-                to="/admin/customer-logs"
-                onClick={onCloseMobile}
-                className={({ isActive }) =>
-                  `flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    isActive ? 'bg-[#D97706] text-white font-semibold' : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
-                  }`
-                }
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                <span>Showroom Customer Logs</span>
-              </NavLink>
-
-              <NavLink
-                to="/admin/outdoor-customers"
-                onClick={onCloseMobile}
-                className={({ isActive }) =>
-                  `flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    isActive ? 'bg-[#D97706] text-white font-semibold' : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
-                  }`
-                }
-              >
-                <Compass className="w-3.5 h-3.5" />
-                <span>Outdoor Customer Leads</span>
-              </NavLink>
-
-              <NavLink
-                to="/admin/google-reviews"
-                onClick={onCloseMobile}
-                className={({ isActive }) =>
-                  `flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    isActive ? 'bg-[#D97706] text-white font-semibold' : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
-                  }`
-                }
-              >
-                <Star className="w-3.5 h-3.5" />
-                <span>Google Reviews & Ratings</span>
-              </NavLink>
-
-              <NavLink
-                to="/admin/feedback-responses"
-                onClick={onCloseMobile}
-                className={({ isActive }) =>
-                  `flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    isActive ? 'bg-[#7E22CE] text-white font-semibold' : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
-                  }`
-                }
-              >
-                <ClipboardList className="w-3.5 h-3.5" />
-                <span>Feedback Form DB</span>
-              </NavLink>
             </div>
           )}
+        </div>
+
+        {/* ---------------- INDEPENDENT OPERATIONS & APPROVAL PAGES ---------------- */}
+        <div className="pt-2 border-t border-[#27272A] space-y-1.5">
+          <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-[#71717A]">
+            Approvals &amp; Operations
+          </div>
+
+          <NavLink
+            to="/admin/customer-activities"
+            onClick={onCloseMobile}
+            className={({ isActive }) =>
+              `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                isActive
+                  ? 'bg-[#064E3B]/80 text-[#D1FAE5] border-l-[3px] border-l-[#10B981] border border-[#059669]/50 shadow-xs'
+                  : 'text-[#D1FAE5] bg-[#064E3B]/25 hover:bg-[#064E3B]/50 border border-[#059669]/30'
+              }`
+            }
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <FileSpreadsheet className="w-4 h-4 text-[#34D399] shrink-0" />
+              <span className="truncate">Customer Logs Review</span>
+            </div>
+            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#059669]/50 text-[#D1FAE5] border border-[#10B981]/40 uppercase tracking-wider shrink-0">
+              Approve
+            </span>
+          </NavLink>
+
+          <NavLink
+            to="/admin/leaves"
+            onClick={onCloseMobile}
+            className={({ isActive }) =>
+              `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                isActive
+                  ? 'bg-[#2E1065]/80 text-[#F3E8FF] border-l-[3px] border-l-[#A855F7] border border-[#7E22CE]/50 shadow-xs'
+                  : 'text-[#E9D5FF] bg-[#2E1065]/30 hover:bg-[#2E1065]/55 border border-[#7E22CE]/30'
+              }`
+            }
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Shield className="w-4 h-4 text-[#C084FC] shrink-0" />
+              <span className="truncate">Leave Requests</span>
+            </div>
+            <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#7E22CE]/50 text-[#F3E8FF] border border-[#A855F7]/40 uppercase tracking-wider shrink-0">
+              Approvals
+            </span>
+          </NavLink>
+
+          <NavLink
+            to="/admin/customer-logs"
+            onClick={onCloseMobile}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                isActive
+                  ? 'bg-[#78350F]/70 text-[#FEF3C7] font-bold border-l-[3px] border-l-[#F59E0B] border border-[#D97706]/40'
+                  : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+              }`
+            }
+          >
+            <FileSpreadsheet className="w-4 h-4 text-[#FBBF24] shrink-0" />
+            <span className="truncate">Showroom Customer Logs</span>
+          </NavLink>
+
+          <NavLink
+            to="/admin/outdoor-marketing"
+            onClick={onCloseMobile}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                isActive
+                  ? 'bg-[#78350F]/70 text-[#FEF3C7] font-bold border-l-[3px] border-l-[#F59E0B] border border-[#D97706]/40'
+                  : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+              }`
+            }
+          >
+            <Compass className="w-4 h-4 text-[#FBBF24] shrink-0" />
+            <span className="truncate">Outdoor Marketing</span>
+          </NavLink>
+
+          <NavLink
+            to="/admin/outdoor-customers"
+            onClick={onCloseMobile}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                isActive
+                  ? 'bg-[#78350F]/70 text-[#FEF3C7] font-bold border-l-[3px] border-l-[#F59E0B] border border-[#D97706]/40'
+                  : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+              }`
+            }
+          >
+            <Compass className="w-4 h-4 text-[#FBBF24] shrink-0" />
+            <span className="truncate">Outdoor Customer Leads</span>
+          </NavLink>
+
+          <NavLink
+            to="/admin/google-reviews"
+            onClick={onCloseMobile}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                isActive
+                  ? 'bg-[#78350F]/70 text-[#FEF3C7] font-bold border-l-[3px] border-l-[#F59E0B] border border-[#D97706]/40'
+                  : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+              }`
+            }
+          >
+            <Star className="w-4 h-4 text-[#FBBF24] shrink-0" />
+            <span className="truncate">Google Reviews &amp; Ratings</span>
+          </NavLink>
+
+          <NavLink
+            to="/admin/feedback-responses"
+            onClick={onCloseMobile}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                isActive
+                  ? 'bg-[#2E1065]/70 text-[#F3E8FF] font-bold border-l-[3px] border-l-[#A855F7] border border-[#7E22CE]/40'
+                  : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+              }`
+            }
+          >
+            <ClipboardList className="w-4 h-4 text-[#C084FC] shrink-0" />
+            <span className="truncate">Feedback Form DB</span>
+          </NavLink>
         </div>
       </nav>
 

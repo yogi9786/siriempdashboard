@@ -19,6 +19,7 @@ import {
   MessageSquare,
   IndianRupee,
   ClipboardList,
+  Calendar,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { SignOutConfirmModal } from '../auth/SignOutConfirmModal';
@@ -221,6 +222,42 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
               </div>
               {isActive && (
                 <div className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] ml-1 shrink-0" />
+              )}
+            </>
+          )}
+        </NavLink>
+
+        {/* 3b2. Leave Requests (Separate page below Pending Activity) */}
+        <NavLink
+          to="/leave-requests"
+          onClick={onCloseMobile}
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 relative group ${
+              isActive
+                ? 'bg-[#2E1065]/70 text-[#F3E8FF] font-bold border-l-[3px] border-l-[#A855F7] border border-[#7E22CE]/40 shadow-xs pl-2.5'
+                : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <div
+                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  isActive
+                    ? 'bg-[#3B0764] text-[#D8B4FE] border border-[#7E22CE]/60 shadow-2xs'
+                    : 'bg-[#27272A] text-[#C084FC] group-hover:bg-[#3F3F46]'
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5" />
+              </div>
+              <div className="flex-1 flex items-center justify-between min-w-0">
+                <span className="truncate">Leave Requests</span>
+                <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-[#7E22CE]/40 text-[#E9D5FF] border border-[#A855F7]/40 font-bold uppercase tracking-wider ml-1 shrink-0">
+                  Leaves
+                </span>
+              </div>
+              {isActive && (
+                <div className="w-1.5 h-1.5 rounded-full bg-[#C084FC] ml-1 shrink-0" />
               )}
             </>
           )}

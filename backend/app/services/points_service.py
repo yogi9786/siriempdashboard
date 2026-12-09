@@ -67,8 +67,8 @@ def calculate_employee_points(db: Session, employee_id: int) -> Dict[str, int]:
         .all()
     )
 
-    g_pts = sum(max(1, r.customers_count or 1) for r in g_revs if (r.status or "").upper() in APPROVED_STATUSES)
-    v_pts = sum(max(1, v.videos_count or 1) * 5 for v in v_revs if (v.status or "").upper() in APPROVED_STATUSES)
+    g_pts = 0
+    v_pts = 0
     f_pts = sum(1 for f in f_revs if (f.status or "").upper() in APPROVED_STATUSES)
 
     act_status_map = {a.id: (a.approval_status or "PENDING").upper() for a in cust_acts}
@@ -83,8 +83,22 @@ def calculate_employee_points(db: Session, employee_id: int) -> Dict[str, int]:
                 continue
         scheme_pts += get_scheme_points(s.scheme_name, s.customers_count or 1)
 
+    outdoor_linked_act_ids: Set[int] = set()
+    rejected_outdoor_ids: Set[int] = set()
     for act in cust_acts:
-        if (act.approval_status or "").upper() not in APPROVED_STATUSES or act.id in synced_act_ids:
+        n_txt = act.notes or ""
+        if "[Outdoor Customer #" in n_txt:
+            outdoor_linked_act_ids.add(act.id)
+            if (act.approval_status or "").upper() == "REJECTED":
+                try:
+                    oc_id_str = n_txt.split("[Outdoor Customer #", 1)[1].split("]", 1)[0].strip()
+                    if oc_id_str.isdigit():
+                        rejected_outdoor_ids.add(int(oc_id_str))
+                except Exception:
+                    pass
+
+    for act in cust_acts:
+        if (act.approval_status or "").upper() not in APPROVED_STATUSES or act.id in synced_act_ids or act.id in outdoor_linked_act_ids:
             continue
         if act.breakdown:
             try:
@@ -100,11 +114,12 @@ def calculate_employee_points(db: Session, employee_id: int) -> Dict[str, int]:
                 pass
 
     for oc in outdoor_custs:
-        if not oc.scheme_name:
+        s_name = (oc.scheme_name or "").strip()
+        if not s_name or s_name.lower() in ("none", "no scheme"):
             continue
-        is_conv = bool(oc.is_converted) or ((oc.status or "").strip().upper() in {"CONVERTED", "CLOSED", "SOLD"})
-        if is_conv:
-            scheme_pts += get_scheme_points(oc.scheme_name, 1)
+        if oc.id in rejected_outdoor_ids:
+            continue
+        scheme_pts += get_scheme_points(s_name, 1)
 
     conversion_pts = 0
     for act in cust_acts:
@@ -136,8 +151,8 @@ def calculate_employee_points(db: Session, employee_id: int) -> Dict[str, int]:
             if getattr(act, "referred_to_other_counter", False) and act_st_u == "SOLD":
                 conversion_pts += 2
 
-    pending_g = sum(1 for r in g_revs if (r.status or "").upper() == "PENDING")
-    pending_v = sum(1 for v in v_revs if (v.status or "").upper() == "PENDING")
+    pending_g = 0
+    pending_v = 0
     pending_f = sum(1 for f in f_revs if (f.status or "").upper() == "PENDING")
 
     total_pts = g_pts + v_pts + f_pts + scheme_pts + conversion_pts

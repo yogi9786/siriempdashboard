@@ -3,7 +3,7 @@ import re
 import uuid
 import logging
 from typing import List, Optional
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timezone, timedelta
 from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status, Body
 from sqlalchemy.orm import Session
@@ -18,7 +18,7 @@ from backend.app.core.config import settings
 from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.models.branch import Branch, User
 from backend.app.models.employee import Employee
-from backend.app.models.activity import CustomerActivity, EmployeeCallLog, GoogleReview, VideoReview, SchemeRecord, AttireRecord
+from backend.app.models.activity import CustomerActivity, EmployeeCallLog, GoogleReview, VideoReview, SchemeRecord, AttireRecord, SchemePaymentReminder
 from backend.app.models.feedback import CustomerFeedback
 from backend.app.models.hr import EmployeePaySlip, EmployeeLeaveRequest
 from backend.app.schemas.activity import (
@@ -70,6 +70,8 @@ class EmployeeDashboardSummary(BaseModel):
     google_review_points: int = 0
     video_review_points: int = 0
     feedback_points: int = 0
+    scheme_points: int = 0
+    conversion_points: int = 0
     approved_google_reviews: int = 0
     approved_video_reviews: int = 0
     approved_feedbacks: int = 0
@@ -305,6 +307,8 @@ def get_employee_dashboard(
         google_review_points=google_points,
         video_review_points=video_points,
         feedback_points=feedback_points,
+        scheme_points=pts["scheme_points"],
+        conversion_points=pts["conversion_points"],
         approved_google_reviews=len(approved_g_reviews),
         approved_video_reviews=len(approved_v_reviews),
         approved_feedbacks=len(approved_feedbacks_list),
@@ -431,6 +435,11 @@ def update_employee_customer_activity(
     ).first()
     if not record:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer activity not found.")
+    if (getattr(record, "approval_status", "") or "").upper() == "APPROVED":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot edit an approved customer log. Please contact your Showroom Manager.",
+        )
 
     record.customer_name = (activity_data.customer_name or "Walk-in Customer").strip()
     record.phone_number = (activity_data.phone_number or "").strip()
@@ -527,9 +536,13 @@ def delete_employee_customer_activity(
     ).first()
     if not record:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer activity not found.")
+    if (getattr(record, "approval_status", "") or "").upper() == "APPROVED":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot edit an approved customer log. Please contact your Showroom Manager.",
+        )
 
-    # Allow employee to delete their own customer log (cleaned up below)
-    if False and getattr(record, "approval_status", "") == "APPROVED":
+    if (getattr(record, "approval_status", "") or "").upper() == "APPROVED":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot delete an approved customer activity. Please contact your Showroom Manager.",
@@ -1237,6 +1250,21 @@ def get_employee_notifications(
                 badge_color=color,
             )
         )
+        if getattr(act, "manager_note", None) and str(act.manager_note).strip():
+            note_by = getattr(act, "manager_note_by", None) or branch_mgr
+            note_at = getattr(act, "manager_note_at", None) or act.updated_at or act.created_at
+            notifications.append(
+                EmployeeNotificationItem(
+                    id=f"activity_note_{act.id}",
+                    category="customer_activity",
+                    title=f"Manager Note: {act.customer_name or 'Customer Log'}",
+                    status="NOTE",
+                    message=f"Manager {note_by}: {str(act.manager_note).strip()}",
+                    date=act.activity_date.strftime("%d %b %Y") if act.activity_date and hasattr(act.activity_date, "strftime") else str(act.activity_date),
+                    created_at=note_at.isoformat() if note_at and hasattr(note_at, "isoformat") else None,
+                    badge_color="amber",
+                )
+            )
 
     # 5. Outdoor Customer Follow-up Notifications
     today_val = date.today()
@@ -1318,6 +1346,45 @@ def get_employee_notifications(
                 date=l_date,
                 created_at=lr.created_at.isoformat() if lr.created_at else None,
                 badge_color=color,
+            )
+        )
+
+    # 7. Monthly Gold Scheme Payment Reminders for the employee who logged/updated the scheme
+    scheme_reminders = (
+        db.query(SchemePaymentReminder)
+        .filter(
+            SchemePaymentReminder.employee_id == current_emp.id,
+            SchemePaymentReminder.status == "Pending",
+            SchemePaymentReminder.due_date <= today_val + timedelta(days=5),
+        )
+        .order_by(SchemePaymentReminder.due_date.asc(), SchemePaymentReminder.id.asc())
+        .limit(30)
+        .all()
+    )
+    for sr in scheme_reminders:
+        due_d = sr.due_date
+        due_str = due_d.strftime("%d %b %Y") if hasattr(due_d, "strftime") else str(due_d)
+        is_today = due_d == today_val
+        is_past = due_d < today_val
+        st_label = "Due Today" if is_today else ("Overdue" if is_past else "Upcoming")
+        b_color = "red" if is_past else ("amber" if is_today else "blue")
+        phone_str = f" ({sr.phone})" if sr.phone else ""
+        amt_str = f" • ₹{int(sr.amount):,}" if sr.amount else ""
+        notif_created = (
+            f"{today_val.isoformat()}T23:59:59"
+            if due_d <= today_val
+            else (sr.created_at.isoformat() if sr.created_at else due_d.isoformat())
+        )
+        notifications.append(
+            EmployeeNotificationItem(
+                id=f"scheme_rem_{sr.id}",
+                category="scheme_reminder",
+                title=f"Scheme Reminder: {sr.customer_name} (Inst. {sr.installment_no}/{sr.total_installments})",
+                status=st_label,
+                message=f"Monthly scheme installment reminder for {sr.customer_name}{phone_str} — {sr.scheme_name}{amt_str}. Due on {due_str}.",
+                date=due_str,
+                created_at=notif_created,
+                badge_color=b_color,
             )
         )
 
@@ -1660,6 +1727,7 @@ def get_employee_outdoor_customers(
             "scheme_notes": getattr(c, "scheme_notes", "") or "",
             "scheme_reminder_date": str(c.scheme_reminder_date) if getattr(c, "scheme_reminder_date", None) else None,
             "note_notification_date": str(c.note_notification_date) if getattr(c, "note_notification_date", None) else None,
+            "note_notification_time": getattr(c, "note_notification_time", None) or None,
             "date": str(c.date) if c.date else None,
             "is_converted": c.is_converted,
             "has_google_review": c.has_google_review,
@@ -1735,7 +1803,10 @@ def save_individual_outdoor_customer(
     anniv_val = date.fromisoformat(payload["anniversary_date"]) if payload.get("anniversary_date") else None
     follow_val = date.fromisoformat(payload["follow_up_date"]) if payload.get("follow_up_date") else None
     scheme_rem_val = date.fromisoformat(payload["scheme_reminder_date"]) if payload.get("scheme_reminder_date") else None
+    if scheme_rem_val and scheme_rem_val.day > 28:
+        scheme_rem_val = scheme_rem_val.replace(day=28)
     note_notif_val = date.fromisoformat(payload["note_notification_date"]) if payload.get("note_notification_date") else None
+    note_time_val = (payload.get("note_notification_time") or "").strip() or None
     scheme_amt = float(payload.get("scheme_amount") or 0.0)
     scheme_notes_val = (payload.get("scheme_notes") or "").strip() or None
 
@@ -1756,6 +1827,7 @@ def save_individual_outdoor_customer(
             scheme_notes=scheme_notes_val,
             scheme_reminder_date=scheme_rem_val,
             note_notification_date=note_notif_val,
+            note_notification_time=note_time_val,
             date=target_date,
             is_converted=bool(payload.get("is_converted", False)),
             has_google_review=bool(payload.get("has_google_review", False)),
@@ -1788,6 +1860,7 @@ def save_individual_outdoor_customer(
         customer.scheme_notes = scheme_notes_val
         customer.scheme_reminder_date = scheme_rem_val
         customer.note_notification_date = note_notif_val
+        customer.note_notification_time = note_time_val
         customer.date = target_date
         customer.duty_id = duty.id
         customer.is_converted = bool(payload.get("is_converted", False))
@@ -1854,6 +1927,11 @@ def delete_individual_outdoor_customer(
         .first()
     )
     if act:
+        if (getattr(act, "approval_status", "") or "").upper() == "APPROVED":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot delete an approved outdoor customer log.",
+            )
         db.delete(act)
 
     duty_id = customer.duty_id

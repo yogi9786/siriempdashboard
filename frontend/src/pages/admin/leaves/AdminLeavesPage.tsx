@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import api from '../../../api/client';
 import { useToast } from '../../../context/ToastContext';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 
 interface LeaveAssignee {
   role: string;
@@ -57,6 +58,12 @@ export const AdminLeavesPage: React.FC = () => {
 
   const [rejectTarget, setRejectTarget] = useState<AdminLeaveItem | null>(null);
   const [rejectReason, setRejectReason] = useState<string>('');
+  const [pendingAssign, setPendingAssign] = useState<{
+    leaveId: number;
+    value: string;
+    targetLabel: string;
+    employeeName: string;
+  } | null>(null);
 
   const fetchLeaves = async () => {
     try {
@@ -84,6 +91,7 @@ export const AdminLeavesPage: React.FC = () => {
       setIsProcessing(true);
       await api.post(`/api/v1/admin/leaves/${leave.id}/review`, { status: 'APPROVED' });
       success(`Leave request for ${leave.employee_name} approved.`);
+      window.dispatchEvent(new Event('admin-notifications-refresh'));
       fetchLeaves();
     } catch (err: any) {
       toastError(err?.response?.data?.detail || 'Failed to approve leave request.');
@@ -102,6 +110,7 @@ export const AdminLeavesPage: React.FC = () => {
         rejection_reason: rejectReason.trim() || 'Declined by Admin',
       });
       success(`Leave request for ${rejectTarget.employee_name} rejected.`);
+      window.dispatchEvent(new Event('admin-notifications-refresh'));
       setRejectTarget(null);
       setRejectReason('');
       fetchLeaves();
@@ -214,8 +223,82 @@ export const AdminLeavesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white border border-[#E4DFD4] rounded-3xl overflow-hidden shadow-xs">
+      {/* Mobile Cards (< md) */}
+      <div className="md:hidden space-y-3">
+        {isLoading ? (
+          <div className="bg-white rounded-2xl border border-[#E4DFD4] p-8 text-center text-xs text-[#8A8479]">
+            Loading leave requests...
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-[#E4DFD4] p-8 text-center text-xs text-[#8A8479]">
+            No leave requests found.
+          </div>
+        ) : (
+          filtered.map((req) => {
+            const isPending = req.status === 'PENDING';
+            return (
+              <div key={req.id} className="bg-white rounded-2xl border border-[#E4DFD4] p-4 space-y-2.5 shadow-2xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-extrabold text-sm text-[#1D1D1B]">{req.employee_name}</div>
+                    <div className="text-[11px] text-[#5E5A52]">
+                      <span className="font-mono text-[#536B8A]">{req.employee_code}</span> • {req.branch_name}
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                      req.status === 'APPROVED'
+                        ? 'bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]'
+                        : req.status === 'PENDING'
+                        ? 'bg-[#FEFCE8] text-[#854D0E] border border-[#FEF08A]'
+                        : 'bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA]'
+                    }`}
+                  >
+                    {req.status}
+                  </span>
+                </div>
+
+                <div className="text-xs">
+                  <div className="font-bold text-[#1D1D1B]">{req.subject}</div>
+                  <div className="text-[11px] text-[#21845F] font-mono font-bold mt-0.5">
+                    {req.from_date} {req.to_date && req.to_date !== req.from_date ? `to ${req.to_date}` : ''} ({req.days_count} {req.days_count === 1 ? 'Day' : 'Days'})
+                  </div>
+                  <p className="text-[11px] text-[#5E5A52] mt-1">{req.message}</p>
+                </div>
+
+                {req.assigned_to_name && (
+                  <div className="text-[10px] font-bold text-[#7E22CE] bg-[#FAF5FF] border border-[#E9D5FF] rounded-lg px-2.5 py-1.5">
+                    Assigned to: {req.assigned_to_name}
+                    {req.assigned_by_name && <span className="text-[#5E5A52]"> • By: {req.assigned_by_name}</span>}
+                  </div>
+                )}
+
+                {isPending && req.can_review && (
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F0ECE1]">
+                    <button
+                      onClick={() => handleApprove(req)}
+                      disabled={isProcessing}
+                      className="px-3 py-1.5 rounded-xl bg-[#21845F] hover:bg-[#1A6B4C] text-white text-xs font-bold cursor-pointer"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      onClick={() => setRejectTarget(req)}
+                      disabled={isProcessing}
+                      className="px-3 py-1.5 rounded-xl bg-white border border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626] text-xs font-bold cursor-pointer"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Desktop Table (>= md) */}
+      <div className="hidden md:block bg-white border border-[#E4DFD4] rounded-3xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
@@ -333,22 +416,6 @@ export const AdminLeavesPage: React.FC = () => {
                               >
                                 Reject
                               </button>
-                              <select
-                                defaultValue=""
-                                disabled={isProcessing}
-                                onChange={(e) => {
-                                  handleAssign(req.id, e.target.value);
-                                  e.target.value = '';
-                                }}
-                                className="px-2 py-1 rounded-lg bg-[#FAF8F3] border border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold cursor-pointer"
-                              >
-                                <option value="">Assign...</option>
-                                {assignees.map((a) => (
-                                  <option key={`${a.role}-${a.user_id ?? 'none'}`} value={`${a.role}::${a.user_id ?? 'null'}`}>
-                                    {a.label}
-                                  </option>
-                                ))}
-                              </select>
                             </div>
                           ) : (
                             <div className="text-[11px] font-bold text-[#7E22CE] text-right">
@@ -409,6 +476,25 @@ export const AdminLeavesPage: React.FC = () => {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        isOpen={Boolean(pendingAssign)}
+        title="Confirm Leave Assignment"
+        message={
+          pendingAssign
+            ? `Are you sure you want to assign ${pendingAssign.employeeName}'s leave request to ${pendingAssign.targetLabel}? Once assigned, only they can approve, reject, or reassign it.`
+            : ''
+        }
+        confirmText="Yes, Assign"
+        variant="primary"
+        isLoading={isProcessing}
+        onConfirm={async () => {
+          if (!pendingAssign) return;
+          const target = pendingAssign;
+          setPendingAssign(null);
+          await handleAssign(target.leaveId, target.value);
+        }}
+        onClose={() => setPendingAssign(null)}
+      />
     </div>
   );
 };

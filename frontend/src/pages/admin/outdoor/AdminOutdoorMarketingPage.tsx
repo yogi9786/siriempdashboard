@@ -59,6 +59,8 @@ interface AdminOutdoorCustomer {
   scheme_name?: string;
   date: string;
   status: string;
+  approval_status?: string;
+  rejection_reason?: string;
   notes?: string;
 }
 
@@ -134,6 +136,28 @@ export const AdminOutdoorMarketingPage: React.FC = () => {
   // Modals
   const [viewDetailDuty, setViewDetailDuty] = useState<AdminOutdoorDuty | null>(null);
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+  const [rejectOutdoorTarget, setRejectOutdoorTarget] = useState<AdminOutdoorCustomer | null>(null);
+  const [rejectOutdoorReason, setRejectOutdoorReason] = useState('');
+  const [isReviewingOutdoor, setIsReviewingOutdoor] = useState(false);
+
+  const handleReviewOutdoor = async (custId: number, action: 'APPROVE' | 'REJECT', reason?: string) => {
+    try {
+      setIsReviewingOutdoor(true);
+      await api.post(`/api/v1/admin/outdoor/customers/${custId}/review`, {
+        action,
+        rejection_reason: reason,
+      });
+      success(`Outdoor customer log ${action === 'APPROVE' ? 'approved' : 'rejected'}.`);
+      window.dispatchEvent(new Event('admin-notifications-refresh'));
+      setRejectOutdoorTarget(null);
+      setRejectOutdoorReason('');
+      fetchOutdoorData();
+    } catch (err: any) {
+      toastError(err?.response?.data?.detail || 'Failed to review outdoor customer log.');
+    } finally {
+      setIsReviewingOutdoor(false);
+    }
+  };
 
   const fetchOutdoorData = async () => {
     try {
@@ -570,8 +594,69 @@ export const AdminOutdoorMarketingPage: React.FC = () => {
 
           {/* TAB 2: ALL CUSTOMER LEADS & REVIEWS */}
           {activeTab === 'customers' && (
-            <div className="bg-white border border-[#E4DFD4] rounded-3xl overflow-hidden shadow-xs">
-              <div className="overflow-x-auto">
+            <div className="bg-white border border-[#E4DFD4] rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs">
+              {/* Mobile Cards (< md) */}
+              <div className="md:hidden p-3 space-y-3">
+                {filteredCustomers.length === 0 ? (
+                  <p className="py-8 text-center text-xs text-[#8A8479]">No customer leads match the selected filters.</p>
+                ) : (
+                  filteredCustomers.map((cust) => (
+                    <div key={cust.id} className="p-3.5 rounded-2xl border border-[#E4DFD4] bg-[#FAF8F3]/60 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-extrabold text-sm text-[#1D1D1B] truncate">{cust.customer_name}</div>
+                          <div className="text-[11px] text-[#5E5A52]">
+                            {cust.branch_name} • {cust.marketing_employee_name}
+                          </div>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 ${
+                            (cust.approval_status || 'PENDING') === 'APPROVED'
+                              ? 'bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]'
+                              : (cust.approval_status || 'PENDING') === 'REJECTED'
+                              ? 'bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA]'
+                              : 'bg-[#FEFCE8] text-[#854D0E] border border-[#FEF08A]'
+                          }`}
+                        >
+                          {cust.approval_status || 'PENDING'}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 text-[11px]">
+                        {cust.phone && <span className="font-mono bg-white px-2 py-0.5 rounded-md border border-[#E4DFD4]">📞 {cust.phone}</span>}
+                        {cust.area_name && <span className="bg-white px-2 py-0.5 rounded-md border border-[#E4DFD4]">📍 {cust.area_name}</span>}
+                        {cust.scheme_name && <span className="bg-[#FAF5FF] text-[#7E22CE] px-2 py-0.5 rounded-md border border-[#E9D5FF] font-bold">✨ {cust.scheme_name}</span>}
+                      </div>
+                      {cust.notes && <p className="text-[11px] text-[#5E5A52]">{cust.notes}</p>}
+                      {(cust.approval_status || 'PENDING') === 'PENDING' && (
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E4DFD4]">
+                          <button
+                            type="button"
+                            disabled={isReviewingOutdoor}
+                            onClick={() => handleReviewOutdoor(cust.id, 'APPROVE')}
+                            className="px-3 py-1.5 rounded-xl bg-[#21845F] hover:bg-[#1A6B4C] text-white text-xs font-bold cursor-pointer"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isReviewingOutdoor}
+                            onClick={() => {
+                              setRejectOutdoorTarget(cust);
+                              setRejectOutdoorReason('');
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-white border border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626] text-xs font-bold cursor-pointer"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop Table (>= md) */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#5E5A52] uppercase font-bold text-[11px]">
                     <tr>
@@ -584,12 +669,14 @@ export const AdminOutdoorMarketingPage: React.FC = () => {
                       <th className="px-4 py-3.5">Target Location / Area</th>
                       <th className="px-4 py-3.5">Interested In</th>
                       <th className="px-4 py-3.5">Notes</th>
+                      <th className="px-4 py-3.5">Approval</th>
+                      <th className="px-4 py-3.5 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EBE6DC] font-medium">
                     {filteredCustomers.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-[#8A8479]">
+                        <td colSpan={11} className="px-4 py-8 text-center text-[#8A8479]">
                           No customer leads match the selected filters.
                         </td>
                       </tr>
@@ -661,6 +748,51 @@ export const AdminOutdoorMarketingPage: React.FC = () => {
                             )}
                           </td>
                           <td className="px-4 py-3.5 text-[#5E5A52] text-[11px] max-w-xs">{cust.notes || '—'}</td>
+                          <td className="px-4 py-3.5">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                (cust.approval_status || 'PENDING') === 'APPROVED'
+                                  ? 'bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]'
+                                  : (cust.approval_status || 'PENDING') === 'REJECTED'
+                                  ? 'bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA]'
+                                  : 'bg-[#FEFCE8] text-[#854D0E] border border-[#FEF08A]'
+                              }`}
+                            >
+                              {cust.approval_status || 'PENDING'}
+                            </span>
+                            {cust.rejection_reason && (
+                              <p className="text-[10px] text-[#DC2626] italic mt-0.5 max-w-[140px] truncate" title={cust.rejection_reason}>
+                                {cust.rejection_reason}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                            {(cust.approval_status || 'PENDING') === 'PENDING' ? (
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={isReviewingOutdoor}
+                                  onClick={() => handleReviewOutdoor(cust.id, 'APPROVE')}
+                                  className="px-2.5 py-1 rounded-lg bg-[#21845F] hover:bg-[#1A6B4C] text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isReviewingOutdoor}
+                                  onClick={() => {
+                                    setRejectOutdoorTarget(cust);
+                                    setRejectOutdoorReason('');
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-white border border-[#FECACA] hover:bg-[#FEE2E2] text-[#DC2626] text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-[10px] text-[#8A8479] italic">Reviewed</span>
+                            )}
+                          </td>
                         </tr>
                       ))
                     )}
@@ -1132,6 +1264,56 @@ export const AdminOutdoorMarketingPage: React.FC = () => {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {rejectOutdoorTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 className="font-bold text-base text-[#1D1D1B]">Reject Outdoor Customer Log</h3>
+            <p className="text-xs text-[#6B6559]">
+              For {rejectOutdoorTarget.customer_name} ({rejectOutdoorTarget.marketing_employee_name})
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleReviewOutdoor(
+                  rejectOutdoorTarget.id,
+                  'REJECT',
+                  rejectOutdoorReason.trim() || 'Declined by Admin'
+                );
+              }}
+              className="space-y-4"
+            >
+              <textarea
+                rows={3}
+                value={rejectOutdoorReason}
+                onChange={(e) => setRejectOutdoorReason(e.target.value)}
+                placeholder="Enter reason for rejecting..."
+                className="w-full rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] px-3 py-2 text-xs"
+                required
+              />
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRejectOutdoorTarget(null);
+                    setRejectOutdoorReason('');
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-bold text-[#6B6559] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isReviewingOutdoor}
+                  className="px-4 py-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {isReviewingOutdoor ? 'Rejecting...' : 'Confirm Reject'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

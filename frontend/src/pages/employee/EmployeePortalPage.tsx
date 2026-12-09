@@ -90,7 +90,7 @@ export interface DetailedReviewItem {
   productId?: string;
   productValue?: number | string;
   customerStatus: string;
-  reviewType: 'GOOGLE' | 'VIDEO' | 'FEEDBACK';
+  reviewType: 'SOLD' | 'REFERRED' | 'SCHEME';
   rating?: number;
   reviewText?: string;
   videosCount?: number;
@@ -341,7 +341,7 @@ export const EmployeePortalPage: React.FC = () => {
   const [employeeVideoReviews, setEmployeeVideoReviews] = useState<VideoReview[]>([]);
   const [isLoadingReviews, setIsLoadingReviews] = useState<boolean>(false);
   const [reviewSearch, setReviewSearch] = useState<string>('');
-  const [reviewTypeFilter, setReviewTypeFilter] = useState<'ALL' | 'GOOGLE' | 'VIDEO' | 'FEEDBACK'>('ALL');
+  const [reviewTypeFilter, setReviewTypeFilter] = useState<'ALL' | 'SOLD' | 'REFERRED' | 'SCHEME'>('ALL');
   const [reviewStatusFilter, setReviewStatusFilter] = useState<'ALL' | 'APPROVED' | 'PENDING' | 'REJECTED'>('ALL');
 
   // Modals & Proof Preview
@@ -423,6 +423,7 @@ export const EmployeePortalPage: React.FC = () => {
     status: 'Lead',
     notes: '',
     note_notification_date: '',
+    note_notification_time: '',
   });
 
   // Customer activities state
@@ -438,7 +439,7 @@ export const EmployeePortalPage: React.FC = () => {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [isLoadingNotifications, setIsLoadingNotifications] = useState<boolean>(false);
-  const [notificationTab, setNotificationTab] = useState<'all' | 'attire' | 'reviews'>('all');
+  const [notificationTab, setNotificationTab] = useState<'all' | 'attire' | 'reviews' | 'schemes'>('all');
   const [editingActivity, setEditingActivity] = useState<CustomerActivity | null>(null);
   const [viewingActivity, setViewingActivity] = useState<CustomerActivity | null>(null);
 
@@ -1000,6 +1001,7 @@ export const EmployeePortalPage: React.FC = () => {
       status: 'Lead',
       notes: '',
       note_notification_date: '',
+      note_notification_time: '',
     });
     setShowAddOutdoorModal(true);
   };
@@ -1077,6 +1079,7 @@ export const EmployeePortalPage: React.FC = () => {
       status: cust.status || 'Lead',
       notes: cust.notes || '',
       note_notification_date: cust.note_notification_date || '',
+      note_notification_time: cust.note_notification_time || '',
     });
     setShowAddOutdoorModal(true);
   };
@@ -1644,11 +1647,11 @@ export const EmployeePortalPage: React.FC = () => {
                 </div>
 
                 <div className="mt-2.5 sm:mt-3.5 pt-2 sm:pt-2.5 border-t border-[#ECCFC0] flex items-center justify-between text-[9px] sm:text-[10px] font-bold text-[#B97855] flex-wrap gap-x-1 leading-tight">
-                  <span className="truncate">{dashboardSummary?.google_review_points ?? 0} Google (1 pt)</span>
+                  <span className="truncate">{dashboardSummary?.scheme_points ?? 0} Schemes</span>
                   <span className="hidden xs:inline">•</span>
-                  <span className="truncate">{dashboardSummary?.video_review_points ?? 0} Video (5 pts)</span>
+                  <span className="truncate">{dashboardSummary?.conversion_points ?? 0} Sales/Conv</span>
                   <span className="hidden xs:inline">•</span>
-                  <span className="truncate">{dashboardSummary?.feedback_points ?? 0} Feedback (1 pt)</span>
+                  <span className="truncate">{dashboardSummary?.feedback_points ?? 0} Feedback</span>
                 </div>
               </div>
             </div>
@@ -2282,8 +2285,8 @@ export const EmployeePortalPage: React.FC = () => {
                               )}
                             </div>
 
-                            {/* WhatsApp Button positioned next to status on Tier 1 */}
-                            {act.phone_number && (
+                            {/* WhatsApp Button positioned next to status on Tier 1 (hidden once approved) */}
+                            {act.approval_status !== 'APPROVED' && act.phone_number && (
                               <a
                                 href={`https://wa.me/91${act.phone_number.replace(/[^0-9]/g, '').slice(-10)}`}
                                 target="_blank"
@@ -2298,7 +2301,7 @@ export const EmployeePortalPage: React.FC = () => {
                           </div>
 
                           {/* Tier 2: View, Update & Delete Action Buttons in Clean Grid */}
-                          <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-[#F0ECE1]/80">
+                          <div className={`grid ${act.approval_status === 'APPROVED' ? 'grid-cols-1' : 'grid-cols-3'} gap-1.5 pt-1 border-t border-[#F0ECE1]/80`}>
                             <button
                               type="button"
                               onClick={() => setViewingActivity(act)}
@@ -2309,25 +2312,29 @@ export const EmployeePortalPage: React.FC = () => {
                               <span>View</span>
                             </button>
 
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditCustomer(act)}
-                              className="w-full py-2 px-2 rounded-xl bg-white border border-[#E6E1D6] hover:bg-[#EDF2F8] hover:border-[#C6D4E3] text-[#526F91] text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 active:scale-[0.98]"
-                              title="Update customer log"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                              <span>Update</span>
-                            </button>
+                            {act.approval_status !== 'APPROVED' && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditCustomer(act)}
+                                  className="w-full py-2 px-2 rounded-xl bg-white border border-[#E6E1D6] hover:bg-[#EDF2F8] hover:border-[#C6D4E3] text-[#526F91] text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 active:scale-[0.98]"
+                                  title="Update customer log"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                  <span>Update</span>
+                                </button>
 
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteCustomerActivity(act.id)}
-                              className="w-full py-2 px-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-[#C24141] hover:text-red-700 text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 active:scale-[0.98]"
-                              title="Delete customer log"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete</span>
-                            </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteCustomerActivity(act.id)}
+                                  className="w-full py-2 px-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-[#C24141] hover:text-red-700 text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 active:scale-[0.98]"
+                                  title="Delete customer log"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Delete</span>
+                                </button>
+                              </>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -2583,18 +2590,20 @@ export const EmployeePortalPage: React.FC = () => {
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
 
-                                {/* Update Button */}
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenEditCustomer(act)}
-                                  title="Edit / Update customer log"
-                                  className="p-1.5 rounded-lg bg-white border border-[#E6E1D6] hover:bg-[#EDF2F8] hover:border-[#C6D4E3] text-[#526F91] transition-all cursor-pointer shadow-2xs"
-                                >
-                                  <Edit2 className="w-3.5 h-3.5" />
-                                </button>
+                                {/* Update Button (hidden once approved) */}
+                                {act.approval_status !== 'APPROVED' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEditCustomer(act)}
+                                    title="Edit / Update customer log"
+                                    className="p-1.5 rounded-lg bg-white border border-[#E6E1D6] hover:bg-[#EDF2F8] hover:border-[#C6D4E3] text-[#526F91] transition-all cursor-pointer shadow-2xs"
+                                  >
+                                    <Edit2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
 
-                                {/* WhatsApp Button if phone is present */}
-                                {act.phone_number && (
+                                {/* WhatsApp Button if phone is present (hidden once approved) */}
+                                {act.approval_status !== 'APPROVED' && act.phone_number && (
                                   <a
                                     href={`https://wa.me/${act.phone_number.replace(/\D/g, '')}?text=${encodeURIComponent(
                                       `Namaste ${act.customer_name || 'Customer'}, thank you for visiting Siri Samruddhi Gold Palace ${selectedBranch?.name || ''} showroom! Explore our premier gold saving schemes and royal jewelry collection.`
@@ -2608,15 +2617,17 @@ export const EmployeePortalPage: React.FC = () => {
                                   </a>
                                 )}
 
-                                {/* Delete Button */}
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteCustomerActivity(act.id)}
-                                  title="Delete customer log"
-                                  className="p-1.5 rounded-lg bg-white border border-[#E6E1D6] hover:bg-red-50 hover:border-red-200 text-[#C24141] hover:text-red-700 transition-all cursor-pointer shadow-2xs"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                                {/* Delete Button (hidden once approved) */}
+                                {act.approval_status !== 'APPROVED' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteCustomerActivity(act.id)}
+                                    title="Delete customer log"
+                                    className="p-1.5 rounded-lg bg-white border border-[#E6E1D6] hover:bg-red-50 hover:border-red-200 text-[#C24141] hover:text-red-700 transition-all cursor-pointer shadow-2xs"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -2878,7 +2889,7 @@ export const EmployeePortalPage: React.FC = () => {
               </div>
 
               {/* Distinct Solid Colored KPI Cards (Matching Manager Dashboard Palette) */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 mt-5">
+              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mt-5">
                 {/* 1. Total Points Earned (Terracotta #FAF1EC & #B97855) */}
                 <div className="p-4 rounded-2xl bg-[#FAF1EC] border border-[#ECCFC0] shadow-xs flex flex-col justify-between">
                   <div className="flex items-start justify-between">
@@ -2899,67 +2910,47 @@ export const EmployeePortalPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* 2. Google Review Points (Champagne Sand #F4EEDC & #9A782F) */}
+                {/* 2. Scheme Points (Gold #FEF9C3 & #9A782F) */}
                 <div className="p-4 rounded-2xl bg-[#F4EEDC] border border-[#DFCFA6] shadow-xs flex flex-col justify-between">
                   <div className="flex items-start justify-between">
                     <div>
                       <span className="text-[10px] font-bold text-[#9A782F] uppercase tracking-wider block mb-1">
-                        Google Points
+                        Scheme Points
                       </span>
                       <div className="text-2xl sm:text-3xl font-bold text-[#1D1D1B] font-mono tracking-tight">
-                        {dashboardSummary?.google_review_points ?? 0}
+                        {dashboardSummary?.scheme_points ?? 0}
                       </div>
                     </div>
                     <div className="w-8 h-8 rounded-xl bg-white border border-[#DFCFA6] text-[#9A782F] flex items-center justify-center shrink-0">
-                      <Star className="w-4 h-4 fill-[#B8943D] text-[#B8943D]" />
+                      <Award className="w-4 h-4 text-[#B8943D]" />
                     </div>
                   </div>
                   <div className="mt-3 pt-2 border-t border-[#DFCFA6] text-[10px] text-[#9A782F] font-bold">
-                    1 review = 1 point
+                    Dreams 5 • Ambari 3 • Nidhi 2
                   </div>
                 </div>
 
-                {/* 3. Video Review Points (Slate Blue #EDF2F8 & #526F91) */}
+                {/* 3. Sales / Conversion Points (Slate Blue #EDF2F8 & #526F91) */}
                 <div className="p-4 rounded-2xl bg-[#EDF2F8] border border-[#C6D4E3] shadow-xs flex flex-col justify-between">
                   <div className="flex items-start justify-between">
                     <div>
                       <span className="text-[10px] font-bold text-[#526F91] uppercase tracking-wider block mb-1">
-                        Video Points
+                        Sales &amp; Referral Pts
                       </span>
                       <div className="text-2xl sm:text-3xl font-bold text-[#1D1D1B] font-mono tracking-tight">
-                        {dashboardSummary?.video_review_points ?? 0}
+                        {dashboardSummary?.conversion_points ?? 0}
                       </div>
                     </div>
                     <div className="w-8 h-8 rounded-xl bg-white border border-[#C6D4E3] text-[#526F91] flex items-center justify-center shrink-0">
-                      <Video className="w-4 h-4 text-[#526F91]" />
+                      <CheckCircle2 className="w-4 h-4 text-[#526F91]" />
                     </div>
                   </div>
                   <div className="mt-3 pt-2 border-t border-[#C6D4E3] text-[10px] text-[#526F91] font-bold">
-                    5 pts per video review
+                    +2 pts per sold / referral
                   </div>
                 </div>
 
-                {/* 4. Customer Feedback Points (Pink/Rose #F5EDF1 & #BE185D) */}
-                <div className="p-4 rounded-2xl bg-[#F5EDF1] border border-[#E5CFDB] shadow-xs flex flex-col justify-between">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <span className="text-[10px] font-bold text-[#BE185D] uppercase tracking-wider block mb-1">
-                        Feedback Points
-                      </span>
-                      <div className="text-2xl sm:text-3xl font-bold text-[#1D1D1B] font-mono tracking-tight">
-                        {dashboardSummary?.feedback_points ?? 0}
-                      </div>
-                    </div>
-                    <div className="w-8 h-8 rounded-xl bg-white border border-[#E5CFDB] text-[#BE185D] flex items-center justify-center shrink-0">
-                      <MessageSquareHeart className="w-4 h-4 text-[#BE185D]" />
-                    </div>
-                  </div>
-                  <div className="mt-3 pt-2 border-t border-[#E5CFDB] text-[10px] text-[#BE185D] font-bold">
-                    1 feedback = 1 point
-                  </div>
-                </div>
-
-                {/* 5. Pending Manager Review (Yellow #FEFCE8 & #EAB308) */}
+                {/* 4. Pending Manager Review (Yellow #FEFCE8 & #EAB308) */}
                 <div className="p-4 rounded-2xl bg-[#FEFCE8] border border-[#EAB308] shadow-xs flex flex-col justify-between">
                   <div className="flex items-start justify-between">
                     <div>
@@ -2997,7 +2988,7 @@ export const EmployeePortalPage: React.FC = () => {
               <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 w-full md:w-auto">
                 {/* Type Filter */}
                 <div className="flex items-center gap-1 p-0.5 bg-[#F4EFE6] rounded-xl border border-[#E5DFD4] shrink-0">
-                  {(['ALL', 'GOOGLE', 'VIDEO', 'FEEDBACK'] as const).map((t) => (
+                  {(['ALL', 'SOLD', 'REFERRED', 'SCHEME'] as const).map((t) => (
                     <button
                       key={t}
                       onClick={() => setReviewTypeFilter(t)}
@@ -3009,11 +3000,11 @@ export const EmployeePortalPage: React.FC = () => {
                     >
                       {t === 'ALL'
                         ? 'All Points'
-                        : t === 'GOOGLE'
-                        ? '⭐ Google (1 pt)'
-                        : t === 'VIDEO'
-                        ? '🎬 Video (5 pts)'
-                        : '💬 Feedback (1 pt)'}
+                        : t === 'SOLD'
+                        ? '🛍️ Sold Product (+2 pts)'
+                        : t === 'REFERRED'
+                        ? '🤝 Referred Customer (+2 pts)'
+                        : '🏆 Schemes (2–5 pts)'}
                     </button>
                   ))}
                 </div>
@@ -3049,177 +3040,138 @@ export const EmployeePortalPage: React.FC = () => {
               const customerReviewItems: DetailedReviewItem[] = [];
 
               for (const act of customerActivities) {
-                if (!act.breakdown) continue;
-                try {
-                  const items = JSON.parse(act.breakdown);
-                  if (Array.isArray(items)) {
-                    items.forEach((item, idx) => {
-                      // 1. Google Review
-                      if (item.has_google_review || item.google_review_text || item.google_review_screenshot) {
-                        customerReviewItems.push({
-                          id: `cust-act-${act.id}-g-${idx}`,
-                          activityId: act.id,
-                          activityDate: act.activity_date,
-                          customerName: item.name || act.customer_name || `Customer #${idx + 1}`,
-                          phoneNumber: item.phone || act.phone_number,
-                          productId: item.product_id,
-                          productValue: item.product_value ?? act.product_value,
-                          customerStatus: item.status || act.status || 'Walkin',
-                          reviewType: 'GOOGLE',
-                          rating: item.google_review_rating ? Number(item.google_review_rating) : 5,
-                          reviewText: item.google_review_text || '',
-                          photoProofUrl: item.google_review_screenshot || item.screenshot_url || '',
-                          approvalStatus: (act.approval_status || 'PENDING') as any,
-                          reviewedByName: act.reviewed_by_name || undefined,
-                          rejectionReason: act.rejection_reason,
-                          pointsEarned: 1,
-                          notes: item.notes || act.notes,
-                          rawActivity: act,
-                        });
-                      }
+                const hasActPhoto = Boolean(((act as any).form_image_url || '').trim());
+                let parsedItems = false;
+                if (act.breakdown) {
+                  try {
+                    const items = JSON.parse(act.breakdown);
+                    if (Array.isArray(items) && items.length > 0) {
+                      parsedItems = true;
+                      items.forEach((item, idx) => {
+                        const stU = String(item.status || act.status || '').trim().toUpperCase();
+                        const itemPhoto = (item.sold_image_url || '').trim() || ((act as any).form_image_url || '').trim();
+                        const custName = item.name || act.customer_name || `Customer #${idx + 1}`;
+                        const custPhone = item.phone || act.phone_number;
 
-                      // 2. Video Review
-                      if (item.has_video_review || item.video_title || item.video_screenshot) {
-                        const vCount = item.videos_count ? Number(item.videos_count) : 1;
-                        customerReviewItems.push({
-                          id: `cust-act-${act.id}-v-${idx}`,
-                          activityId: act.id,
-                          activityDate: act.activity_date,
-                          customerName: item.name || act.customer_name || `Customer #${idx + 1}`,
-                          phoneNumber: item.phone || act.phone_number,
-                          productId: item.product_id,
-                          productValue: item.product_value ?? act.product_value,
-                          customerStatus: item.status || act.status || 'Walkin',
-                          reviewType: 'VIDEO',
-                          videosCount: vCount,
-                          videoTitle: item.video_title || '',
-                          photoProofUrl: item.video_screenshot || item.screenshot_url || '',
-                          approvalStatus: (act.approval_status || 'PENDING') as any,
-                          reviewedByName: act.reviewed_by_name || undefined,
-                          rejectionReason: act.rejection_reason,
-                          pointsEarned: vCount * 5, // Exactly 5 points per video!
-                          notes: item.notes || act.notes,
-                          rawActivity: act,
-                        });
-                      }
+                        // 1. Sold Product Points (+2 pts when Sold with photo proof)
+                        if (stU === 'SOLD' && Boolean(itemPhoto)) {
+                          customerReviewItems.push({
+                            id: `cust-act-${act.id}-sold-${idx}`,
+                            activityId: act.id,
+                            activityDate: act.activity_date,
+                            customerName: custName,
+                            phoneNumber: custPhone,
+                            productId: item.product_id,
+                            productValue: item.product_value ?? act.product_value,
+                            customerStatus: item.status || act.status || 'Sold',
+                            reviewType: 'SOLD',
+                            photoProofUrl: itemPhoto,
+                            approvalStatus: (act.approval_status || 'PENDING') as any,
+                            reviewedByName: act.reviewed_by_name || undefined,
+                            rejectionReason: act.rejection_reason,
+                            pointsEarned: 2,
+                            notes: item.notes || act.notes,
+                            rawActivity: act,
+                          });
+                        }
 
-                      // 3. Direct Customer Feedback (from Customer Log Entry = 1 pt)
-                      if (
-                        item.has_customer_feedback ||
-                        item.feedback_text ||
-                        item.feedback_screenshot ||
-                        item.customer_feedback_proof
-                      ) {
-                        customerReviewItems.push({
-                          id: `cust-act-${act.id}-f-${idx}`,
-                          activityId: act.id,
-                          activityDate: act.activity_date,
-                          customerName: item.name || act.customer_name || `Customer #${idx + 1}`,
-                          phoneNumber: item.phone || act.phone_number,
-                          productId: item.product_id,
-                          productValue: item.product_value ?? act.product_value,
-                          customerStatus: item.status || act.status || 'Walkin',
-                          reviewType: 'FEEDBACK',
-                          rating: item.feedback_rating ? Number(item.feedback_rating) : 5,
-                          reviewText: item.feedback_text || '',
-                          photoProofUrl:
-                            item.feedback_screenshot || item.customer_feedback_proof || item.screenshot_url || '',
-                          approvalStatus: (act.approval_status || 'PENDING') as any,
-                          reviewedByName: act.reviewed_by_name || undefined,
-                          rejectionReason: act.rejection_reason,
-                          pointsEarned: 1,
-                          notes: item.notes || act.notes,
-                          rawActivity: act,
-                        });
-                      }
+                        // 2. Referred Customer to Other Counter (+2 pts when converted to Sold)
+                        if (item.referred_to_other_counter && stU === 'SOLD') {
+                          customerReviewItems.push({
+                            id: `cust-act-${act.id}-ref-${idx}`,
+                            activityId: act.id,
+                            activityDate: act.activity_date,
+                            customerName: custName,
+                            phoneNumber: custPhone,
+                            productId: item.product_id,
+                            productValue: item.product_value ?? act.product_value,
+                            customerStatus: item.status || act.status || 'Sold',
+                            reviewType: 'REFERRED',
+                            reviewText: item.referred_counter_note || 'Referred to other counter & converted to Sold',
+                            photoProofUrl: itemPhoto,
+                            approvalStatus: (act.approval_status || 'PENDING') as any,
+                            reviewedByName: act.reviewed_by_name || undefined,
+                            rejectionReason: act.rejection_reason,
+                            pointsEarned: 2,
+                            notes: item.referred_counter_note || item.notes || act.notes,
+                            rawActivity: act,
+                          });
+                        }
+
+                        // 3. Scheme Closed Points (Dreams=5, Ambari=3, Nidhi=2)
+                        const sName = String(item.scheme_name || '').trim();
+                        if ((item.has_scheme || sName) && sName.toLowerCase() !== 'none' && sName.toLowerCase() !== 'no scheme') {
+                          const sUpper = (sName || 'SIRISAMRUDDHI GOLDEN DREAMS').toUpperCase();
+                          const sPts = sUpper.includes('DREAMS') ? 5 : sUpper.includes('AMBARI') ? 3 : sUpper.includes('NIDHI') ? 2 : 0;
+                          if (sPts > 0) {
+                            customerReviewItems.push({
+                              id: `cust-act-${act.id}-sch-${idx}`,
+                              activityId: act.id,
+                              activityDate: act.activity_date,
+                              customerName: custName,
+                              phoneNumber: custPhone,
+                              productId: item.product_id,
+                              productValue: item.scheme_amount || item.product_value || act.product_value,
+                              customerStatus: item.status || act.status || 'Walkin',
+                              reviewType: 'SCHEME',
+                              reviewText: sName || 'SIRISAMRUDDHI GOLDEN DREAMS',
+                              approvalStatus: (act.approval_status || 'PENDING') as any,
+                              reviewedByName: act.reviewed_by_name || undefined,
+                              rejectionReason: act.rejection_reason,
+                              pointsEarned: sPts,
+                              notes: item.scheme_notes || item.notes || act.notes,
+                              rawActivity: act,
+                            });
+                          }
+                        }
+                      });
+                    }
+                  } catch {}
+                }
+
+                if (!parsedItems) {
+                  const actStU = String(act.status || '').trim().toUpperCase();
+                  if (actStU === 'SOLD' && hasActPhoto) {
+                    customerReviewItems.push({
+                      id: `cust-act-${act.id}-sold-0`,
+                      activityId: act.id,
+                      activityDate: act.activity_date,
+                      customerName: act.customer_name || 'Customer',
+                      phoneNumber: act.phone_number,
+                      productValue: act.product_value,
+                      customerStatus: act.status || 'Sold',
+                      reviewType: 'SOLD',
+                      photoProofUrl: (act as any).form_image_url || '',
+                      approvalStatus: (act.approval_status || 'PENDING') as any,
+                      reviewedByName: act.reviewed_by_name || undefined,
+                      rejectionReason: act.rejection_reason,
+                      pointsEarned: 2,
+                      notes: act.notes,
+                      rawActivity: act,
                     });
                   }
-                } catch {}
+                  if ((act as any).referred_to_other_counter && actStU === 'SOLD') {
+                    customerReviewItems.push({
+                      id: `cust-act-${act.id}-ref-0`,
+                      activityId: act.id,
+                      activityDate: act.activity_date,
+                      customerName: act.customer_name || 'Customer',
+                      phoneNumber: act.phone_number,
+                      productValue: act.product_value,
+                      customerStatus: act.status || 'Sold',
+                      reviewType: 'REFERRED',
+                      reviewText: (act as any).referred_counter_note || 'Referred to other counter & converted to Sold',
+                      photoProofUrl: (act as any).form_image_url || '',
+                      approvalStatus: (act.approval_status || 'PENDING') as any,
+                      reviewedByName: act.reviewed_by_name || undefined,
+                      rejectionReason: act.rejection_reason,
+                      pointsEarned: 2,
+                      notes: (act as any).referred_counter_note || act.notes,
+                      rawActivity: act,
+                    });
+                  }
+                }
               }
-
-              // Also include any standalone reviews that might have been recorded in the past
-              employeeGoogleReviews.forEach((r) => {
-                const alreadyInList = customerReviewItems.some(
-                  (c) => c.reviewType === 'GOOGLE' && c.activityDate === r.review_date && c.customerName === r.customer_name
-                );
-                if (!alreadyInList) {
-                  const dummyActivity: CustomerActivity = {
-                    id: r.id,
-                    branch_id: r.branch_id || 0,
-                    employee_id: r.employee_id || 0,
-                    activity_date: r.review_date,
-                    customer_name: r.customer_name || 'Customer',
-                    phone_number: '',
-                    product_value: 0,
-                    status: 'Window Shopping',
-                    approval_status: (r.status || 'PENDING').toUpperCase() as any,
-                    rejection_reason: r.rejection_reason,
-                    notes: r.notes,
-                  };
-                  customerReviewItems.push({
-                    id: `g-rev-${r.id}`,
-                    activityId: r.id,
-                    activityDate: r.review_date,
-                    customerName: r.customer_name || 'Customer',
-                    phoneNumber: '',
-                    productId: '',
-                    productValue: 0,
-                    customerStatus: 'Window Shopping',
-                    reviewType: 'GOOGLE',
-                    rating: r.rating || 5,
-                    reviewText: r.review_text || '',
-                    photoProofUrl: r.screenshot_url || '',
-                    approvalStatus: (r.status || 'PENDING').toUpperCase() as any,
-                    reviewedByName: r.reviewed_by_name || undefined,
-                    rejectionReason: r.rejection_reason,
-                    pointsEarned: 1,
-                    notes: r.notes,
-                    rawActivity: dummyActivity,
-                  });
-                }
-              });
-
-              employeeVideoReviews.forEach((v) => {
-                const alreadyInList = customerReviewItems.some(
-                  (c) => c.reviewType === 'VIDEO' && c.activityDate === v.review_date && c.customerName === v.customer_name
-                );
-                if (!alreadyInList) {
-                  const dummyActivity: CustomerActivity = {
-                    id: v.id,
-                    branch_id: v.branch_id || 0,
-                    employee_id: v.employee_id || 0,
-                    activity_date: v.review_date,
-                    customer_name: v.customer_name || 'Customer',
-                    phone_number: '',
-                    product_value: 0,
-                    status: 'Window Shopping',
-                    approval_status: (v.status || 'PENDING').toUpperCase() as any,
-                    rejection_reason: v.rejection_reason,
-                    notes: v.notes,
-                  };
-                  const vCount = v.videos_count ? Number(v.videos_count) : 1;
-                  customerReviewItems.push({
-                    id: `v-rev-${v.id}`,
-                    activityId: v.id,
-                    activityDate: v.review_date,
-                    customerName: v.customer_name || 'Customer',
-                    phoneNumber: '',
-                    productId: '',
-                    productValue: 0,
-                    customerStatus: 'Window Shopping',
-                    reviewType: 'VIDEO',
-                    videosCount: vCount,
-                    videoTitle: v.video_title || '',
-                    photoProofUrl: v.screenshot_url || '',
-                    approvalStatus: (v.status || 'PENDING').toUpperCase() as any,
-                    reviewedByName: v.reviewed_by_name || undefined,
-                    rejectionReason: v.rejection_reason,
-                    pointsEarned: vCount * 5,
-                    notes: v.notes,
-                    rawActivity: dummyActivity,
-                  });
-                }
-              });
 
               // Apply Filters
               let filtered = [...customerReviewItems].sort((a, b) =>
@@ -3258,9 +3210,9 @@ export const EmployeePortalPage: React.FC = () => {
                     <div className="w-12 h-12 rounded-2xl bg-[#F4EEDC] text-[#9A782F] border border-[#DFCFA6] flex items-center justify-center mx-auto">
                       <Award className="w-6 h-6" />
                     </div>
-                    <h4 className="text-sm font-bold text-[#1D1D1B]">No Review Points Found</h4>
+                    <h4 className="text-sm font-bold text-[#1D1D1B]">No Points Entries Found</h4>
                     <p className="text-xs text-[#8A8479] max-w-md mx-auto">
-                      Enter a customer interaction in the Customer Log with a Google review (+1 pt) or Video review (+5 pts per video) and attach photo proof to earn points.
+                      Log a Sold Product with photo proof (+2 pts), a Referred Customer converted to Sold (+2 pts), or a Gold Scheme (Dreams +5, Ambari +3, Nidhi +2 pts) to earn points.
                     </p>
                     <Button
                       size="sm"
@@ -3289,20 +3241,20 @@ export const EmployeePortalPage: React.FC = () => {
                         <div className="space-y-3">
                           {/* Card Header: Type badge & Points Earned */}
                           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#F0ECE1]">
-                            {item.reviewType === 'GOOGLE' ? (
-                              <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#F4EEDC] text-[#7D6124] border border-[#DFCFA6] flex items-center gap-1.5">
-                                <Star className="w-3.5 h-3.5 fill-[#B8943D] text-[#B8943D]" />
-                                Google Review
+                            {item.reviewType === 'SOLD' ? (
+                              <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5] flex items-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#21845F]" />
+                                Sold Product (+2 pts)
                               </span>
-                            ) : item.reviewType === 'FEEDBACK' ? (
-                              <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#FDF2F8] text-[#BE185D] border border-[#FBCFE8] flex items-center gap-1.5">
-                                <MessageSquareHeart className="w-3.5 h-3.5 text-[#BE185D]" />
-                                Customer Feedback
+                            ) : item.reviewType === 'REFERRED' ? (
+                              <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#EDF2F8] text-[#3B5574] border border-[#C6D4E3] flex items-center gap-1.5">
+                                <Users className="w-3.5 h-3.5 text-[#526F91]" />
+                                Referred Customer (+2 pts)
                               </span>
                             ) : (
-                              <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#EDF2F8] text-[#3B5574] border border-[#C6D4E3] flex items-center gap-1.5">
-                                <Video className="w-3.5 h-3.5 text-[#526F91]" />
-                                Video Review ({item.videosCount} Video{item.videosCount! > 1 ? 's' : ''})
+                              <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#F4EEDC] text-[#7D6124] border border-[#DFCFA6] flex items-center gap-1.5">
+                                <Award className="w-3.5 h-3.5 text-[#B8943D]" />
+                                {item.reviewText || 'Scheme Closed'}
                               </span>
                             )}
 
@@ -3383,39 +3335,35 @@ export const EmployeePortalPage: React.FC = () => {
                             </div>
                           )}
 
-                          {/* Review Details */}
-                          {item.reviewType === 'GOOGLE' || item.reviewType === 'FEEDBACK' ? (
-                            <div className="space-y-1.5">
-                              <div className="flex items-center gap-1">
-                                {Array.from({ length: 5 }, (_, i) => (
-                                  <Star
-                                    key={i}
-                                    className={`w-3.5 h-3.5 ${
-                                      i < (item.rating || 5)
-                                        ? 'fill-[#F59E0B] text-[#F59E0B]'
-                                        : 'text-gray-200'
-                                    }`}
-                                  />
-                                ))}
-                                <span className="text-[10px] font-bold text-[#8A8479] ml-1">
-                                  {item.rating || 5} Stars{' '}
-                                  {item.reviewType === 'FEEDBACK' ? 'Customer Feedback' : 'Google Review'}
-                                </span>
+                          {/* Points Entry Details */}
+                          {item.reviewType === 'SOLD' ? (
+                            <div className="space-y-1 bg-[#F0FDF4] p-2.5 rounded-xl border border-[#BBF7D0]">
+                              <div className="text-xs font-bold text-[#166534] flex items-center gap-1.5">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#21845F] shrink-0" />
+                                <span>Sold Product Conversion • +{item.pointsEarned} Pts</span>
+                              </div>
+                              {item.notes && (
+                                <p className="text-[11px] text-[#374151] line-clamp-2">{item.notes}</p>
+                              )}
+                            </div>
+                          ) : item.reviewType === 'REFERRED' ? (
+                            <div className="space-y-1 bg-[#EDF2F8] p-2.5 rounded-xl border border-[#C6D4E3]">
+                              <div className="text-xs font-bold text-[#3B5574] flex items-center gap-1.5">
+                                <Users className="w-3.5 h-3.5 text-[#526F91] shrink-0" />
+                                <span>Referred to Other Counter (Sold) • +{item.pointsEarned} Pts</span>
                               </div>
                               {item.reviewText && (
-                                <p className="text-xs text-[#5E5A52] italic line-clamp-2 bg-[#FAF8F5] p-2.5 rounded-xl border border-[#F0ECE1]">
-                                  "{item.reviewText}"
-                                </p>
+                                <p className="text-[11px] text-[#374151] line-clamp-2">{item.reviewText}</p>
                               )}
                             </div>
                           ) : (
-                            <div className="space-y-1.5 bg-[#FAF8F5] p-2.5 rounded-xl border border-[#F0ECE1]">
+                            <div className="space-y-1 bg-[#FAF8F5] p-2.5 rounded-xl border border-[#F0ECE1]">
                               <div className="text-xs font-bold text-[#1D1D1B] flex items-center gap-1.5">
-                                <Play className="w-3.5 h-3.5 text-[#7E22CE] shrink-0" />
-                                <span className="truncate">{item.videoTitle || 'Customer Video Review'}</span>
+                                <Award className="w-3.5 h-3.5 text-[#B8943D] shrink-0" />
+                                <span className="truncate">{item.reviewText || 'Gold Scheme'}</span>
                               </div>
-                              <span className="text-[10px] text-[#7E22CE] font-bold block">
-                                🎬 {item.videosCount || 1} Video Review(s) • +{(item.videosCount || 1) * 5} Points Earned
+                              <span className="text-[10px] text-[#9A782F] font-bold block">
+                                +{item.pointsEarned} Scheme Points
                               </span>
                             </div>
                           )}
@@ -3470,8 +3418,8 @@ export const EmployeePortalPage: React.FC = () => {
                               </div>
                             )}
 
-                            {/* WhatsApp Button */}
-                            {item.phoneNumber && (
+                            {/* WhatsApp Button (hidden once approved) */}
+                            {!isApproved && item.phoneNumber && (
                               <a
                                 href={`https://wa.me/91${item.phoneNumber.replace(/[^0-9]/g, '').slice(-10)}`}
                                 target="_blank"
@@ -3484,28 +3432,30 @@ export const EmployeePortalPage: React.FC = () => {
                             )}
                           </div>
 
-                          {/* Edit & Delete Action Buttons */}
-                          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#F0ECE1]/60">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditCustomer(item.rawActivity)}
-                              className="px-2.5 py-1.5 rounded-xl bg-white border border-[#E6E1D6] hover:bg-[#F3E8FF] hover:border-[#D8B4FE] text-[#7E22CE] text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1.5"
-                              title="Update customer log details"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                              <span>Update</span>
-                            </button>
+                          {/* Edit & Delete Action Buttons (hidden once approved) */}
+                          {!isApproved && (
+                            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#F0ECE1]/60">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditCustomer(item.rawActivity)}
+                                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#E6E1D6] hover:bg-[#F3E8FF] hover:border-[#D8B4FE] text-[#7E22CE] text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1.5"
+                                title="Update customer log details"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                                <span>Update</span>
+                              </button>
 
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteCustomerActivity(item.activityId)}
-                              className="px-2.5 py-1.5 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-[#C24141] hover:text-red-700 text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1.5"
-                              title="Delete customer log"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete</span>
-                            </button>
-                          </div>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteCustomerActivity(item.activityId)}
+                                className="px-2.5 py-1.5 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-[#C24141] hover:text-red-700 text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1.5"
+                                title="Delete customer log"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
                     );
@@ -3815,8 +3765,8 @@ export const EmployeePortalPage: React.FC = () => {
                               )}
                             </div>
 
-                            {/* WhatsApp Button on Tier 1 */}
-                            {cust.phone && (
+                            {/* WhatsApp Button on Tier 1 (hidden once approved) */}
+                            {cust.approval_status !== 'APPROVED' && cust.phone && (
                               <a
                                 href={`https://wa.me/91${cust.phone.replace(/[^0-9]/g, '').slice(-10)}`}
                                 target="_blank"
@@ -3842,25 +3792,29 @@ export const EmployeePortalPage: React.FC = () => {
                               <span>View</span>
                             </button>
 
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditOutdoorCustomer(cust)}
-                              className="w-full py-2 px-2 rounded-xl bg-white border border-[#E6E1D6] hover:bg-[#E8F4EE] hover:border-[#A7F3D0] text-[#23815F] text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 active:scale-[0.98]"
-                              title="Update outdoor customer"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                              <span>Update</span>
-                            </button>
+                            {cust.approval_status !== 'APPROVED' && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditOutdoorCustomer(cust)}
+                                  className="w-full py-2 px-2 rounded-xl bg-white border border-[#E6E1D6] hover:bg-[#E8F4EE] hover:border-[#A7F3D0] text-[#23815F] text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 active:scale-[0.98]"
+                                  title="Update outdoor customer"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                  <span>Update</span>
+                                </button>
 
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteOutdoorCustomer(cust.id)}
-                              className="w-full py-2 px-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-[#C24141] hover:text-red-700 text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 active:scale-[0.98]"
-                              title="Delete outdoor customer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>Delete</span>
-                            </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteOutdoorCustomer(cust.id)}
+                                  className="w-full py-2 px-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-[#C24141] hover:text-red-700 text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 active:scale-[0.98]"
+                                  title="Delete outdoor customer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Delete</span>
+                                </button>
+                              </>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -4076,18 +4030,20 @@ export const EmployeePortalPage: React.FC = () => {
                                     <Eye className="w-3.5 h-3.5" />
                                   </button>
 
-                                  {/* Update Button */}
-                                  <button
-                                    type="button"
-                                    onClick={() => handleOpenEditOutdoorCustomer(cust)}
-                                    title="Edit / Update outdoor customer"
-                                    className="p-1.5 rounded-lg bg-white border border-[#E6E1D6] hover:bg-[#E8F4EE] hover:border-[#A7F3D0] text-[#23815F] transition-all cursor-pointer shadow-2xs"
-                                  >
-                                    <Edit2 className="w-3.5 h-3.5" />
-                                  </button>
+                                  {/* Update Button (hidden once approved) */}
+                                  {cust.approval_status !== 'APPROVED' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenEditOutdoorCustomer(cust)}
+                                      title="Edit / Update outdoor customer"
+                                      className="p-1.5 rounded-lg bg-white border border-[#E6E1D6] hover:bg-[#E8F4EE] hover:border-[#A7F3D0] text-[#23815F] transition-all cursor-pointer shadow-2xs"
+                                    >
+                                      <Edit2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
 
-                                  {/* WhatsApp Button */}
-                                  {cust.phone && (
+                                  {/* WhatsApp Button (hidden once approved) */}
+                                  {cust.approval_status !== 'APPROVED' && cust.phone && (
                                     <a
                                       href={`https://wa.me/${cust.phone.replace(/\D/g, '')}?text=${encodeURIComponent(
                                         `Namaste ${cust.customer_name || 'Customer'}, thank you for meeting our Siri Samruddhi Gold Palace team at ${cust.area_name || 'the field event'}! We look forward to welcoming you to our showroom.`
@@ -4101,15 +4057,17 @@ export const EmployeePortalPage: React.FC = () => {
                                     </a>
                                   )}
 
-                                  {/* Delete Button */}
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteOutdoorCustomer(cust.id)}
-                                    title="Delete outdoor customer"
-                                    className="p-1.5 rounded-lg bg-white border border-[#E6E1D6] hover:bg-red-50 hover:border-red-200 text-[#C24141] hover:text-red-700 transition-all cursor-pointer shadow-2xs"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
+                                  {/* Delete Button (hidden once approved) */}
+                                  {cust.approval_status !== 'APPROVED' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteOutdoorCustomer(cust.id)}
+                                      title="Delete outdoor customer"
+                                      className="p-1.5 rounded-lg bg-white border border-[#E6E1D6] hover:bg-red-50 hover:border-red-200 text-[#C24141] hover:text-red-700 transition-all cursor-pointer shadow-2xs"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -4266,7 +4224,7 @@ export const EmployeePortalPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Anitha Sharma"
+                    placeholder="Enter customer name"
                     value={callForm.customer_name}
                     onChange={(e) => setCallForm({ ...callForm, customer_name: e.target.value })}
                     className="w-full bg-[#FAF8F5] border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs text-[#1D1D1B] placeholder-[#8A8479] focus:outline-hidden focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 shadow-inner"
@@ -4280,7 +4238,7 @@ export const EmployeePortalPage: React.FC = () => {
                   </label>
                   <input
                     type="tel"
-                    placeholder="e.g. 9845012345"
+                    placeholder="Enter mobile number"
                     value={callForm.phone_number}
                     onChange={(e) => setCallForm({ ...callForm, phone_number: e.target.value })}
                     className="w-full bg-[#FAF8F5] border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs text-[#1D1D1B] placeholder-[#8A8479] focus:outline-hidden focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 font-mono shadow-inner"
@@ -4322,7 +4280,7 @@ export const EmployeePortalPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. 11:30 AM"
+                    placeholder="Enter follow-up time"
                     value={callForm.call_time}
                     onChange={(e) => setCallForm({ ...callForm, call_time: e.target.value })}
                     className="w-full bg-[#FAF8F5] border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs text-[#1D1D1B] focus:outline-hidden focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 shadow-inner"
@@ -4356,7 +4314,7 @@ export const EmployeePortalPage: React.FC = () => {
                 </label>
                 <textarea
                   rows={2}
-                  placeholder="e.g. Customer confirmed visiting showroom on Sunday for bangle purchase..."
+                  placeholder="Enter conversation details and next steps..."
                   value={callForm.notes}
                   onChange={(e) => setCallForm({ ...callForm, notes: e.target.value })}
                   className="w-full bg-[#FAF8F5] border border-[#CBD5E1] rounded-xl p-3 text-xs text-[#1D1D1B] placeholder-[#8A8479] focus:outline-hidden focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/10 shadow-inner"
@@ -4486,6 +4444,11 @@ export const EmployeePortalPage: React.FC = () => {
                     (n) => n.category === 'google_review' || n.category === 'video_review' || n.category === 'customer_activity'
                   ).length,
                 },
+                {
+                  id: 'schemes',
+                  label: 'Scheme Reminders',
+                  count: notifications.filter((n) => n.category === 'scheme_reminder').length,
+                },
               ].map((tab) => {
                 const isActive = notificationTab === tab.id;
                 return (
@@ -4530,6 +4493,7 @@ export const EmployeePortalPage: React.FC = () => {
                 notifications
                   .filter((n) => {
                     if (notificationTab === 'attire') return n.category === 'attire';
+                    if (notificationTab === 'schemes') return n.category === 'scheme_reminder';
                     if (notificationTab === 'reviews')
                       return (
                         n.category === 'google_review' ||
@@ -4571,6 +4535,8 @@ export const EmployeePortalPage: React.FC = () => {
                           >
                             {item.category === 'attire' ? (
                               <Shield className="w-4 h-4" />
+                            ) : item.category === 'scheme_reminder' ? (
+                              <Calendar className="w-4 h-4" />
                             ) : isApproved ? (
                               <CheckCircle2 className="w-4 h-4" />
                             ) : isRejected ? (
@@ -4609,11 +4575,13 @@ export const EmployeePortalPage: React.FC = () => {
                               <span className="text-[10px] text-[#8A8479] uppercase font-bold">
                                 {item.category === 'attire'
                                   ? '👔 Grooming & Attire Check'
-                                  : item.category === 'google_review'
-                                    ? '⭐ Google Review'
-                                    : item.category === 'video_review'
-                                      ? '🎥 Video Review'
-                                      : '📋 Customer Log'}
+                                  : item.category === 'scheme_reminder'
+                                    ? '📅 Scheme Reminder'
+                                    : item.category === 'google_review'
+                                      ? '⭐ Google Review'
+                                      : item.category === 'video_review'
+                                        ? '🎥 Video Review'
+                                        : '📋 Customer Log'}
                               </span>
                             </div>
                           </div>

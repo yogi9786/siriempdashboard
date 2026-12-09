@@ -47,6 +47,7 @@ import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../context/ToastContext';
 import { SCHEMES } from '../../constants/schemes';
+import { SchemeReminderDatePicker } from '../../components/schemes/SchemeReminderDatePicker';
 import {
   Employee,
   OutdoorDuty,
@@ -405,6 +406,9 @@ export const OutdoorMarketingPage: React.FC = () => {
     marketing_employee_id: '',
     area_name: '',
     scheme_name: '',
+    scheme_amount: '',
+    scheme_notes: '',
+    scheme_reminder_date: '',
     status: 'Lead',
     interested_gold: false,
     interested_diamond: false,
@@ -416,6 +420,8 @@ export const OutdoorMarketingPage: React.FC = () => {
     feedback_rating: 5,
     feedback_text: '',
     notes: '',
+    note_notification_date: '',
+    note_notification_time: '',
     date: new Date().toISOString().split('T')[0],
   });
 
@@ -1043,15 +1049,16 @@ export const OutdoorMarketingPage: React.FC = () => {
         anniversary_date: newLeadForm.anniversary_date || undefined,
         area_name: newLeadForm.area_name.trim() || undefined,
         scheme_name: newLeadForm.scheme_name.trim() || undefined,
+        scheme_amount: newLeadForm.scheme_amount ? Number(newLeadForm.scheme_amount) : undefined,
+        scheme_notes: newLeadForm.scheme_notes.trim() || undefined,
+        scheme_reminder_date: newLeadForm.scheme_reminder_date || undefined,
         date: newLeadForm.date || selectedDate,
         interested_in: interests.join(', ') || undefined,
-        has_google_review: newLeadForm.has_google_review,
-        google_review_rating: newLeadForm.has_google_review ? newLeadForm.google_review_rating : 5,
-        google_review_text: newLeadForm.has_google_review ? newLeadForm.google_review_text : undefined,
-        has_customer_feedback: newLeadForm.has_customer_feedback,
-        feedback_rating: newLeadForm.has_customer_feedback ? newLeadForm.feedback_rating : 5,
-        feedback_text: newLeadForm.has_customer_feedback ? newLeadForm.feedback_text : undefined,
+        has_google_review: false,
+        has_customer_feedback: false,
         notes: newLeadForm.notes.trim() || undefined,
+        note_notification_date: newLeadForm.note_notification_date || undefined,
+        note_notification_time: newLeadForm.note_notification_time || undefined,
         status: 'Lead',
       };
 
@@ -1066,6 +1073,9 @@ export const OutdoorMarketingPage: React.FC = () => {
         marketing_employee_id: '',
         area_name: '',
         scheme_name: '',
+        scheme_amount: '',
+        scheme_notes: '',
+        scheme_reminder_date: '',
         status: 'Lead',
         interested_gold: false,
         interested_diamond: false,
@@ -1077,6 +1087,8 @@ export const OutdoorMarketingPage: React.FC = () => {
         feedback_rating: 5,
         feedback_text: '',
         notes: '',
+        note_notification_date: '',
+        note_notification_time: '',
         date: selectedDate,
       });
       fetchOutdoorLeads();
@@ -1778,7 +1790,7 @@ export const OutdoorMarketingPage: React.FC = () => {
                                       type="text"
                                       value={cust.area_name}
                                       onChange={(e) => updateAttendedCustomer(duty.id, cIdx, 'area_name', e.target.value)}
-                                      placeholder="e.g. Market Booth, Yelahanka 4th Cross..."
+                                      placeholder="Enter area / locality..."
                                       className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-xl text-xs text-[#1D1D1B] focus:border-[#23815F] focus:outline-hidden font-medium"
                                     />
                                   </div>
@@ -1995,107 +2007,6 @@ export const OutdoorMarketingPage: React.FC = () => {
                                   </label>
                                 </div>
 
-                                {/* Reviews & Feedback Row */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-[#EBE6DC]/80">
-                                  {/* Google Review Box */}
-                                  <div className={`p-3 rounded-xl border transition-all ${
-                                    cust.has_google_review ? 'bg-[#FEFCE8] border-[#CA8A04]' : 'bg-white border-[#E6E1D6]'
-                                  }`}>
-                                    <label className="inline-flex items-center gap-2 text-xs font-bold text-[#1D1D1B] cursor-pointer mb-2">
-                                      <input
-                                        type="checkbox"
-                                        checked={cust.has_google_review}
-                                        onChange={(e) => updateAttendedCustomer(duty.id, cIdx, 'has_google_review', e.target.checked)}
-                                        className="w-4 h-4 text-[#CA8A04] rounded border-[#CBD5E1] focus:ring-[#CA8A04]"
-                                      />
-                                      <span className="flex items-center gap-1 text-[#854D0E] font-black">
-                                        <Star className="w-3.5 h-3.5 fill-[#CA8A04] text-[#CA8A04]" />
-                                        <span>Google 5-Star Review Given</span>
-                                      </span>
-                                    </label>
-
-                                    {cust.has_google_review && (
-                                      <div className="space-y-2 mt-2 pt-2 border-t border-[#FDE047]">
-                                        <div className="flex items-center gap-1.5">
-                                          <span className="text-[11px] font-bold text-[#854D0E]">Rating:</span>
-                                          {[1, 2, 3, 4, 5].map((star) => (
-                                            <button
-                                              key={star}
-                                              type="button"
-                                              onClick={() => updateAttendedCustomer(duty.id, cIdx, 'google_review_rating', star)}
-                                              className="p-0.5 cursor-pointer"
-                                            >
-                                              <Star
-                                                className={`w-4 h-4 ${
-                                                  star <= (cust.google_review_rating || 5)
-                                                    ? 'fill-[#F59E0B] text-[#F59E0B]'
-                                                    : 'text-gray-300'
-                                                }`}
-                                              />
-                                            </button>
-                                          ))}
-                                        </div>
-                                        <input
-                                          type="text"
-                                          placeholder="Review remark / snippet..."
-                                          value={cust.google_review_text}
-                                          onChange={(e) => updateAttendedCustomer(duty.id, cIdx, 'google_review_text', e.target.value)}
-                                          className="w-full px-2.5 py-1.5 bg-white border border-[#CBD5E1] rounded-lg text-xs text-[#1D1D1B] focus:border-[#CA8A04] focus:outline-hidden"
-                                        />
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  {/* Customer Feedback Box */}
-                                  <div className={`p-3 rounded-xl border transition-all ${
-                                    cust.has_customer_feedback ? 'bg-[#FAF5FF] border-[#A855F7]' : 'bg-white border-[#E6E1D6]'
-                                  }`}>
-                                    <label className="inline-flex items-center gap-2 text-xs font-bold text-[#1D1D1B] cursor-pointer mb-2">
-                                      <input
-                                        type="checkbox"
-                                        checked={cust.has_customer_feedback || false}
-                                        onChange={(e) => updateAttendedCustomer(duty.id, cIdx, 'has_customer_feedback', e.target.checked)}
-                                        className="w-4 h-4 text-[#7E22CE] rounded border-[#CBD5E1] focus:ring-[#7E22CE]"
-                                      />
-                                      <span className="flex items-center gap-1 text-[#7E22CE] font-black">
-                                        <MessageSquareHeart className="w-3.5 h-3.5 text-[#7E22CE]" />
-                                        <span>Customer Feedback Recorded</span>
-                                      </span>
-                                    </label>
-
-                                    {cust.has_customer_feedback && (
-                                      <div className="space-y-2 mt-2 pt-2 border-t border-[#E9D5FF]">
-                                        <div className="flex items-center gap-1.5">
-                                          <span className="text-[11px] font-bold text-[#7E22CE]">Rating:</span>
-                                          {[1, 2, 3, 4, 5].map((star) => (
-                                            <button
-                                              key={star}
-                                              type="button"
-                                              onClick={() => updateAttendedCustomer(duty.id, cIdx, 'feedback_rating', star)}
-                                              className="p-0.5 cursor-pointer"
-                                            >
-                                              <Star
-                                                className={`w-4 h-4 ${
-                                                  star <= (cust.feedback_rating || 5)
-                                                    ? 'fill-[#7E22CE] text-[#7E22CE]'
-                                                    : 'text-gray-300'
-                                                }`}
-                                              />
-                                            </button>
-                                          ))}
-                                        </div>
-                                        <input
-                                          type="text"
-                                          placeholder="Customer feedback notes, designs inquired..."
-                                          value={cust.feedback_text || ''}
-                                          onChange={(e) => updateAttendedCustomer(duty.id, cIdx, 'feedback_text', e.target.value)}
-                                          className="w-full px-2.5 py-1.5 bg-white border border-[#CBD5E1] rounded-lg text-xs text-[#1D1D1B] focus:border-[#7E22CE] focus:outline-hidden"
-                                        />
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-
                                 {/* Row 6: Duty Field Notes / Team Observations for this Customer */}
                                 <div>
                                   <label className="block text-[11px] font-bold text-[#5E5A52] uppercase mb-1 flex items-center gap-1">
@@ -2135,7 +2046,7 @@ export const OutdoorMarketingPage: React.FC = () => {
                         rows={2}
                         value={form.notes}
                         onChange={(e) => updateDutyFormField(duty.id, 'notes', e.target.value)}
-                        placeholder="e.g. High response for Swarna Nidhi scheme. Customer inquiries on bridal advance."
+                        placeholder="Enter campaign summary & notes..."
                         className="w-full px-3.5 py-2 input-luxury-beige rounded-xl text-xs font-medium resize-none"
                       />
                     </div>
@@ -3257,7 +3168,7 @@ export const OutdoorMarketingPage: React.FC = () => {
                 <Input
                   value={newLeadForm.customer_name}
                   onChange={(e) => setNewLeadForm((prev) => ({ ...prev, customer_name: e.target.value }))}
-                  placeholder="e.g. Ramesh Kumar"
+                  placeholder="Enter customer name"
                   required
                 />
               </div>
@@ -3269,7 +3180,7 @@ export const OutdoorMarketingPage: React.FC = () => {
                 <Input
                   value={newLeadForm.phone}
                   onChange={(e) => setNewLeadForm((prev) => ({ ...prev, phone: e.target.value }))}
-                  placeholder="e.g. 9876543210"
+                  placeholder="Enter mobile number"
                 />
               </div>
             </div>
@@ -3300,16 +3211,16 @@ export const OutdoorMarketingPage: React.FC = () => {
                 <Input
                   value={newLeadForm.area_name}
                   onChange={(e) => setNewLeadForm((prev) => ({ ...prev, area_name: e.target.value }))}
-                  placeholder="e.g. Market Booth, Yelahanka 4th Cross"
+                  placeholder="Enter area / locality"
                 />
               </div>
             </div>
 
             {/* Scheme Selection */}
-            <div>
-              <label className="block text-[11px] font-bold text-[#5E5A52] uppercase mb-1.5 flex items-center gap-1">
+            <div className="space-y-2.5">
+              <label className="block text-[11px] font-bold text-[#5E5A52] uppercase flex items-center gap-1">
                 <Award className="w-3.5 h-3.5 text-[#B45309]" />
-                <span>Promoted Gold Scheme</span>
+                <span>Promoted Gold Scheme (Dreams +5 pts • Ambari +3 pts • Nidhi +2 pts)</span>
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {SCHEMES.map((scheme) => {
@@ -3335,6 +3246,45 @@ export const OutdoorMarketingPage: React.FC = () => {
                   );
                 })}
               </div>
+
+              {newLeadForm.scheme_name && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A]">
+                  <div>
+                    <label className="block text-[10px] font-bold text-[#92400E] uppercase mb-1">
+                      Monthly Amount (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={newLeadForm.scheme_amount}
+                      onChange={(e) => setNewLeadForm((prev) => ({ ...prev, scheme_amount: e.target.value }))}
+                      placeholder="Enter amount"
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#CBD5E1] rounded-xl text-xs font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-[#536B8A] uppercase mb-1">
+                      Price Notes
+                    </label>
+                    <input
+                      type="text"
+                      value={newLeadForm.scheme_notes}
+                      onChange={(e) => setNewLeadForm((prev) => ({ ...prev, scheme_notes: e.target.value }))}
+                      placeholder="Enter price notes"
+                      className="w-full px-2.5 py-1.5 bg-white border border-[#CBD5E1] rounded-xl text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-[#7E22CE] uppercase mb-1">
+                      Calendar Reminder (1–28)
+                    </label>
+                    <SchemeReminderDatePicker
+                      value={newLeadForm.scheme_reminder_date}
+                      onChange={(val) => setNewLeadForm((prev) => ({ ...prev, scheme_reminder_date: val }))}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -3411,8 +3361,8 @@ export const OutdoorMarketingPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Notes */}
-            <div>
+            {/* Notes & Reminder Date/Time */}
+            <div className="space-y-2">
               <label className="block text-[11px] font-bold text-[#5E5A52] uppercase mb-1">
                 Notes / Requirements
               </label>
@@ -3423,6 +3373,25 @@ export const OutdoorMarketingPage: React.FC = () => {
                 placeholder="Customer preferences, discussion summary..."
                 className="w-full px-3 py-2 bg-white border border-[#CBD5E1] rounded-xl text-xs resize-none font-medium"
               />
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                <span className="text-[11px] font-bold text-[#2563EB]">
+                  Note Calendar Reminder / Notify Date &amp; Time:
+                </span>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="date"
+                    value={newLeadForm.note_notification_date}
+                    onChange={(e) => setNewLeadForm((prev) => ({ ...prev, note_notification_date: e.target.value }))}
+                    className="px-2.5 py-1.5 bg-white border border-[#93C5FD] rounded-xl text-xs font-bold"
+                  />
+                  <input
+                    type="time"
+                    value={newLeadForm.note_notification_time}
+                    onChange={(e) => setNewLeadForm((prev) => ({ ...prev, note_notification_time: e.target.value }))}
+                    className="px-2.5 py-1.5 bg-white border border-[#93C5FD] rounded-xl text-xs font-bold"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E8E6E1]">

@@ -48,6 +48,9 @@ class CustomerActivity(Base):
     assigned_by_name = Column(String(120), nullable=True)
     assigned_at = Column(DateTime, nullable=True)
     assignment_history = Column(Text, nullable=True)
+    manager_note = Column(Text, nullable=True)
+    manager_note_by = Column(String(120), nullable=True)
+    manager_note_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 

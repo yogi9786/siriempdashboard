@@ -224,6 +224,7 @@ async def generic_exception_handler(request: Request, exc: Exception):
 # Health check endpoints
 @app.get("/health", tags=["Health"])
 @app.get("/api/health", tags=["Health"])
+@app.get("/api/v1/health", tags=["Health"])
 def health_check():
     return {
         "status": "healthy",

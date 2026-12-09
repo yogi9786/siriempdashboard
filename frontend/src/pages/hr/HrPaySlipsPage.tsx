@@ -433,7 +433,7 @@ export const HrPaySlipsPage: React.FC = () => {
                   type="number"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  placeholder="e.g. 25000"
+                  placeholder="Enter base salary"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-mono font-bold text-[#21845F] focus:outline-none focus:border-[#21845F] focus:bg-white"
                 />
               </div>
@@ -446,7 +446,7 @@ export const HrPaySlipsPage: React.FC = () => {
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="e.g. Performance Incentive Included"
+                  placeholder="Enter remarks"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:bg-white"
                 />
               </div>
@@ -848,7 +848,7 @@ export const HrPaySlipsPage: React.FC = () => {
                   type="number"
                   value={editAmount}
                   onChange={(e) => setEditAmount(e.target.value)}
-                  placeholder="e.g. 28500"
+                  placeholder="Enter net salary"
                   className="w-full px-3.5 py-2 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-mono font-bold text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:bg-white"
                 />
               </div>

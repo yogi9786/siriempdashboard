@@ -106,6 +106,9 @@ export const ShowroomCustomerLogPage: React.FC = () => {
   const [viewingActivity, setViewingActivity] = useState<CustomerActivity | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CustomerActivity | null>(null);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const [rejectTarget, setRejectTarget] = useState<FlattenedCustomerRow | null>(null);
+  const [rejectReason, setRejectReason] = useState<string>('');
+  const [isReviewing, setIsReviewing] = useState<boolean>(false);
 
   const fetchData = async () => {
     try {
@@ -880,7 +883,7 @@ export const ShowroomCustomerLogPage: React.FC = () => {
 
                     {/* 7. Row Actions */}
                     <td className="px-4 py-3.5 align-top text-right shrink-0">
-                      <div className="flex items-center justify-end gap-1.5">
+                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
                         <button
                           onClick={() => setViewingActivity(row.parentActivity)}
                           title="View Customer Details"
@@ -888,22 +891,81 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </button>
-                        <button
-                          onClick={async () => {
-                            try {
-                              await api.post(`/api/v1/customers/${row.activityId}/assign-admin`);
-                              success('Customer log assigned to Admin.');
-                              fetchData();
-                            } catch {
-                              toastError('Failed to assign to Admin.');
+                        {isAdmin ? (
+                          (() => {
+                            const appStatus = ((row.parentActivity as any)?.approval_status || 'PENDING').toUpperCase();
+                            if (appStatus === 'APPROVED') {
+                              return (
+                                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  Approved
+                                </span>
+                              );
                             }
-                          }}
-                          disabled={Boolean((row.parentActivity as any)?.assigned_to_admin)}
-                          title="Assign to Admin"
-                          className="px-2 py-1 text-[10px] font-bold text-[#7E22CE] bg-[#FAF5FF] border border-[#D8B4FE] hover:bg-[#F3E8FF] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-                        >
-                          {(row.parentActivity as any)?.assigned_to_admin ? 'Assigned' : 'Assign Admin'}
-                        </button>
+                            if (appStatus === 'REJECTED') {
+                              return (
+                                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
+                                  <XCircle className="w-3 h-3" />
+                                  Rejected
+                                </span>
+                              );
+                            }
+                            return (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={isReviewing}
+                                  onClick={async () => {
+                                    try {
+                                      setIsReviewing(true);
+                                      await api.post(`/api/v1/admin/customer-activities/${row.activityId}/review`, {
+                                        action: 'APPROVE',
+                                      });
+                                      success('Customer log approved.');
+                                      window.dispatchEvent(new Event('admin-notifications-refresh'));
+                                      fetchData();
+                                    } catch (err: any) {
+                                      toastError(err?.response?.data?.detail || 'Failed to approve customer log.');
+                                    } finally {
+                                      setIsReviewing(false);
+                                    }
+                                  }}
+                                  className="px-2 py-1 text-[10px] font-bold text-white bg-[#21845F] hover:bg-[#1A6B4C] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isReviewing}
+                                  onClick={() => {
+                                    setRejectTarget(row);
+                                    setRejectReason('');
+                                  }}
+                                  className="px-2 py-1 text-[10px] font-bold text-[#DC2626] bg-white border border-[#FECACA] hover:bg-[#FEE2E2] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                                >
+                                  Reject
+                                </button>
+                              </>
+                            );
+                          })()
+                        ) : (
+                          <button
+                            onClick={async () => {
+                              try {
+                                await api.post(`/api/v1/customers/${row.activityId}/assign-admin`);
+                                success('Customer log assigned to Admin.');
+                                fetchData();
+                              } catch {
+                                toastError('Failed to assign to Admin.');
+                              }
+                            }}
+                            disabled={Boolean((row.parentActivity as any)?.assigned_to_admin)}
+                            title="Assign to Admin"
+                            className="px-2 py-1 text-[10px] font-bold text-[#7E22CE] bg-[#FAF5FF] border border-[#D8B4FE] hover:bg-[#F3E8FF] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            {(row.parentActivity as any)?.assigned_to_admin ? 'Assigned' : 'Assign Admin'}
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -941,6 +1003,60 @@ export const ShowroomCustomerLogPage: React.FC = () => {
         onConfirm={handleDeleteActivity}
         onClose={() => setDeleteTarget(null)}
       />
+
+      {/* Admin Reject Reason Modal */}
+      {isAdmin && rejectTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="bg-white border border-[#E4DFD4] rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl">
+            <h3 className="text-base font-black text-[#1D1D1B]">Reject Customer Log</h3>
+            <p className="text-xs text-[#5E5A52]">
+              Provide a reason for rejecting{' '}
+              <span className="font-bold text-[#1D1D1B]">{rejectTarget.customerName || 'Customer'}</span>'s activity log:
+            </p>
+            <textarea
+              rows={3}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Enter rejection reason..."
+              className="w-full p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-medium text-[#1D1D1B] focus:outline-none focus:border-[#DC2626] resize-none"
+            />
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRejectTarget(null)}
+                disabled={isReviewing}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-[#5E5A52] hover:bg-[#FAF8F3] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isReviewing || !rejectReason.trim()}
+                onClick={async () => {
+                  try {
+                    setIsReviewing(true);
+                    await api.post(`/api/v1/admin/customer-activities/${rejectTarget.activityId}/review`, {
+                      action: 'REJECT',
+                      rejection_reason: rejectReason.trim(),
+                    });
+                    success('Customer log rejected.');
+                    window.dispatchEvent(new Event('admin-notifications-refresh'));
+                    setRejectTarget(null);
+                    fetchData();
+                  } catch (err: any) {
+                    toastError(err?.response?.data?.detail || 'Failed to reject customer log.');
+                  } finally {
+                    setIsReviewing(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#DC2626] hover:bg-[#B91C1C] text-white cursor-pointer disabled:opacity-50"
+              >
+                Confirm Reject
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

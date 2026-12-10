@@ -1340,12 +1340,12 @@ def get_hr_review_points(
             "points": 1,
         })
 
+    from backend.app.services.points_service import calculate_employee_points
+
     employee_items = []
     for emp in valid_emps:
         br = branches_map.get(emp.branch_id)
-        gp = g_pts_map.get(emp.id, 0)
-        vp = v_pts_map.get(emp.id, 0)
-        fp = f_pts_map.get(emp.id, 0)
+        pts = calculate_employee_points(db, emp.id)
         employee_items.append({
             "id": emp.id,
             "branch_id": emp.branch_id,
@@ -1354,10 +1354,12 @@ def get_hr_review_points(
             "employee_code": emp.employee_code,
             "full_name": emp.full_name,
             "designation": emp.designation or "Sales Executive",
-            "google_points": gp,
-            "video_points": vp,
-            "feedback_points": fp,
-            "total_points": gp + vp + fp,
+            "google_points": pts["google_review_points"],
+            "video_points": pts["video_review_points"],
+            "feedback_points": pts["feedback_points"],
+            "scheme_points": pts["scheme_points"],
+            "conversion_points": pts["conversion_points"],
+            "total_points": pts["total_points"],
             "google_count": g_cnt_map.get(emp.id, 0),
             "video_count": v_cnt_map.get(emp.id, 0),
             "feedback_count": f_cnt_map.get(emp.id, 0),

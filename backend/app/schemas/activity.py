@@ -447,6 +447,8 @@ class EmployeePointsSummary(BaseModel):
     google_review_points: int = 0
     video_review_points: int = 0
     feedback_points: int = 0
+    scheme_points: int = 0
+    conversion_points: int = 0
     total_points: int = 0
     approved_google_reviews: int = 0
     approved_video_reviews: int = 0

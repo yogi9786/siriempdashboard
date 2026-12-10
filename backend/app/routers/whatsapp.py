@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, func
 
+from backend.app.core.config import settings
 from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.models.branch import User
 from backend.app.models.whatsapp import WhatsAppTemplate, WhatsAppMessageLog
@@ -29,55 +30,65 @@ logger = logging.getLogger("whatsapp_router")
 router = APIRouter(prefix="/api/v1/whatsapp", tags=["WhatsApp Marketing & Outreach"])
 
 
-DEFAULT_TEMPLATES = [
-    {
-        "name": "Diwali Festival Special Offer",
-        "campaign_name": "diwali_festival_special",
-        "template_id": "festival_offer_v1",
-        "category": "Festival & Offers",
-        "description": "Celebrate this festive season with Siri Samruddhi Gold Palace! Enjoy zero making charges on select gold jewellery & exclusive silver gift sets.",
-        "media_url": None,
-    },
-    {
-        "name": "Gold Exchange Privilege",
-        "campaign_name": "customer_exchange_thank_you",
-        "template_id": "exchange_privilege_v1",
-        "category": "Exchange",
-        "description": "Thank you for visiting Siri Samruddhi Gold Palace. Bring your old gold and upgrade to 100% BIS Hallmarked 916 HUID bridal and daily-wear collections.",
-        "media_url": None,
-    },
-    {
-        "name": "Special Purchase Thank You",
-        "campaign_name": "sold-camp",
-        "template_id": "customer_purchase_thank_you",
-        "category": "Sold",
-        "description": "Hearty congratulations on your precious purchase from Siri Samruddhi Gold Palace! We look forward to adorning your special moments.",
-        "media_url": None,
-    },
-    {
-        "name": "Reserved Jewellery In-Hold Follow-up",
-        "campaign_name": "customer_in_hold_update",
-        "template_id": "lead_follow_up_v1",
-        "category": "Follow-up",
-        "description": "Greetings from Siri Samruddhi Gold Palace. Your selected jewellery design is reserved for you. Visit our showroom or reply to finalize your purchase.",
-        "media_url": None,
-    },
-    {
-        "name": "New Bridal & Antique Collection Arrival",
-        "campaign_name": "new_bridal_collection_arrival",
-        "template_id": "new_collection_v1",
-        "category": "Offers",
-        "description": "Explore our newly arrived handcrafted antique gold & diamond bridal collections at Siri Samruddhi Gold Palace. Special showroom prices valid this week!",
-        "media_url": None,
-    },
-]
+def _get_default_templates():
+    return [
+        {
+            "name": "Special Purchase Thank You",
+            "campaign_name": (settings.AISENSY_CAMPAIGN_SOLD or "sold-camp").strip(),
+            "template_id": (settings.AISENSY_TEMPLATE_SOLD or "customer_purchase_thank_you").strip(),
+            "category": "Sold",
+            "description": "Hearty congratulations on your precious purchase from Siri Samruddhi Gold Palace! We look forward to adorning your special moments.",
+            "media_url": settings.AISENSY_MEDIA_URL_SOLD,
+        },
+        {
+            "name": "Gold Exchange Privilege",
+            "campaign_name": (settings.AISENSY_CAMPAIGN_EXCHANGE or "Exchangejwellery").strip(),
+            "template_id": (settings.AISENSY_TEMPLATE_EXCHANGE or "jewellery_exchange_thank_you").strip(),
+            "category": "Exchange",
+            "description": "Thank you for visiting Siri Samruddhi Gold Palace. Bring your old gold and upgrade to 100% BIS Hallmarked 916 HUID bridal and daily-wear collections.",
+            "media_url": settings.AISENSY_MEDIA_URL_EXCHANGE,
+        },
+        {
+            "name": "Reserved Jewellery In-Hold Follow-up",
+            "campaign_name": (settings.AISENSY_CAMPAIGN_IN_HOLD or "Holdcamp").strip(),
+            "template_id": (settings.AISENSY_TEMPLATE_IN_HOLD or "jewellery_hold_reminder").strip(),
+            "category": "Follow-up",
+            "description": "Greetings from Siri Samruddhi Gold Palace. Your selected jewellery design is reserved for you. Visit our showroom or reply to finalize your purchase.",
+            "media_url": settings.AISENSY_MEDIA_URL_IN_HOLD,
+        },
+        {
+            "name": "Showroom Visit Thank You",
+            "campaign_name": (settings.AISENSY_CAMPAIGN_WALKIN or "Thankyouforvisiting").strip(),
+            "template_id": (settings.AISENSY_TEMPLATE_WALKIN or "thank_you_for_visiting").strip(),
+            "category": "General",
+            "description": "Thank you for visiting Siri Samruddhi Gold Palace! We look forward to serving you again with our exclusive BIS Hallmarked collections.",
+            "media_url": settings.AISENSY_MEDIA_URL_WALKIN,
+        },
+        {
+            "name": "Diwali Festival Special Offer",
+            "campaign_name": "diwali_festival_special",
+            "template_id": "festival_offer_v1",
+            "category": "Festival & Offers",
+            "description": "Celebrate this festive season with Siri Samruddhi Gold Palace! Enjoy zero making charges on select gold jewellery & exclusive silver gift sets.",
+            "media_url": settings.AISENSY_DEFAULT_MEDIA_URL,
+        },
+        {
+            "name": "New Bridal & Antique Collection Arrival",
+            "campaign_name": "new_bridal_collection_arrival",
+            "template_id": "new_collection_v1",
+            "category": "Offers",
+            "description": "Explore our newly arrived handcrafted antique gold & diamond bridal collections at Siri Samruddhi Gold Palace. Special showroom prices valid this week!",
+            "media_url": settings.AISENSY_DEFAULT_MEDIA_URL,
+        },
+    ]
 
 
 def _seed_default_templates_if_empty(db: Session):
-    """Seeds showroom standard templates if table has no records."""
+    """Seeds showroom standard templates if table has no records, and repairs legacy campaign names."""
+    defaults = _get_default_templates()
     count = db.query(WhatsAppTemplate).count()
     if count == 0:
-        for tpl_data in DEFAULT_TEMPLATES:
+        for tpl_data in defaults:
             tpl = WhatsAppTemplate(**tpl_data, is_active=True)
             db.add(tpl)
         try:
@@ -86,6 +97,51 @@ def _seed_default_templates_if_empty(db: Session):
         except Exception as e:
             db.rollback()
             logger.warning(f"Error seeding default templates: {e}")
+        return
+
+    # Sync legacy placeholder campaign names & missing media URLs on existing default rows
+    legacy_map = {
+        "customer_exchange_thank_you": (
+            (settings.AISENSY_CAMPAIGN_EXCHANGE or "Exchangejwellery").strip(),
+            (settings.AISENSY_TEMPLATE_EXCHANGE or "jewellery_exchange_thank_you").strip(),
+            settings.AISENSY_MEDIA_URL_EXCHANGE,
+        ),
+        "customer_in_hold_update": (
+            (settings.AISENSY_CAMPAIGN_IN_HOLD or "Holdcamp").strip(),
+            (settings.AISENSY_TEMPLATE_IN_HOLD or "jewellery_hold_reminder").strip(),
+            settings.AISENSY_MEDIA_URL_IN_HOLD,
+        ),
+        "sold-camp": (
+            (settings.AISENSY_CAMPAIGN_SOLD or "sold-camp").strip(),
+            (settings.AISENSY_TEMPLATE_SOLD or "customer_purchase_thank_you").strip(),
+            settings.AISENSY_MEDIA_URL_SOLD,
+        ),
+    }
+    changed = False
+    for old_camp, (new_camp, new_tpl_id, new_media) in legacy_map.items():
+        row = db.query(WhatsAppTemplate).filter(WhatsAppTemplate.campaign_name == old_camp).first()
+        if row:
+            if row.campaign_name != new_camp:
+                row.campaign_name = new_camp
+                row.template_id = new_tpl_id
+                changed = True
+            if not row.media_url and new_media:
+                row.media_url = new_media
+                changed = True
+
+    walkin_camp = (settings.AISENSY_CAMPAIGN_WALKIN or "Thankyouforvisiting").strip()
+    if not db.query(WhatsAppTemplate).filter(WhatsAppTemplate.campaign_name == walkin_camp).first():
+        walkin_tpl = next((d for d in defaults if d["campaign_name"] == walkin_camp), None)
+        if walkin_tpl:
+            db.add(WhatsAppTemplate(**walkin_tpl, is_active=True))
+            changed = True
+
+    if changed:
+        try:
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            logger.warning(f"Error syncing default WhatsApp templates: {e}")
 
 
 # ---------------------------------------------------------------------------
@@ -196,10 +252,47 @@ def delete_template(
 # Bulk Send WhatsApp Messages Endpoint (Showroom Managers)
 # ---------------------------------------------------------------------------
 
+def _resolve_campaign_delivery_config(campaign_name: str, explicit_media_url: Optional[str]):
+    """Resolves per-campaign AiSensy API key and fallback media URL for known campaigns."""
+    camp_lower = campaign_name.strip().lower()
+    master_key = (getattr(settings, "AISENSY_API_KEY", "") or "").strip()
+
+    campaign_map = {
+        (getattr(settings, "AISENSY_CAMPAIGN_SOLD", "") or "sold-camp").strip().lower(): (
+            getattr(settings, "AISENSY_API_KEY_SOLD", None) or master_key,
+            getattr(settings, "AISENSY_MEDIA_URL_SOLD", None),
+        ),
+        (getattr(settings, "AISENSY_CAMPAIGN_EXCHANGE", "") or "Exchangejwellery").strip().lower(): (
+            getattr(settings, "AISENSY_API_KEY_EXCHANGE", None) or master_key,
+            getattr(settings, "AISENSY_MEDIA_URL_EXCHANGE", None),
+        ),
+        (getattr(settings, "AISENSY_CAMPAIGN_IN_HOLD", "") or "Holdcamp").strip().lower(): (
+            getattr(settings, "AISENSY_API_KEY_IN_HOLD", None) or master_key,
+            getattr(settings, "AISENSY_MEDIA_URL_IN_HOLD", None),
+        ),
+        (getattr(settings, "AISENSY_CAMPAIGN_WALKIN", "") or "Thankyouforvisiting").strip().lower(): (
+            getattr(settings, "AISENSY_API_KEY_WALKIN", None) or master_key,
+            getattr(settings, "AISENSY_MEDIA_URL_WALKIN", None),
+        ),
+        (getattr(settings, "AISENSY_CAMPAIGN_LOST", "") or "Thankyouforvisiting").strip().lower(): (
+            getattr(settings, "AISENSY_API_KEY_LOST", None) or master_key,
+            getattr(settings, "AISENSY_MEDIA_URL_LOST", None),
+        ),
+        (getattr(settings, "AISENSY_CAMPAIGN_OUTDOOR", "") or "outdoor-camp").strip().lower(): (
+            getattr(settings, "AISENSY_API_KEY_OUTDOOR", None) or master_key,
+            getattr(settings, "AISENSY_MEDIA_URL_OUTDOOR", None),
+        ),
+    }
+
+    resolved_key, fallback_media = campaign_map.get(camp_lower, (master_key, None))
+    resolved_media = explicit_media_url or (fallback_media.strip() if isinstance(fallback_media, str) and fallback_media.strip() else None)
+    return (resolved_key or master_key).strip(), resolved_media
+
+
 @router.post("/send-bulk", response_model=SendBulkWhatsAppResponse, summary="Send WhatsApp message to selected customers")
 def send_bulk_whatsapp(
     payload: SendBulkWhatsAppRequest,
-    current_manager: User = Depends(get_current_manager),
+    current_user=Depends(get_current_manager_or_admin),
     db: Session = Depends(get_db),
 ):
     """
@@ -210,19 +303,25 @@ def send_bulk_whatsapp(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No customer recipients provided.")
 
     campaign_name = payload.campaign_name.strip()
+    if not campaign_name:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Campaign name is required.")
+
     template_id = (payload.template_id or "").strip() or campaign_name
     category = (payload.category or "Offers").strip()
-    media_url = (payload.media_url or "").strip() or None
+    explicit_media_url = (payload.media_url or "").strip() or None
+    resolved_api_key, media_url = _resolve_campaign_delivery_config(campaign_name, explicit_media_url)
 
-    manager_name = getattr(current_manager, "full_name", "Manager")
-    manager_id = getattr(current_manager, "id", None)
-    branch_id = getattr(current_manager, "branch_id", None)
+    is_super_admin = isinstance(current_user, SuperAdminIdentity)
+    manager_name = getattr(current_user, "full_name", "Admin" if is_super_admin else "Manager")
+    manager_id = None if is_super_admin else getattr(current_user, "id", None)
+    branch_id = None if is_super_admin else getattr(current_user, "branch_id", None)
 
     results = []
     sent_count = 0
     simulated_count = 0
     failed_count = 0
     dedup_count = 0
+    seen_phones = set()
 
     for item in payload.customers:
         raw_phone = (item.phone or "").strip()
@@ -238,12 +337,36 @@ def send_bulk_whatsapp(
             })
             continue
 
+        formatted_phone = AiSensyService.format_phone_number(raw_phone)
+        if not formatted_phone:
+            failed_count += 1
+            results.append({
+                "customer_name": cust_name,
+                "phone": raw_phone,
+                "status": "FAILED",
+                "error": f"Invalid phone number: {raw_phone}",
+            })
+            continue
+
+        if formatted_phone in seen_phones:
+            dedup_count += 1
+            results.append({
+                "customer_name": cust_name,
+                "phone": raw_phone,
+                "status": "DEDUPLICATED",
+                "message": "Duplicate phone number in batch skipped.",
+            })
+            continue
+        seen_phones.add(formatted_phone)
+
         # Format and dispatch
         try:
             res = AiSensyService.send_whatsapp_message(
-                destination=raw_phone,
+                destination=formatted_phone,
                 user_name=cust_name,
                 template_name=campaign_name,
+                template_params=[cust_name],
+                api_key=resolved_api_key,
                 media_url=media_url,
             )
 
@@ -272,7 +395,7 @@ def send_bulk_whatsapp(
                 manager_id=manager_id,
                 manager_name=manager_name,
                 customer_name=cust_name,
-                phone_number=raw_phone,
+                phone_number=formatted_phone,
                 campaign_name=campaign_name,
                 template_id=template_id,
                 category=category,
@@ -283,9 +406,10 @@ def send_bulk_whatsapp(
 
             results.append({
                 "customer_name": cust_name,
-                "phone": raw_phone,
+                "phone": formatted_phone,
                 "status": log_status,
                 "message": status_msg,
+                "error": res.get("error") if not is_success else None,
             })
         except Exception as e:
             failed_count += 1
@@ -321,10 +445,13 @@ def send_bulk_whatsapp(
 
     total_req = len(payload.customers)
     effective_sent = sent_count + simulated_count + dedup_count
+    first_err = next((r.get("error") or r.get("message") for r in results if r.get("status") == "FAILED"), None)
     summary_message = (
         f"Dispatched campaign '{campaign_name}' to {total_req} recipient(s): "
         f"{sent_count} live sent, {simulated_count} simulated, {dedup_count} deduped, {failed_count} failed."
     )
+    if effective_sent == 0 and first_err:
+        summary_message = f"{summary_message} Reason: {first_err}"
 
     return SendBulkWhatsAppResponse(
         success=effective_sent > 0,

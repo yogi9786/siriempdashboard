@@ -1484,8 +1484,8 @@ export const EmployeeDetailPage: React.FC = () => {
             ) : (
               <div className="bg-white border border-[#E8E6E1] rounded-2xl overflow-hidden shadow-2xs">
                 {/* Mobile Card List */}
-                <div className="sm:hidden divide-y divide-[#F0EFEA]">
-                  {filteredCustomerActivities.map((act) => {
+                <div className="sm:hidden p-3 space-y-3 bg-[#FAF8F3]">
+                  {filteredCustomerActivities.map((act, idx) => {
                     const count = act.customers_count || 1;
                     const customerItems = parseCustomerBreakdown(
                       act.breakdown,
@@ -1505,8 +1505,24 @@ export const EmployeeDetailPage: React.FC = () => {
                     );
 
                     return (
-                      <div key={act.id} className="p-3.5 space-y-2.5 bg-white">
-                        <div className="flex items-center justify-between">
+                      <div
+                        key={act.id}
+                        className={`p-3.5 space-y-2.5 bg-white rounded-2xl border shadow-xs ${
+                          selectedActivityIds.includes(act.id)
+                            ? 'border-[#7E22CE] ring-1 ring-[#7E22CE]/25 bg-[#FAF5FF]/30'
+                            : 'border-[#DDD6C8]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#EDE9E0]">
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#F4F1EA] text-[#5E5A52] border border-[#E4DFD4]">
+                            Entry #{idx + 1} • {act.activity_date}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {getCustomerStatusBadge(act.status)}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
                           <label className="font-bold text-xs text-[#171717] flex items-center gap-2 cursor-pointer">
                             <input
                               type="checkbox"
@@ -1525,9 +1541,6 @@ export const EmployeeDetailPage: React.FC = () => {
                               </span>
                             )}
                           </label>
-                          <div className="flex items-center gap-1">
-                            {getCustomerStatusBadge(act.status)}
-                          </div>
                         </div>
 
                         {act.phone_number && (
@@ -1555,9 +1568,30 @@ export const EmployeeDetailPage: React.FC = () => {
                           ) : null}
                         </div>
 
-                        <div className="flex items-center justify-between text-[11px] text-[#737373]">
-                          <span>Date: {act.activity_date}</span>
-                        </div>
+                        {customerItems.length > 1 && (
+                          <div className="space-y-1.5 pt-1 border-t border-dashed border-[#E4DFD4]">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#8A8479]">
+                              Individual Customers ({customerItems.length})
+                            </span>
+                            <div className="divide-y divide-[#EDE9E0] rounded-xl border border-[#E8E6E1] bg-[#FAF8F3]/60 px-2.5">
+                              {customerItems.map((item, cIdx) => (
+                                <div key={cIdx} className="py-1.5 flex items-center justify-between gap-2 text-[11px]">
+                                  <div className="min-w-0">
+                                    <span className="font-bold text-[#1D1D1B]">
+                                      {cIdx + 1}. {item.name || `Customer ${cIdx + 1}`}
+                                    </span>
+                                    {(item.whatsapp_number || item.phone) && (
+                                      <span className="block text-[10px] font-mono text-[#737373]">
+                                        {item.whatsapp_number || item.phone}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {getCustomerStatusBadge(item.status || act.status)}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
                         {act.notes && (
                           <div className="bg-[#FAF9F6] p-2 rounded-lg">
@@ -1888,9 +1922,9 @@ export const EmployeeDetailPage: React.FC = () => {
             ) : (
               <div className="bg-white border border-[#E8E6E1] rounded-2xl overflow-hidden shadow-2xs">
                 {/* Mobile Card List */}
-                <div className="sm:hidden divide-y divide-[#F0EFEA]">
+                <div className="sm:hidden p-3 space-y-2.5 bg-[#FAF8F3]">
                   {schemes.map((sch) => (
-                    <div key={sch.id} className="p-3.5 space-y-2 bg-white">
+                    <div key={sch.id} className="p-3.5 space-y-2 bg-white rounded-2xl border border-[#DDD6C8] shadow-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-xs text-[#171717]">{sch.scheme_name}</span>
                         <div className="flex items-center gap-1.5">
@@ -2230,9 +2264,9 @@ export const EmployeeDetailPage: React.FC = () => {
             ) : (
               <div className="bg-white border border-[#E8E6E1] rounded-2xl overflow-hidden shadow-2xs">
                 {/* Mobile Card List */}
-                <div className="sm:hidden divide-y divide-[#F0EFEA]">
+                <div className="sm:hidden p-3 space-y-2.5 bg-[#FAF8F3]">
                   {attireList.map((att) => (
-                    <div key={att.id} className="p-3.5 space-y-1.5 bg-white">
+                    <div key={att.id} className="p-3.5 space-y-1.5 bg-white rounded-2xl border border-[#DDD6C8] shadow-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-xs text-[#525252]">{att.check_date}</span>
                         <span

@@ -44,16 +44,7 @@ class Employee(Base):
     @property
     def google_review_points(self) -> int:
         cached = getattr(self, "_google_review_points", None)
-        if cached is not None:
-            return cached
-        if "manager" in (self.designation or "").lower():
-            return 0
-        if not self.google_reviews:
-            return 0
-        return sum(
-            r.points for r in self.google_reviews
-            if (r.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"]
-        )
+        return cached if cached is not None else 0
 
     @google_review_points.setter
     def google_review_points(self, value: int):
@@ -62,16 +53,7 @@ class Employee(Base):
     @property
     def video_review_points(self) -> int:
         cached = getattr(self, "_video_review_points", None)
-        if cached is not None:
-            return cached
-        if "manager" in (self.designation or "").lower():
-            return 0
-        if not self.video_reviews:
-            return 0
-        return sum(
-            r.points for r in self.video_reviews
-            if (r.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"]
-        )
+        return cached if cached is not None else 0
 
     @video_review_points.setter
     def video_review_points(self, value: int):
@@ -80,27 +62,36 @@ class Employee(Base):
     @property
     def feedback_points(self) -> int:
         cached = getattr(self, "_feedback_points", None)
-        if cached is not None:
-            return cached
-        if "manager" in (self.designation or "").lower():
-            return 0
-        if not self.customer_feedbacks:
-            return 0
-        return sum(
-            f.points for f in self.customer_feedbacks
-            if (f.status or "").upper() in ["APPROVED", "VERIFIED", "PUBLISHED"]
-        )
+        return cached if cached is not None else 0
 
     @feedback_points.setter
     def feedback_points(self, value: int):
         self._feedback_points = value
 
     @property
+    def scheme_points(self) -> int:
+        cached = getattr(self, "_scheme_points", None)
+        return cached if cached is not None else 0
+
+    @scheme_points.setter
+    def scheme_points(self, value: int):
+        self._scheme_points = value
+
+    @property
+    def conversion_points(self) -> int:
+        cached = getattr(self, "_conversion_points", None)
+        return cached if cached is not None else 0
+
+    @conversion_points.setter
+    def conversion_points(self, value: int):
+        self._conversion_points = value
+
+    @property
     def total_points(self) -> int:
         cached = getattr(self, "_total_points", None)
         if cached is not None:
             return cached
-        return self.google_review_points + self.video_review_points + self.feedback_points
+        return self.scheme_points + self.conversion_points
 
     @total_points.setter
     def total_points(self, value: int):

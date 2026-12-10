@@ -69,7 +69,7 @@ def calculate_employee_points(db: Session, employee_id: int) -> Dict[str, int]:
 
     g_pts = 0
     v_pts = 0
-    f_pts = sum(1 for f in f_revs if (f.status or "").upper() in APPROVED_STATUSES)
+    f_pts = 0
 
     act_status_map = {a.id: (a.approval_status or "PENDING").upper() for a in cust_acts}
 
@@ -153,9 +153,9 @@ def calculate_employee_points(db: Session, employee_id: int) -> Dict[str, int]:
 
     pending_g = 0
     pending_v = 0
-    pending_f = sum(1 for f in f_revs if (f.status or "").upper() == "PENDING")
+    pending_f = 0
 
-    total_pts = g_pts + v_pts + f_pts + scheme_pts + conversion_pts
+    total_pts = scheme_pts + conversion_pts
     return {
         "google_review_points": g_pts,
         "video_review_points": v_pts,

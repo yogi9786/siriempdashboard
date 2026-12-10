@@ -702,14 +702,10 @@ export const AdminDashboardPage: React.FC = () => {
                       <div className="pt-2.5 flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] text-[10px] font-bold">
-                            <Star className="w-3 h-3 fill-[#D97706] text-[#D97706]" />
-                            <span>{item.google_review_points} Google pts</span>
+                            <span>🏆 {(item as any).scheme_points ?? 0} Scheme pts</span>
                           </span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F3E8FF] text-[#7E22CE] border border-[#D8B4FE] text-[10px] font-bold">
-                            <span>🎥 {item.video_review_points} Video pts</span>
-                          </span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FCE7F3] text-[#BE185D] border border-[#FBCFE8] text-[10px] font-bold">
-                            <span>💬 {item.feedback_points ?? 0} Feedback pts</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5] text-[10px] font-bold">
+                            <span>✓ {(item as any).conversion_points ?? 0} Sales/Ref pts</span>
                           </span>
                         </div>
 
@@ -733,9 +729,8 @@ export const AdminDashboardPage: React.FC = () => {
                       <th className="px-4 py-3 text-center w-16">Rank</th>
                       <th className="px-4 py-3">Staff Member</th>
                       <th className="px-4 py-3">Showroom</th>
-                      <th className="px-4 py-3 text-center">Google Reviews</th>
-                      <th className="px-4 py-3 text-center">Video Reviews</th>
-                      <th className="px-4 py-3 text-center">Feedback</th>
+                      <th className="px-4 py-3 text-center">Scheme Pts</th>
+                      <th className="px-4 py-3 text-center">Sales &amp; Ref Pts</th>
                       <th className="px-4 py-3 text-center">Total Points</th>
                       <th className="px-4 py-3 text-right">Standing</th>
                     </tr>
@@ -794,25 +789,17 @@ export const AdminDashboardPage: React.FC = () => {
                             </span>
                           </td>
 
-                          {/* Google Reviews */}
+                          {/* Scheme Pts */}
                           <td className="px-4 py-3.5 text-center">
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] font-bold text-xs font-mono">
-                              <Star className="w-3 h-3 fill-[#D97706] text-[#D97706]" />
-                              <span>{item.google_review_points} pts</span>
+                              <span>{(item as any).scheme_points ?? 0} pts</span>
                             </span>
                           </td>
 
-                          {/* Video Reviews */}
+                          {/* Sales & Ref Pts */}
                           <td className="px-4 py-3.5 text-center">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#F3E8FF] text-[#7E22CE] border border-[#D8B4FE] font-bold text-xs font-mono">
-                              <span>🎥 {item.video_review_points} pts</span>
-                            </span>
-                          </td>
-
-                          {/* Customer Feedback */}
-                          <td className="px-4 py-3.5 text-center">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#FCE7F3] text-[#BE185D] border border-[#FBCFE8] font-bold text-xs font-mono">
-                              <span>💬 {item.feedback_points ?? 0} pts</span>
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5] font-bold text-xs font-mono">
+                              <span>{(item as any).conversion_points ?? 0} pts</span>
                             </span>
                           </td>
 

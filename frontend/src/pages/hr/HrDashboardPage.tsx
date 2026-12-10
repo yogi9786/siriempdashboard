@@ -38,6 +38,23 @@ export const HrDashboardPage: React.FC = () => {
 
   useEffect(() => {
     fetchStats();
+    let lastRefresh = Date.now();
+    const onReturn = () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastRefresh < 5000) return;
+      lastRefresh = now;
+      fetchStats();
+    };
+    const onStatsUpdated = () => fetchStats();
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
+    window.addEventListener('hr-stats-updated', onStatsUpdated);
+    return () => {
+      window.removeEventListener('focus', onReturn);
+      document.removeEventListener('visibilitychange', onReturn);
+      window.removeEventListener('hr-stats-updated', onStatsUpdated);
+    };
   }, []);
 
   return (

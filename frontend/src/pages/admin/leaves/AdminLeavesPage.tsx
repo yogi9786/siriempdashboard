@@ -86,6 +86,23 @@ export const AdminLeavesPage: React.FC = () => {
     fetchLeaves();
   }, [assignedFilter]);
 
+  useEffect(() => {
+    let lastRefresh = Date.now();
+    const onReturn = () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastRefresh < 5000) return;
+      lastRefresh = now;
+      fetchLeaves();
+    };
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
+    return () => {
+      window.removeEventListener('focus', onReturn);
+      document.removeEventListener('visibilitychange', onReturn);
+    };
+  }, [assignedFilter]);
+
   const handleApprove = async (leave: AdminLeaveItem) => {
     try {
       setIsProcessing(true);
@@ -196,19 +213,25 @@ export const AdminLeavesPage: React.FC = () => {
             </button>
           ))}
 
-          {(['ALL', 'PENDING', 'APPROVED', 'REJECTED'] as const).map((s) => (
-            <button
-              key={s}
-              onClick={() => setStatusFilter(s)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                statusFilter === s
-                  ? 'bg-[#1D1D1B] text-white'
-                  : 'bg-[#FAF8F3] text-[#5E5A52] border border-[#E4DFD4]'
-              }`}
-            >
-              {s === 'ALL' ? 'All Status' : s}
-            </button>
-          ))}
+          {(['ALL', 'PENDING', 'APPROVED', 'REJECTED'] as const).map((s) => {
+            const count =
+              s === 'ALL'
+                ? leaves.length
+                : leaves.filter((r) => (r.status || '').toUpperCase() === s).length;
+            return (
+              <button
+                key={s}
+                onClick={() => setStatusFilter(s)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                  statusFilter === s
+                    ? 'bg-[#1D1D1B] text-white'
+                    : 'bg-[#FAF8F3] text-[#5E5A52] border border-[#E4DFD4]'
+                }`}
+              >
+                {s === 'ALL' ? `All Status (${count})` : `${s} (${count})`}
+              </button>
+            );
+          })}
         </div>
 
         <div className="relative w-full sm:w-72">

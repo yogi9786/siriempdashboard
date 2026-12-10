@@ -99,9 +99,22 @@ export const SendWhatsAppModal: React.FC<SendWhatsAppModalProps> = ({
     }
   };
 
-  // Filter valid recipients with phone numbers
-  const validRecipients = recipients.filter((r) => r.phone && r.phone.trim().length >= 10);
-  const invalidRecipients = recipients.filter((r) => !r.phone || r.phone.trim().length < 10);
+  // Filter & deduplicate valid recipients with at least 10 digits
+  const normalizePhoneDigits = (p?: string) => (p || '').replace(/\D/g, '');
+  const validRecipients = (() => {
+    const seen = new Set<string>();
+    const list: WhatsAppCustomerRecipient[] = [];
+    for (const r of recipients) {
+      const digits = normalizePhoneDigits(r.phone);
+      if (digits.length < 10) continue;
+      const key = digits.slice(-10);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push({ ...r, phone: r.phone.trim() });
+    }
+    return list;
+  })();
+  const invalidRecipients = recipients.filter((r) => normalizePhoneDigits(r.phone).length < 10);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,10 +147,24 @@ export const SendWhatsAppModal: React.FC<SendWhatsAppModalProps> = ({
 
       if (res.data.success) {
         success(res.data.message || `Dispatched WhatsApp messages to ${validRecipients.length} customer(s).`);
+        if (res.data.failed_count > 0 && Array.isArray(res.data.details)) {
+          const firstFailed = res.data.details.find((d: any) => d.status === 'FAILED');
+          if (firstFailed) {
+            toastError(`${res.data.failed_count} failed: ${firstFailed.error || firstFailed.message || 'Check WhatsApp Logs'}`);
+          }
+        }
         if (onSuccess) onSuccess();
         onClose();
       } else {
-        toastError(res.data.message || 'Failed to dispatch WhatsApp messages.');
+        const firstFailed = Array.isArray(res.data.details)
+          ? res.data.details.find((d: any) => d.status === 'FAILED')
+          : null;
+        toastError(
+          firstFailed?.error ||
+            firstFailed?.message ||
+            res.data.message ||
+            'Failed to dispatch WhatsApp messages.'
+        );
       }
     } catch (err: any) {
       console.error('WhatsApp send error:', err);

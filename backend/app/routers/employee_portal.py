@@ -266,10 +266,10 @@ def get_employee_dashboard(
 
     from backend.app.services.points_service import calculate_employee_points
     pts = calculate_employee_points(db, current_emp.id)
-    google_points += extra_g_pts
-    video_points += extra_v_pts
-    feedback_points += extra_f_pts
-    total_points = google_points + video_points + feedback_points + pts["scheme_points"] + pts["conversion_points"]
+    google_points = pts["google_review_points"]
+    video_points = pts["video_review_points"]
+    feedback_points = pts["feedback_points"]
+    total_points = pts["total_points"]
 
     # Pending review counts
     review_counts = db.query(
@@ -829,10 +829,12 @@ def get_employee_review_points(
     return EmployeePointsSummary(
         employee_id=current_emp.id,
         employee_name=current_emp.full_name,
-        google_review_points=google_points,
-        video_review_points=video_points,
-        feedback_points=feedback_points,
-        total_points=google_points + video_points + feedback_points + pts["scheme_points"] + pts["conversion_points"],
+        google_review_points=pts["google_review_points"],
+        video_review_points=pts["video_review_points"],
+        feedback_points=pts["feedback_points"],
+        scheme_points=pts["scheme_points"],
+        conversion_points=pts["conversion_points"],
+        total_points=pts["total_points"],
         approved_google_reviews=len(approved_g),
         approved_video_reviews=len(approved_v),
         approved_feedbacks=len(approved_f),

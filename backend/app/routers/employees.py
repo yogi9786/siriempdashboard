@@ -91,6 +91,8 @@ def list_employees(
         emp.google_review_points = pts["google_review_points"]
         emp.video_review_points = pts["video_review_points"]
         emp.feedback_points = pts["feedback_points"]
+        emp.scheme_points = pts["scheme_points"]
+        emp.conversion_points = pts["conversion_points"]
         emp.total_points = pts["total_points"]
     return employees
 
@@ -172,16 +174,15 @@ def get_showroom_employee_points_ranking(
         Employee.status == "active",
     ).all()
 
+    from backend.app.services.points_service import calculate_employee_points
+
     results = []
     for emp in employees:
         # Strictly exclude managers
         if is_manager_staff(emp, mgr_names, mgr_usernames, mgr_codes):
             continue
         branch = emp.branch
-        g_pts = emp.google_review_points
-        v_pts = emp.video_review_points
-        f_pts = emp.feedback_points
-        t_pts = emp.total_points
+        pts = calculate_employee_points(db, emp.id)
 
         results.append({
             "employee_id": emp.id,
@@ -193,16 +194,18 @@ def get_showroom_employee_points_ranking(
             "branch_name": branch.name if branch else "Showroom",
             "branch_code": branch.code if branch else "N/A",
             "city": branch.city if branch else "Showroom",
-            "google_review_points": g_pts,
-            "video_review_points": v_pts,
-            "feedback_points": f_pts,
-            "total_points": t_pts,
-            "pending_points": 0,
+            "google_review_points": pts["google_review_points"],
+            "video_review_points": pts["video_review_points"],
+            "feedback_points": pts["feedback_points"],
+            "scheme_points": pts["scheme_points"],
+            "conversion_points": pts["conversion_points"],
+            "total_points": pts["total_points"],
+            "pending_points": pts["pending_points"],
             "rank": 0,
         })
 
     results.sort(
-        key=lambda x: (x["total_points"], x["google_review_points"], x["video_review_points"], x["feedback_points"], -x["employee_id"]),
+        key=lambda x: (x["total_points"], x["scheme_points"], x["conversion_points"], -x["employee_id"]),
         reverse=True
     )
     for idx, item in enumerate(results, start=1):

@@ -184,9 +184,9 @@ export const AdminPerformancePage: React.FC = () => {
               </div>
               <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#FDE68A]">
                 <div className="p-2 rounded-xl bg-white/80 border border-[#FDE68A] text-center">
-                  <span className="text-[10px] font-bold text-[#78350F] block">Reviews / Videos</span>
+                  <span className="text-[10px] font-bold text-[#78350F] block">Schemes / Sales</span>
                   <span className="text-xs font-extrabold text-[#1D1D1B]">
-                    {top1.google_review_points}G • {top1.video_review_points}V • {top1.feedback_points}F
+                    {(top1 as any).scheme_points ?? 0} Sch • {(top1 as any).conversion_points ?? 0} Sales/Ref
                   </span>
                 </div>
                 <div className="p-2 rounded-xl bg-white/80 border border-[#FDE68A] text-center">
@@ -283,10 +283,8 @@ export const AdminPerformancePage: React.FC = () => {
                   <th className="px-4 py-3">Rank</th>
                   <th className="px-4 py-3">Employee</th>
                   <th className="px-4 py-3">Branch</th>
-                  <th className="px-4 py-3">Google Reviews (1 Pt)</th>
-                  <th className="px-4 py-3">Video Reviews (5 Pts)</th>
-                  <th className="px-4 py-3">Feedbacks (1 Pt)</th>
-                  <th className="px-4 py-3">Schemes &amp; Conv</th>
+                  <th className="px-4 py-3">Scheme Points</th>
+                  <th className="px-4 py-3">Sales &amp; Referral Pts</th>
                   <th className="px-4 py-3">Pending</th>
                   <th className="px-4 py-3 text-center">Total Points Earned</th>
                   <th className="px-4 py-3 text-right">Profile</th>
@@ -334,26 +332,11 @@ export const AdminPerformancePage: React.FC = () => {
                         {emp.branch_name}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 font-bold text-[#7E22CE]">
-                      <span className="inline-flex items-center gap-1">
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        {emp.google_review_points} Pts
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 font-bold text-[#2563EB]">
-                      <span className="inline-flex items-center gap-1">
-                        <Video className="w-3.5 h-3.5" />
-                        {emp.video_review_points} Pts
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 font-bold text-[#BE185D]">
-                      <span className="inline-flex items-center gap-1">
-                        <MessageSquareHeart className="w-3.5 h-3.5" />
-                        {emp.feedback_points} Pts
-                      </span>
+                    <td className="px-4 py-3.5 font-bold text-[#9A782F]">
+                      {(emp as any).scheme_points ?? 0} Pts
                     </td>
                     <td className="px-4 py-3.5 font-bold text-[#21845F]">
-                      {((emp as any).scheme_points || 0) + ((emp as any).conversion_points || 0)} Pts
+                      {(emp as any).conversion_points ?? 0} Pts
                     </td>
                     <td className="px-4 py-3.5">
                       {emp.pending_points > 0 ? (

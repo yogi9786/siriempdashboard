@@ -40,6 +40,20 @@ export const ManagerLeavesPage: React.FC = () => {
 
   useEffect(() => {
     fetchLeaves();
+    let lastRefresh = Date.now();
+    const onReturn = () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastRefresh < 5000) return;
+      lastRefresh = now;
+      fetchLeaves();
+    };
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
+    return () => {
+      window.removeEventListener('focus', onReturn);
+      document.removeEventListener('visibilitychange', onReturn);
+    };
   }, []);
 
   const handleApprove = async (leaveId: number) => {

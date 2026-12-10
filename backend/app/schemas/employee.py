@@ -65,6 +65,8 @@ class EmployeeResponse(BaseModel):
     google_review_points: Optional[int] = 0
     video_review_points: Optional[int] = 0
     feedback_points: Optional[int] = 0
+    scheme_points: Optional[int] = 0
+    conversion_points: Optional[int] = 0
     total_points: Optional[int] = 0
 
     model_config = ConfigDict(from_attributes=True)

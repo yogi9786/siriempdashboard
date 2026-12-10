@@ -10,9 +10,12 @@ import {
   Calendar,
   Plus,
   Download,
+  Send,
+  MessageSquare,
 } from 'lucide-react';
-import { Customer, Branch } from '../../../types';
+import { Customer, Branch, WhatsAppCustomerRecipient } from '../../../types';
 import { exportCustomerActivitiesToCSV } from '../../../utils/customerUtils';
+import { SendWhatsAppModal } from '../../../components/whatsapp/SendWhatsAppModal';
 import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Modal } from '../../../components/ui/Modal';
@@ -46,6 +49,58 @@ export const AdminCustomerPage: React.FC = () => {
   const [addAddress, setAddAddress] = useState<string>('');
   const [addBranchId, setAddBranchId] = useState<string>('1');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  // Bulk WhatsApp Selection
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState<boolean>(false);
+  const [whatsAppRecipients, setWhatsAppRecipients] = useState<WhatsAppCustomerRecipient[]>([]);
+
+  const getCustomerPhone = (c: any) => (c.whatsapp_number || c.phone_number || c.phone || '').trim();
+  const hasValidPhone = (c: any) => getCustomerPhone(c).replace(/\D/g, '').length >= 10;
+  const eligibleCustomers = customers.filter(hasValidPhone);
+  const isAllSelected = eligibleCustomers.length > 0 && eligibleCustomers.every((c) => selectedIds.has(c.id));
+  const isSomeSelected = eligibleCustomers.some((c) => selectedIds.has(c.id)) && !isAllSelected;
+
+  const handleToggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(eligibleCustomers.map((c) => c.id)));
+    }
+  };
+
+  const handleToggleSelectOne = (id: number) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleOpenBulkWhatsApp = () => {
+    const seen = new Set<string>();
+    const list: WhatsAppCustomerRecipient[] = [];
+    for (const c of customers) {
+      if (!selectedIds.has(c.id)) continue;
+      const phone = getCustomerPhone(c);
+      const digits = phone.replace(/\D/g, '');
+      if (digits.length < 10) continue;
+      const key = digits.slice(-10);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push({
+        name: c.customer_name || c.full_name || 'Customer',
+        phone,
+      });
+    }
+    if (list.length === 0) {
+      toastError('Please select at least one customer with a valid 10-digit phone number.');
+      return;
+    }
+    setWhatsAppRecipients(list);
+    setIsWhatsAppModalOpen(true);
+  };
 
   useEffect(() => {
     if (selectedBranchId !== null && selectedBranchId !== undefined) {
@@ -127,7 +182,36 @@ export const AdminCustomerPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={handleToggleSelectAll}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-[#E4DFD4] bg-white text-[#5E5A52] hover:bg-[#FAF8F3] transition-colors cursor-pointer"
+          >
+            <input
+              type="checkbox"
+              checked={isAllSelected}
+              ref={(el) => {
+                if (el) el.indeterminate = isSomeSelected;
+              }}
+              onChange={() => {}}
+              className="w-3.5 h-3.5 rounded text-[#16A34A] focus:ring-[#16A34A] cursor-pointer"
+            />
+            <span>{isAllSelected ? 'Deselect All' : `Select All (${eligibleCustomers.length})`}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenBulkWhatsApp}
+            disabled={selectedIds.size === 0}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+              selectedIds.size > 0
+                ? 'bg-[#16A34A] text-white hover:bg-[#15803D] shadow-xs'
+                : 'bg-[#E5E7EB] text-[#9CA3AF] cursor-not-allowed'
+            }`}
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>Send WhatsApp {selectedIds.size > 0 ? `(${selectedIds.size})` : ''}</span>
+          </button>
           <Button
             variant="outline"
             onClick={() => exportCustomerActivitiesToCSV(customers as any, 'Siri_Samruddhi_Admin_Customers_Directory')}
@@ -140,6 +224,32 @@ export const AdminCustomerPage: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {selectedIds.size > 0 && (
+        <div className="bg-[#18181B] border border-[#3F3F46] rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-white">
+          <div className="flex items-center gap-2.5 text-xs font-bold">
+            <MessageSquare className="w-4 h-4 text-[#4ADE80]" />
+            <span>{selectedIds.size} Customer{selectedIds.size > 1 ? 's' : ''} Selected for WhatsApp</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedIds(new Set())}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#D4D4D8] hover:bg-white/10 cursor-pointer"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenBulkWhatsApp}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-extrabold bg-[#16A34A] hover:bg-[#15803D] text-white cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>Send WhatsApp ({selectedIds.size})</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Filter Bar */}
       <div className="p-4 bg-white border border-[#E4DFD4] rounded-2xl shadow-xs flex flex-col gap-3">
@@ -267,6 +377,18 @@ export const AdminCustomerPage: React.FC = () => {
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#5E5A52] uppercase font-bold text-[11px]">
                 <tr>
+                  <th className="px-3 py-3 w-10 text-center">
+                    <input
+                      type="checkbox"
+                      checked={isAllSelected}
+                      ref={(el) => {
+                        if (el) el.indeterminate = isSomeSelected;
+                      }}
+                      onChange={handleToggleSelectAll}
+                      title="Select / Deselect all eligible customers"
+                      className="w-4 h-4 rounded text-[#16A34A] border-[#C5D5E6] focus:ring-[#16A34A] cursor-pointer"
+                    />
+                  </th>
                   <th className="px-4 py-3">Customer Name</th>
                   <th className="px-4 py-3">Phone & WhatsApp</th>
                   <th className="px-4 py-3">Visit Source</th>
@@ -278,7 +400,17 @@ export const AdminCustomerPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-[#EBE6DC] font-medium">
                 {customers.map((c) => (
-                  <tr key={c.id} className="hover:bg-[#FAF8F3] transition-colors">
+                  <tr key={c.id} className={`hover:bg-[#FAF8F3] transition-colors ${selectedIds.has(c.id) ? 'bg-[#F0FDF4]/60' : ''}`}>
+                    <td className="px-3 py-3.5 text-center">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(c.id)}
+                        onChange={() => handleToggleSelectOne(c.id)}
+                        disabled={!hasValidPhone(c)}
+                        title={hasValidPhone(c) ? 'Select customer for WhatsApp' : 'No valid 10-digit phone'}
+                        className="w-4 h-4 rounded text-[#16A34A] border-[#C5D5E6] focus:ring-[#16A34A] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                      />
+                    </td>
                     <td className="px-4 py-3.5 font-bold text-[#1D1D1B]">
                       {c.customer_name || c.full_name || 'Walk-in Customer'}
                       {(c.customers_count || 1) > 1 && (
@@ -389,6 +521,14 @@ export const AdminCustomerPage: React.FC = () => {
             </div>
           </form>
         </Modal>
+      )}
+      {isWhatsAppModalOpen && (
+        <SendWhatsAppModal
+          isOpen={isWhatsAppModalOpen}
+          onClose={() => setIsWhatsAppModalOpen(false)}
+          recipients={whatsAppRecipients}
+          onSuccess={() => setSelectedIds(new Set())}
+        />
       )}
     </div>
   );

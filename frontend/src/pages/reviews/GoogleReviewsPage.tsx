@@ -189,35 +189,19 @@ export const GoogleReviewsPage: React.FC = () => {
     return customerFeedbacks.filter((f) => f.employee_id === empId && (f.status || '').toUpperCase() !== 'REJECTED');
   };
 
-  const getEmployeeGooglePoints = (empId: number) => {
-    const empReviews = getEmployeeGoogleReviews(empId);
-    return empReviews
-      .filter((r) => isApprovedStatus(r.status))
-      .reduce((sum, r) => sum + (r.points ?? (r.customers_count || 1)), 0);
+  const getEmployeeSchemePoints = (emp: Employee) => {
+    if (isManagerEmployee(emp)) return 0;
+    return (emp as any).scheme_points ?? 0;
   };
 
-  const getEmployeeVideoPoints = (empId: number) => {
-    const empVideos = getEmployeeVideoReviews(empId);
-    return empVideos
-      .filter((v) => isApprovedStatus(v.status))
-      .reduce((sum, v) => sum + (v.points ?? ((v.videos_count || 1) * 5)), 0);
-  };
-
-  const getEmployeeFeedbackPoints = (empId: number) => {
-    const empFeedbacks = getEmployeeFeedbacks(empId);
-    return empFeedbacks
-      .filter((f) => isApprovedStatus(f.status))
-      .reduce((sum, f) => sum + (f.points ?? 1), 0);
+  const getEmployeeConversionPoints = (emp: Employee) => {
+    if (isManagerEmployee(emp)) return 0;
+    return (emp as any).conversion_points ?? 0;
   };
 
   const getEmployeeTotalPoints = (emp: Employee) => {
     if (isManagerEmployee(emp)) return 0;
-    const gPts = getEmployeeGooglePoints(emp.id);
-    const vPts = getEmployeeVideoPoints(emp.id);
-    const fPts = getEmployeeFeedbackPoints(emp.id);
-    const computed = gPts + vPts + fPts;
-    if (reviews.length > 0 || videoReviews.length > 0 || customerFeedbacks.length > 0) return computed;
-    return emp.total_points ?? computed;
+    return emp.total_points ?? (getEmployeeSchemePoints(emp) + getEmployeeConversionPoints(emp));
   };
 
   const getEmployeePendingCount = (empId: number) => {
@@ -256,19 +240,9 @@ export const GoogleReviewsPage: React.FC = () => {
   });
 
   // Summary Metrics
-  const totalApprovedGooglePoints = reviews
-    .filter((r) => isApprovedStatus(r.status))
-    .reduce((sum, r) => sum + (r.points ?? (r.customers_count || 1)), 0);
-
-  const totalApprovedVideoPoints = videoReviews
-    .filter((v) => isApprovedStatus(v.status))
-    .reduce((sum, v) => sum + (v.points ?? ((v.videos_count || 1) * 5)), 0);
-
-  const totalApprovedFeedbackPoints = customerFeedbacks
-    .filter((f) => isApprovedStatus(f.status))
-    .reduce((sum, f) => sum + (f.points ?? 1), 0);
-
-  const totalShowroomPoints = totalApprovedGooglePoints + totalApprovedVideoPoints + totalApprovedFeedbackPoints;
+  const totalSchemePoints = rankedEmployees.reduce((sum, emp) => sum + getEmployeeSchemePoints(emp), 0);
+  const totalConversionPoints = rankedEmployees.reduce((sum, emp) => sum + getEmployeeConversionPoints(emp), 0);
+  const totalShowroomPoints = rankedEmployees.reduce((sum, emp) => sum + getEmployeeTotalPoints(emp), 0);
   const totalPendingQueue =
     reviews.filter((r) => (r.status || '').toUpperCase() === 'PENDING').length +
     videoReviews.filter((v) => (v.status || '').toUpperCase() === 'PENDING').length +
@@ -564,7 +538,7 @@ export const GoogleReviewsPage: React.FC = () => {
                 Reviews & Employee Points
               </h1>
               <p className="text-xs sm:text-sm text-[#A1A1AA] font-medium mt-1 max-w-2xl">
-                Showroom staff ranked by total verified points earned from Google Maps reviews (1 pt), Customer Feedbacks (1 pt), and Customer Video reviews (5 pts each). Click any employee to view their detailed proofs and point sources.
+                Showroom staff ranked by total verified points earned from Gold Schemes (Dreams 5, Ambari 3, Nidhi 2), Sold Product Conversions (+2 pts), and Referred Customers (+2 pts). Click any employee to view details.
               </p>
             </div>
           </div>
@@ -572,7 +546,7 @@ export const GoogleReviewsPage: React.FC = () => {
       </div>
 
       {/* 2. KPI Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total Points Awarded */}
         <div className="bg-white border border-[#E4DFD4] hover:border-[#F59E0B] rounded-2xl p-3.5 sm:p-4 shadow-2xs transition-colors min-w-0 overflow-hidden">
           <div className="flex items-center justify-between gap-1">
@@ -587,46 +561,32 @@ export const GoogleReviewsPage: React.FC = () => {
           <span className="text-[10px] text-[#8A8479] block truncate">Showroom lifetime points</span>
         </div>
 
-        {/* Google Review Points */}
+        {/* Scheme Points */}
         <div className="bg-white border border-[#E4DFD4] hover:border-[#D97706] rounded-2xl p-3.5 sm:p-4 shadow-2xs transition-colors min-w-0 overflow-hidden">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[10px] sm:text-[11px] font-bold text-[#7E22CE] uppercase tracking-wider truncate">
-              Google Maps Points
+            <span className="text-[10px] sm:text-[11px] font-bold text-[#9A782F] uppercase tracking-wider truncate">
+              Scheme Points
             </span>
-            <Star className="w-4 h-4 text-amber-400 fill-amber-400 shrink-0" />
+            <Award className="w-4 h-4 text-[#D97706] shrink-0" />
           </div>
-          <div className="text-xl sm:text-2xl lg:text-3xl font-black text-[#7E22CE] tabular-nums mt-1 truncate">
-            {totalApprovedGooglePoints} <span className="text-xs font-bold text-[#7E22CE]">Pts</span>
+          <div className="text-xl sm:text-2xl lg:text-3xl font-black text-[#9A782F] tabular-nums mt-1 truncate">
+            {totalSchemePoints} <span className="text-xs font-bold text-[#9A782F]">Pts</span>
           </div>
-          <span className="text-[10px] text-[#8A8479] block truncate">1 verified review = 1 point</span>
+          <span className="text-[10px] text-[#8A8479] block truncate">Dreams 5 • Ambari 3 • Nidhi 2</span>
         </div>
 
-        {/* Video Review Points */}
-        <div className="bg-white border border-[#E4DFD4] hover:border-[#2563EB] rounded-2xl p-3.5 sm:p-4 shadow-2xs transition-colors min-w-0 overflow-hidden">
+        {/* Sales & Referral Points */}
+        <div className="bg-white border border-[#E4DFD4] hover:border-[#21845F] rounded-2xl p-3.5 sm:p-4 shadow-2xs transition-colors min-w-0 overflow-hidden">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-[10px] sm:text-[11px] font-bold text-[#1E40AF] uppercase tracking-wider truncate">
-              Video Review Points
+            <span className="text-[10px] sm:text-[11px] font-bold text-[#21845F] uppercase tracking-wider truncate">
+              Sales &amp; Referral Pts
             </span>
-            <Video className="w-4 h-4 text-[#2563EB] shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#21845F] shrink-0" />
           </div>
-          <div className="text-xl sm:text-2xl lg:text-3xl font-black text-[#1E40AF] tabular-nums mt-1 truncate">
-            {totalApprovedVideoPoints} <span className="text-xs font-bold text-[#1E40AF]">Pts</span>
+          <div className="text-xl sm:text-2xl lg:text-3xl font-black text-[#21845F] tabular-nums mt-1 truncate">
+            {totalConversionPoints} <span className="text-xs font-bold text-[#21845F]">Pts</span>
           </div>
-          <span className="text-[10px] text-[#8A8479] block truncate">1 video review = 5 points</span>
-        </div>
-
-        {/* Customer Feedback Points */}
-        <div className="bg-white border border-[#E4DFD4] hover:border-[#BE185D] rounded-2xl p-3.5 sm:p-4 shadow-2xs transition-colors min-w-0 overflow-hidden">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-[10px] sm:text-[11px] font-bold text-[#BE185D] uppercase tracking-wider truncate">
-              Feedback Points
-            </span>
-            <MessageSquare className="w-4 h-4 text-[#BE185D] shrink-0" />
-          </div>
-          <div className="text-xl sm:text-2xl lg:text-3xl font-black text-[#BE185D] tabular-nums mt-1 truncate">
-            {totalApprovedFeedbackPoints} <span className="text-xs font-bold text-[#BE185D]">Pts</span>
-          </div>
-          <span className="text-[10px] text-[#8A8479] block truncate">Customer feedback entries</span>
+          <span className="text-[10px] text-[#8A8479] block truncate">+2 pts per sold / referral</span>
         </div>
 
         {/* Top Performer #1 */}
@@ -741,12 +701,10 @@ export const GoogleReviewsPage: React.FC = () => {
           {filteredEmployees.map((emp) => {
             const rank = rankedEmployees.findIndex((e) => e.id === emp.id) + 1;
             const totalPoints = getEmployeeTotalPoints(emp);
-            const googlePts = getEmployeeGooglePoints(emp.id);
-            const videoPts = getEmployeeVideoPoints(emp.id);
-            const feedbackPts = getEmployeeFeedbackPoints(emp.id);
+            const schemePts = getEmployeeSchemePoints(emp);
+            const convPts = getEmployeeConversionPoints(emp);
             const gReviews = getEmployeeGoogleReviews(emp.id);
             const vReviews = getEmployeeVideoReviews(emp.id);
-            const fFeedbacks = getEmployeeFeedbacks(emp.id);
             const pendingCount = getEmployeePendingCount(emp.id);
 
             const isTop1 = rank === 1 && totalPoints > 0;
@@ -820,19 +778,14 @@ export const GoogleReviewsPage: React.FC = () => {
                 <div className="flex items-center gap-2.5 sm:gap-4 w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 pt-2.5 md:pt-0 border-[#F0EFEA] shrink-0">
                   {/* Point Breakdown Pills */}
                   <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                    <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-[#FAF8F5] text-[#7E22CE] border border-[#E6E1D6]">
-                      <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-amber-400 text-amber-400 shrink-0" />
-                      <span>{googlePts} Pts ({gReviews.length})</span>
+                    <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-[#FEF9C3] text-[#92400E] border border-[#FDE68A]">
+                      <Award className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#D97706] shrink-0" />
+                      <span>{schemePts} Scheme Pts</span>
                     </span>
 
-                    <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-[#FAF8F5] text-[#1E40AF] border border-[#E6E1D6]">
-                      <Video className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
-                      <span>{videoPts} Pts ({vReviews.length})</span>
-                    </span>
-
-                    <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-[#FDF2F8] text-[#BE185D] border border-[#FBCFE8]">
-                      <MessageSquare className="w-3.5 h-3.5 text-[#BE185D] shrink-0" />
-                      <span>{feedbackPts} Pts ({fFeedbacks.length})</span>
+                    <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-xl text-[11px] sm:text-xs font-bold bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#21845F] shrink-0" />
+                      <span>{convPts} Sales/Ref Pts</span>
                     </span>
 
                     {pendingCount > 0 && (
@@ -917,34 +870,24 @@ export const GoogleReviewsPage: React.FC = () => {
             {/* Modal Body */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-5">
               {/* Point Source KPI Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 <div className="bg-[#FAF8F5] border border-[#E6E1D6] rounded-2xl p-2.5 sm:p-3 text-center">
-                  <span className="text-[9px] sm:text-[10px] font-bold text-[#7E22CE] uppercase block truncate">Google Reviews</span>
-                  <span className="text-base sm:text-xl font-black text-[#7E22CE] tabular-nums mt-0.5 block">
-                    {getEmployeeGooglePoints(selectedEmployee.id)} <span className="text-xs font-bold">Pts</span>
+                  <span className="text-[9px] sm:text-[10px] font-bold text-[#9A782F] uppercase block truncate">Scheme Points</span>
+                  <span className="text-base sm:text-xl font-black text-[#9A782F] tabular-nums mt-0.5 block">
+                    {getEmployeeSchemePoints(selectedEmployee)} <span className="text-xs font-bold">Pts</span>
                   </span>
                   <span className="text-[9px] sm:text-[10px] text-[#8A8479] block truncate">
-                    {getEmployeeGoogleReviews(selectedEmployee.id).length} recorded (1 pt each)
+                    Dreams 5 • Ambari 3 • Nidhi 2
                   </span>
                 </div>
 
-                <div className="bg-[#FAF8F5] border border-[#E6E1D6] rounded-2xl p-2.5 sm:p-3 text-center">
-                  <span className="text-[9px] sm:text-[10px] font-bold text-[#1E40AF] uppercase block truncate">Video Reviews</span>
-                  <span className="text-base sm:text-xl font-black text-[#1E40AF] tabular-nums mt-0.5 block">
-                    {getEmployeeVideoPoints(selectedEmployee.id)} <span className="text-xs font-bold">Pts</span>
+                <div className="bg-[#E8F4EE]/60 border border-[#C5E3D5] rounded-2xl p-2.5 sm:p-3 text-center">
+                  <span className="text-[9px] sm:text-[10px] font-bold text-[#21845F] uppercase block truncate">Sales &amp; Referral</span>
+                  <span className="text-base sm:text-xl font-black text-[#21845F] tabular-nums mt-0.5 block">
+                    {getEmployeeConversionPoints(selectedEmployee)} <span className="text-xs font-bold">Pts</span>
                   </span>
                   <span className="text-[9px] sm:text-[10px] text-[#8A8479] block truncate">
-                    {getEmployeeVideoReviews(selectedEmployee.id).length} recorded (5 pts each)
-                  </span>
-                </div>
-
-                <div className="bg-[#FDF2F8] border border-[#FBCFE8] rounded-2xl p-2.5 sm:p-3 text-center">
-                  <span className="text-[9px] sm:text-[10px] font-bold text-[#BE185D] uppercase block truncate">Feedbacks</span>
-                  <span className="text-base sm:text-xl font-black text-[#BE185D] tabular-nums mt-0.5 block">
-                    {getEmployeeFeedbackPoints(selectedEmployee.id)} <span className="text-xs font-bold">Pts</span>
-                  </span>
-                  <span className="text-[9px] sm:text-[10px] text-[#8A8479] block truncate">
-                    {getEmployeeFeedbacks(selectedEmployee.id).length} recorded (1 pt each)
+                    +2 pts per sold / referral
                   </span>
                 </div>
 
@@ -1052,7 +995,7 @@ export const GoogleReviewsPage: React.FC = () => {
                               {isApproved ? (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#F0FDF4] text-[#166534] border border-[#BBF7D0]">
                                   <CheckCircle2 className="w-3 h-3 text-[#16A34A]" />
-                                  <span>+1 Pt Approved</span>
+                                  <span>Approved</span>
                                 </span>
                               ) : isPending ? (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
@@ -1117,7 +1060,7 @@ export const GoogleReviewsPage: React.FC = () => {
                                 className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-white bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] transition-all cursor-pointer shadow-xs"
                               >
                                 <Check className="w-3.5 h-3.5" />
-                                <span>Approve (+1 Pt)</span>
+                                <span>Approve</span>
                               </button>
                             </div>
                           )}
@@ -1177,7 +1120,7 @@ export const GoogleReviewsPage: React.FC = () => {
                               {isApproved ? (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]">
                                   <CheckCircle2 className="w-3 h-3 text-[#2563EB]" />
-                                  <span>+{(v.videos_count || 1) * 5} Pts Approved</span>
+                                  <span>Approved</span>
                                 </span>
                               ) : isPending ? (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
@@ -1256,7 +1199,7 @@ export const GoogleReviewsPage: React.FC = () => {
                                 className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-white bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] transition-all cursor-pointer shadow-xs"
                               >
                                 <Check className="w-3.5 h-3.5" />
-                                <span>Approve (+5 Pts)</span>
+                                <span>Approve</span>
                               </button>
                             </div>
                           )}
@@ -1321,7 +1264,7 @@ export const GoogleReviewsPage: React.FC = () => {
                               {isApproved ? (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#F0FDF4] text-[#166534] border border-[#BBF7D0]">
                                   <CheckCircle2 className="w-3 h-3 text-[#16A34A]" />
-                                  <span>+1 Pt Approved</span>
+                                  <span>Approved</span>
                                 </span>
                               ) : isPending ? (
                                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
@@ -1383,7 +1326,7 @@ export const GoogleReviewsPage: React.FC = () => {
                                 className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-white bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] transition-all cursor-pointer shadow-xs"
                               >
                                 <Check className="w-3.5 h-3.5" />
-                                <span>Approve (+1 Pt)</span>
+                                <span>Approve</span>
                               </button>
                             </div>
                           )}

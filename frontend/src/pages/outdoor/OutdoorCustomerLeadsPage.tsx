@@ -748,9 +748,9 @@ export const OutdoorCustomerLeadsPage: React.FC = () => {
         ) : (
           <>
             {/* Mobile Card List View (< md) */}
-            <div className="md:hidden divide-y divide-[#EBE6DC]">
+            <div className="md:hidden p-3 space-y-3 bg-[#FAF8F3]">
               {filteredCustomers.map((c, idx) => (
-                <div key={c.id} className="p-4 space-y-3 hover:bg-[#FAF9F6] transition-colors">
+                <div key={c.id} className="p-4 space-y-3 bg-white rounded-2xl border border-[#DDD6C8] shadow-xs transition-colors">
                   {/* Top: #, Customer Name, Status Badge */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">

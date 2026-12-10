@@ -80,6 +80,23 @@ export const HrLeavesPage: React.FC = () => {
     fetchLeaves();
   }, [dateFilter, fromDate, toDate]);
 
+  useEffect(() => {
+    let lastRefresh = Date.now();
+    const onReturn = () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastRefresh < 5000) return;
+      lastRefresh = now;
+      fetchLeaves();
+    };
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
+    return () => {
+      window.removeEventListener('focus', onReturn);
+      document.removeEventListener('visibilitychange', onReturn);
+    };
+  }, [dateFilter, fromDate, toDate]);
+
   const handleApprove = async (leave: EmployeeLeaveRequest) => {
     try {
       setIsProcessing(true);
@@ -240,19 +257,25 @@ export const HrLeavesPage: React.FC = () => {
             <span className="text-[11px] font-bold text-[#8A8479] uppercase tracking-wider px-1 shrink-0 whitespace-nowrap">
               Status:
             </span>
-            {['ALL', 'PENDING', 'APPROVED', 'REJECTED'].map((st) => (
-              <button
-                key={st}
-                onClick={() => setStatusFilter(st)}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  statusFilter === st
-                    ? 'bg-[#21845F] text-white shadow-2xs'
-                    : 'bg-[#FAF8F3] hover:bg-[#F2EDE4] text-[#5E5A52] border border-[#E4DFD4]'
-                }`}
-              >
-                {st === 'ALL' ? 'All' : st}
-              </button>
-            ))}
+            {['ALL', 'PENDING', 'APPROVED', 'REJECTED'].map((st) => {
+              const count =
+                st === 'ALL'
+                  ? leaves.length
+                  : leaves.filter((r) => (r.status || '').toUpperCase() === st).length;
+              return (
+                <button
+                  key={st}
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                    statusFilter === st
+                      ? 'bg-[#21845F] text-white shadow-2xs'
+                      : 'bg-[#FAF8F3] hover:bg-[#F2EDE4] text-[#5E5A52] border border-[#E4DFD4]'
+                  }`}
+                >
+                  {st === 'ALL' ? `All (${count})` : `${st} (${count})`}
+                </button>
+              );
+            })}
           </div>
         </div>
 

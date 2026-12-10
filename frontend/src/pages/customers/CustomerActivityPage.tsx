@@ -236,11 +236,47 @@ export const CustomerActivityPage: React.FC = () => {
   const totalProductValue = activities.reduce((sum, a) => sum + (a.product_value || 0), 0);
 
   // Customer Selection & WhatsApp Campaign Helpers
-  const eligibleActivities = filteredActivities.filter(
-    (a) =>
-      (a.whatsapp_number && a.whatsapp_number.trim().length >= 10) ||
-      (a.phone_number && a.phone_number.trim().length >= 10)
-  );
+  const hasDigitsPhone = (p?: string | null) => (p || '').replace(/\D/g, '').length >= 10;
+
+  const extractRecipientsForActivity = (act: CustomerActivity) => {
+    const items = parseCustomerBreakdown(
+      act.breakdown,
+      act.customers_count || 1,
+      act.status,
+      act.customer_name,
+      act.phone_number,
+      act.dob,
+      act.anniversary,
+      act.product_value,
+      act.whatsapp_number,
+      act.visit_source,
+      act.visit_source_note
+    );
+    const list: { name: string; phone: string }[] = [];
+    for (const item of items) {
+      const num = (item.whatsapp_number || item.phone || '').trim();
+      if (hasDigitsPhone(num)) {
+        list.push({
+          name: item.name || act.customer_name || 'Customer',
+          phone: num,
+        });
+      }
+    }
+    if (list.length === 0) {
+      const topNum = (act.whatsapp_number || act.phone_number || '').trim();
+      if (hasDigitsPhone(topNum)) {
+        list.push({
+          name: act.customer_name || 'Customer',
+          phone: topNum,
+        });
+      }
+    }
+    return list;
+  };
+
+  const hasValidActivityPhone = (act: CustomerActivity) => extractRecipientsForActivity(act).length > 0;
+
+  const eligibleActivities = filteredActivities.filter(hasValidActivityPhone);
   const isAllSelected =
     eligibleActivities.length > 0 &&
     eligibleActivities.every((a) => selectedIds.has(a.id));
@@ -265,14 +301,19 @@ export const CustomerActivityPage: React.FC = () => {
   };
 
   const handleOpenBulkWhatsApp = () => {
-    const selectedCustomers = activities
-      .filter((a) => selectedIds.has(a.id))
-      .map((a) => ({
-        name: a.customer_name || 'Customer',
-        phone: a.whatsapp_number || a.phone_number || '',
-      }));
+    const seen = new Set<string>();
+    const selectedCustomers: { name: string; phone: string }[] = [];
+    for (const act of activities) {
+      if (!selectedIds.has(act.id)) continue;
+      for (const rec of extractRecipientsForActivity(act)) {
+        const key = rec.phone.replace(/\D/g, '').slice(-10);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        selectedCustomers.push(rec);
+      }
+    }
     if (selectedCustomers.length === 0) {
-      toastError('Please select at least one customer to send WhatsApp messages.');
+      toastError('Please select at least one customer with a valid 10-digit phone number.');
       return;
     }
     setWhatsAppRecipients(selectedCustomers);
@@ -715,8 +756,8 @@ export const CustomerActivityPage: React.FC = () => {
       ) : (
         <div className="bg-white border border-[#E4DFD4] rounded-3xl overflow-hidden shadow-[0_4px_18px_rgba(40,35,25,0.045)]">
           {/* Mobile Card View (< md) */}
-          <div className="md:hidden divide-y divide-[#F0EFEA] p-4">
-            {filteredActivities.map((act) => {
+          <div className="md:hidden p-3 space-y-3 bg-[#FAF8F3]">
+            {filteredActivities.map((act, idx) => {
               const customerItems = parseCustomerBreakdown(
                 act.breakdown,
                 act.customers_count || 1,
@@ -734,19 +775,29 @@ export const CustomerActivityPage: React.FC = () => {
               return (
                 <div
                   key={act.id}
-                  className={`py-4 space-y-3 rounded-2xl p-3 transition-colors ${
-                    selectedIds.has(act.id) ? 'bg-[#F0FDF4]/70 border border-[#BBF7D0]' : ''
+                  className={`p-3.5 space-y-3 rounded-2xl border shadow-xs transition-colors ${
+                    selectedIds.has(act.id)
+                      ? 'bg-[#F0FDF4]/80 border-[#86EFAC] ring-1 ring-[#16A34A]/20'
+                      : 'bg-white border-[#DDD6C8]'
                   }`}
                 >
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#EDE9E0]">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#F4F1EA] text-[#5E5A52] border border-[#E4DFD4]">
+                      Customer #{idx + 1} • {act.activity_date}
+                    </span>
+                    <span className="text-[10px] font-semibold text-[#536B8A] truncate max-w-[140px]">
+                      {act.employee_name || 'Staff'}
+                    </span>
+                  </div>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5 min-w-0">
                       <input
                         type="checkbox"
                         checked={selectedIds.has(act.id)}
                         onChange={() => handleToggleSelectOne(act.id)}
-                        disabled={!(act.whatsapp_number && act.whatsapp_number.trim().length >= 10) && !(act.phone_number && act.phone_number.trim().length >= 10)}
+                        disabled={!hasValidActivityPhone(act)}
                         title={
-                          (act.whatsapp_number && act.whatsapp_number.trim().length >= 10) || (act.phone_number && act.phone_number.trim().length >= 10)
+                          hasValidActivityPhone(act)
                             ? `Select ${act.customer_name || 'Customer'}`
                             : 'No valid phone number for WhatsApp'
                         }
@@ -982,9 +1033,9 @@ export const CustomerActivityPage: React.FC = () => {
                           type="checkbox"
                           checked={selectedIds.has(act.id)}
                           onChange={() => handleToggleSelectOne(act.id)}
-                          disabled={!(act.whatsapp_number && act.whatsapp_number.trim().length >= 10) && !(act.phone_number && act.phone_number.trim().length >= 10)}
+                          disabled={!hasValidActivityPhone(act)}
                           title={
-                            (act.whatsapp_number && act.whatsapp_number.trim().length >= 10) || (act.phone_number && act.phone_number.trim().length >= 10)
+                            hasValidActivityPhone(act)
                               ? `Select ${act.customer_name || 'Customer'}`
                               : 'No valid phone number for WhatsApp'
                           }

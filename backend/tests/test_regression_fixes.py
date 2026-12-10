@@ -549,32 +549,34 @@ def test_customer_feedback_image_proof_and_one_point_reward(
 
         pts_after = client.get("/api/v1/employee/reviews/points", headers=employee_auth_headers)
         assert pts_after.status_code == 200
-        assert pts_after.json()["feedback_points"] == before_fb_pts + 1
-        assert pts_after.json()["total_points"] == before_total + 1
+        assert pts_after.json()["feedback_points"] == 0
+        assert pts_after.json()["google_review_points"] == 0
+        assert pts_after.json()["video_review_points"] == 0
+        assert pts_after.json()["total_points"] >= before_total
 
-        # Manager points-ranking reflects +1 feedback_point
+        # Manager points-ranking reflects zero legacy review/feedback points
         mgr_rank = client.get("/api/v1/employees/points-ranking", headers=manager_auth_headers)
         assert mgr_rank.status_code == 200
         mgr_emp = next(r for r in mgr_rank.json() if r["employee_id"] == emp_id)
-        assert mgr_emp["feedback_points"] >= before_fb_pts + 1
-        assert mgr_emp["total_points"] >= before_total + 1
+        assert mgr_emp["feedback_points"] == 0
+        assert mgr_emp["total_points"] >= before_total
 
-        # HR review-points reflects feedback + screenshot_url
+        # HR review-points preserves feedback screenshot_url with 0 feedback points
         hr_pts = client.get("/api/v1/hr/review-points", headers=hr_auth_headers)
         assert hr_pts.status_code == 200
         assert any(f.get("screenshot_url") == fb_proof_url and f["employee_id"] == emp_id for f in hr_pts.json()["customer_feedbacks"])
         hr_emp = next(e for e in hr_pts.json()["employees"] if e["id"] == emp_id)
-        assert hr_emp["feedback_points"] >= before_fb_pts + 1
+        assert hr_emp["feedback_points"] == 0
 
-        # Admin points-ranking & feedback overview reflect feedback_points & screenshot_url
+        # Admin points-ranking & feedback overview preserve screenshot_url with 0 feedback points
         adm_rank = client.get("/api/v1/admin/employees/points-ranking", headers=admin_auth_headers)
         assert adm_rank.status_code == 200
         adm_emp = next(e for e in adm_rank.json() if e["employee_id"] == emp_id)
-        assert adm_emp["feedback_points"] >= before_fb_pts + 1
+        assert adm_emp["feedback_points"] == 0
 
         adm_fb = client.get("/api/v1/feedback/admin/all", headers=admin_auth_headers)
         assert adm_fb.status_code == 200
-        assert any(f.get("screenshot_url") == fb_proof_url and f.get("points") == 1 for f in adm_fb.json()["records"])
+        assert any(f.get("screenshot_url") == fb_proof_url for f in adm_fb.json()["records"])
     finally:
         settings.MEDIA_DIR = original_media_dir
 

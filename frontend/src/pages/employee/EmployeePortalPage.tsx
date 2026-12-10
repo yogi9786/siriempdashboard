@@ -691,14 +691,36 @@ export const EmployeePortalPage: React.FC = () => {
     );
   };
 
-  // Fast Concurrent Initial Data Load
+  // Fast Concurrent Initial Data Load (including Leaves so tab count is never stale 0)
   useEffect(() => {
     Promise.all([
       fetchSummary(),
       fetchNotifications(),
       fetchCustomerActivities(),
+      fetchMyLeaves(),
     ]).catch(() => {});
   }, []);
+
+  // Auto-refresh summary, leaves, and notifications when returning to tab
+  useEffect(() => {
+    let lastRefresh = Date.now();
+    const refreshOnReturn = () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastRefresh < 5000) return;
+      lastRefresh = now;
+      fetchSummary();
+      fetchNotifications();
+      fetchMyLeaves();
+      if (activeTab === 'CUSTOMERS') fetchCustomerActivities();
+    };
+    window.addEventListener('focus', refreshOnReturn);
+    document.addEventListener('visibilitychange', refreshOnReturn);
+    return () => {
+      window.removeEventListener('focus', refreshOnReturn);
+      document.removeEventListener('visibilitychange', refreshOnReturn);
+    };
+  }, [activeTab, customerApprovalFilter, customerStatusFilter]);
 
   // Instant Tab Switching (Zero-Latency Rendering)
   useEffect(() => {
@@ -721,9 +743,12 @@ export const EmployeePortalPage: React.FC = () => {
 
   useEffect(() => {
     if (activeTab === 'CUSTOMERS') {
-      fetchCustomerActivities();
+      const timer = setTimeout(() => {
+        fetchCustomerActivities();
+      }, customerSearch ? 250 : 0);
+      return () => clearTimeout(timer);
     }
-  }, [customerApprovalFilter, customerStatusFilter]);
+  }, [customerApprovalFilter, customerStatusFilter, customerSearch]);
 
   useEffect(() => {
     if (activeTab === 'CALLS') {
@@ -1650,8 +1675,6 @@ export const EmployeePortalPage: React.FC = () => {
                   <span className="truncate">{dashboardSummary?.scheme_points ?? 0} Schemes</span>
                   <span className="hidden xs:inline">•</span>
                   <span className="truncate">{dashboardSummary?.conversion_points ?? 0} Sales/Conv</span>
-                  <span className="hidden xs:inline">•</span>
-                  <span className="truncate">{dashboardSummary?.feedback_points ?? 0} Feedback</span>
                 </div>
               </div>
             </div>
@@ -1784,7 +1807,7 @@ export const EmployeePortalPage: React.FC = () => {
               {
                 id: 'CUSTOMERS' as const,
                 label: 'Customer Logs',
-                count: customerActivities.length,
+                count: dashboardSummary?.total_customer_activities ?? customerActivities.length,
                 icon: Users,
                 activeCls: 'bg-[#1D1D1B] text-white border-[#1D1D1B] shadow-sm',
                 inactiveCls: 'bg-[#FAF8F5] text-[#4B473F] border-[#EAE4D7] hover:bg-[#F4EEDC]/70 hover:text-[#1D1D1B] hover:border-[#DFCFA6]',
@@ -1806,7 +1829,7 @@ export const EmployeePortalPage: React.FC = () => {
               {
                 id: 'OUTDOOR' as const,
                 label: 'Outdoor Entry',
-                count: outdoorCustomersList.length || (outdoorDuty?.customers?.length ?? (dashboardSummary?.total_outdoor_customers ?? 0)),
+                count: dashboardSummary?.total_outdoor_customers ?? (outdoorCustomersList.length || (outdoorDuty?.customers?.length ?? 0)),
                 icon: Compass,
                 activeCls: 'bg-[#23815F] text-white border-[#23815F] shadow-sm',
                 inactiveCls: 'bg-[#FAF8F5] text-[#4B473F] border-[#EAE4D7] hover:bg-[#E8F4EE] hover:text-[#166534] hover:border-[#C5E3D5]',
@@ -1957,10 +1980,10 @@ export const EmployeePortalPage: React.FC = () => {
                   </span>
                   <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
                     {[
-                      { id: 'ALL', label: 'All', active: 'bg-[#1D1D1B] text-white border-[#1D1D1B] shadow-xs', inactive: 'bg-[#FAF8F5] text-[#5E5A52] border-[#E4DFD4] hover:bg-white' },
-                      { id: 'PENDING', label: 'Pending Review', active: 'bg-[#B97855] text-white border-[#B97855] shadow-xs', inactive: 'bg-[#FAF1EC] text-[#9A5B39] border-[#ECCFC0] hover:bg-[#F5E5DC]' },
-                      { id: 'APPROVED', label: 'Approved', active: 'bg-[#21845F] text-white border-[#21845F] shadow-xs', inactive: 'bg-[#E8F4EE] text-[#166534] border-[#C5E3D5] hover:bg-[#D1FAE5]' },
-                      { id: 'REJECTED', label: 'Rejected', active: 'bg-[#C24141] text-white border-[#C24141] shadow-xs', inactive: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA] hover:bg-[#FEE2E2]' },
+                      { id: 'ALL', label: `All (${dashboardSummary?.total_customer_activities ?? customerActivities.length})`, active: 'bg-[#1D1D1B] text-white border-[#1D1D1B] shadow-xs', inactive: 'bg-[#FAF8F5] text-[#5E5A52] border-[#E4DFD4] hover:bg-white' },
+                      { id: 'PENDING', label: `Pending Review (${dashboardSummary?.pending_customer_activities ?? 0})`, active: 'bg-[#B97855] text-white border-[#B97855] shadow-xs', inactive: 'bg-[#FAF1EC] text-[#9A5B39] border-[#ECCFC0] hover:bg-[#F5E5DC]' },
+                      { id: 'APPROVED', label: `Approved (${dashboardSummary?.approved_customer_activities ?? 0})`, active: 'bg-[#21845F] text-white border-[#21845F] shadow-xs', inactive: 'bg-[#E8F4EE] text-[#166534] border-[#C5E3D5] hover:bg-[#D1FAE5]' },
+                      { id: 'REJECTED', label: `Rejected (${dashboardSummary?.rejected_customer_activities ?? 0})`, active: 'bg-[#C24141] text-white border-[#C24141] shadow-xs', inactive: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA] hover:bg-[#FEE2E2]' },
                     ].map((tab) => {
                       const isSel = customerApprovalFilter === tab.id;
                       return (
@@ -2872,7 +2895,7 @@ export const EmployeePortalPage: React.FC = () => {
                     Review Contributions & Point Ledger
                   </h3>
                   <p className="text-xs sm:text-sm text-[#5E5A52] font-medium mt-1">
-                    1 Google Review = <strong className="text-[#1D1D1B] font-bold">1 Point</strong> • 1 Customer Feedback = <strong className="text-[#BE185D] font-bold">1 Point</strong> • 1 Video Review = <strong className="text-[#9A782F] font-bold">5 Points</strong>
+                    Schemes: <strong className="text-[#9A782F] font-bold">Dreams 5 • Ambari 3 • Nidhi 2</strong> • Sold Product / Referred Customer: <strong className="text-[#21845F] font-bold">+2 Points</strong>
                   </p>
                 </div>
 

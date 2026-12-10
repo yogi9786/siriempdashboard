@@ -96,6 +96,7 @@ export const ShowroomCustomerLogPage: React.FC = () => {
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('all');
   const [selectedSchemeFilter, setSelectedSchemeFilter] = useState<string>('all');
   const [reviewFilter, setReviewFilter] = useState<string>('all');
+  const [approvalFilter, setApprovalFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
   const [dateFilter, setDateFilter] = useState<string>('all');
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');
@@ -249,6 +250,12 @@ export const ShowroomCustomerLogPage: React.FC = () => {
       if (reviewFilter === 'reviewed' && !r.hasGoogleReview) return false;
       if (reviewFilter === '5stars' && (!r.hasGoogleReview || r.googleReviewRating !== 5)) return false;
 
+      // 4b. Approval Status Filter (All / Pending / Approved / Rejected)
+      if (approvalFilter !== 'ALL') {
+        const appSt = ((r.parentActivity as any)?.approval_status || 'PENDING').toUpperCase();
+        if (appSt !== approvalFilter) return false;
+      }
+
       // 5. Date Period Filter (Preset and Custom)
       if (dateFilter !== 'all') {
         const rowDate = r.activityDate ? r.activityDate.slice(0, 10) : '';
@@ -296,7 +303,7 @@ export const ShowroomCustomerLogPage: React.FC = () => {
 
       return true;
     });
-  }, [allCustomerRows, selectedEmpFilter, selectedStatusFilter, selectedSchemeFilter, reviewFilter, searchTerm, dateFilter, fromDate, toDate]);
+  }, [allCustomerRows, selectedEmpFilter, selectedStatusFilter, selectedSchemeFilter, reviewFilter, approvalFilter, searchTerm, dateFilter, fromDate, toDate]);
 
   // Overall Statistics calculated from the filtered customer rows
   const stats = useMemo(() => {
@@ -392,6 +399,7 @@ export const ShowroomCustomerLogPage: React.FC = () => {
     setSelectedStatusFilter('all');
     setSelectedSchemeFilter('all');
     setReviewFilter('all');
+    setApprovalFilter('ALL');
     setDateFilter('all');
     setFromDate('');
     setToDate('');
@@ -573,6 +581,38 @@ export const ShowroomCustomerLogPage: React.FC = () => {
           </div>
         </div>
 
+        {/* Approval Status Filter Row */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F2EEE9]">
+          <span className="text-[11px] font-bold text-[#8A8479]">Approval Status:</span>
+          {(
+            [
+              { id: 'ALL', label: 'All', active: 'bg-[#1D1D1B] text-white border-[#1D1D1B]', inactive: 'bg-[#FAF8F3] text-[#5E5A52] border-[#E4DFD4] hover:bg-white' },
+              { id: 'PENDING', label: 'Pending', active: 'bg-[#D97706] text-white border-[#D97706]', inactive: 'bg-[#FEF3C7]/60 text-[#92400E] border-[#FDE68A] hover:bg-[#FEF3C7]' },
+              { id: 'APPROVED', label: 'Approved', active: 'bg-[#21845F] text-white border-[#21845F]', inactive: 'bg-[#E8F4EE]/70 text-[#166534] border-[#C5E3D5] hover:bg-[#E8F4EE]' },
+              { id: 'REJECTED', label: 'Rejected', active: 'bg-[#DC2626] text-white border-[#DC2626]', inactive: 'bg-[#FEE2E2]/60 text-[#991B1B] border-[#FECACA] hover:bg-[#FEE2E2]' },
+            ] as const
+          ).map((f) => {
+            const count =
+              f.id === 'ALL'
+                ? allCustomerRows.length
+                : allCustomerRows.filter(
+                    (r) => ((r.parentActivity as any)?.approval_status || 'PENDING').toUpperCase() === f.id
+                  ).length;
+            return (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setApprovalFilter(f.id)}
+                className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border transition-all cursor-pointer ${
+                  approvalFilter === f.id ? f.active : f.inactive
+                }`}
+              >
+                {f.label} ({count})
+              </button>
+            );
+          })}
+        </div>
+
         {/* Date Filter & Clear row */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#F2EEE9]">
           <div className="flex items-center gap-2 flex-wrap">
@@ -633,7 +673,7 @@ export const ShowroomCustomerLogPage: React.FC = () => {
             <span className="text-xs text-[#8A8479] font-medium">
               Showing <b className="text-[#1D1D1B]">{filteredRows.length}</b> customer entries
             </span>
-            {(searchTerm || selectedEmpFilter !== 'all' || selectedStatusFilter !== 'all' || selectedSchemeFilter !== 'all' || reviewFilter !== 'all' || dateFilter !== 'all' || fromDate) && (
+            {(searchTerm || selectedEmpFilter !== 'all' || selectedStatusFilter !== 'all' || selectedSchemeFilter !== 'all' || reviewFilter !== 'all' || approvalFilter !== 'ALL' || dateFilter !== 'all' || fromDate) && (
               <button
                 onClick={handleResetFilters}
                 className="text-xs font-bold text-[#C24141] hover:underline flex items-center gap-1 cursor-pointer ml-2"
@@ -672,7 +712,7 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                   <th className="px-4 py-3.5">Enrolled Jewellery Scheme</th>
                   <th className="px-4 py-3.5">Google Review / Feedback</th>
                   <th className="px-4 py-3.5">Interaction Notes</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
+                  <th className="px-4 py-3.5 text-right sticky right-0 bg-[#FAF8F3] shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EBE6DC] font-medium text-[#1D1D1B]">
@@ -804,7 +844,7 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                         )}
                         <span
                           className={`whitespace-nowrap shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border leading-normal ${
-                            row.status.toLowerCase().includes('converted') || row.status.toLowerCase().includes('billing')
+                            row.status.toLowerCase().includes('sold') || row.status.toLowerCase().includes('converted') || row.status.toLowerCase().includes('billing')
                               ? 'bg-[#E8F4EE] border-[#C5E3D5] text-[#21845F]'
                               : row.status.toLowerCase().includes('interested')
                               ? 'bg-[#E0F2FE] border-[#BAE6FD] text-[#0284C7]'
@@ -882,14 +922,15 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                     </td>
 
                     {/* 7. Row Actions */}
-                    <td className="px-4 py-3.5 align-top text-right shrink-0">
+                    <td className="px-4 py-3.5 align-top text-right shrink-0 sticky right-0 bg-white group-hover:bg-[#FAF9F6] shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)]">
                       <div className="flex items-center justify-end gap-1.5 flex-wrap">
                         <button
                           onClick={() => setViewingActivity(row.parentActivity)}
                           title="View Customer Details"
-                          className="p-1.5 text-[#8A8479] hover:text-[#7E22CE] hover:bg-[#F3E8FF] rounded-lg transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-[#526F91] bg-[#EDF2F8] border border-[#C6D4E3] hover:bg-[#E2EAF3] rounded-lg transition-colors cursor-pointer"
                         >
-                          <Eye className="w-3.5 h-3.5" />
+                          <Eye className="w-3.5 h-3.5 shrink-0" />
+                          <span>View</span>
                         </button>
                         {isAdmin ? (
                           (() => {

@@ -408,3 +408,5 @@ class AdminEmployeeDetailResponse(BaseModel):
     performance: Optional[AdminEmployeePerformance] = None
 
 
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str

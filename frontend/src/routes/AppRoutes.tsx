@@ -2,69 +2,70 @@ import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from './ProtectedRoute';
 import { AdminProtectedRoute } from './AdminProtectedRoute';
-import { DashboardLayout } from '../components/layout/DashboardLayout';
-import { AdminLayout } from '../components/admin/layout/AdminLayout';
-import { LoadingSpinner } from '../components/ui/LoadingSpinner';
+import { DashboardLayout } from '../components/manager-dashboard/layout/DashboardLayout';
+import { AdminLayout } from '../components/admin-dashboard/layout/AdminLayout';
+import { LoadingSpinner } from '../components/shared/ui/LoadingSpinner';
 
 // Auth Pages
-const LoginPage = lazy(() => import('../pages/auth/LoginPage').then(m => ({ default: m.LoginPage })));
-const AdminLoginPage = lazy(() => import('../pages/admin/auth/AdminLoginPage').then(m => ({ default: m.AdminLoginPage })));
+const LoginPage = lazy(() => import('../pages/shared/auth/LoginPage').then(m => ({ default: m.LoginPage })));
+const AdminLoginPage = lazy(() => import('../pages/admin-dashboard/auth/AdminLoginPage').then(m => ({ default: m.AdminLoginPage })));
 
 // Manager Module Pages
-const DashboardPage = lazy(() => import('../pages/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
-const EmployeeListPage = lazy(() => import('../pages/employees/EmployeeListPage').then(m => ({ default: m.EmployeeListPage })));
-const EmployeeAddPage = lazy(() => import('../pages/employees/EmployeeAddPage').then(m => ({ default: m.EmployeeAddPage })));
-const EmployeeDetailPage = lazy(() => import('../pages/employees/EmployeeDetailPage').then(m => ({ default: m.EmployeeDetailPage })));
-const CustomerActivityPage = lazy(() => import('../pages/customers/CustomerActivityPage').then(m => ({ default: m.CustomerActivityPage })));
-const GalleryPage = lazy(() => import('../pages/gallery/GalleryPage').then(m => ({ default: m.GalleryPage })));
-const GoogleReviewsPage = lazy(() => import('../pages/reviews/GoogleReviewsPage').then(m => ({ default: m.GoogleReviewsPage })));
-const AttirePage = lazy(() => import('../pages/attire/AttirePage').then(m => ({ default: m.AttirePage })));
-const OutdoorMarketingPage = lazy(() => import('../pages/outdoor/OutdoorMarketingPage').then(m => ({ default: m.OutdoorMarketingPage })));
-const AccountSettingsPage = lazy(() => import('../pages/account/AccountSettingsPage').then(m => ({ default: m.AccountSettingsPage })));
-const ShowroomCustomerLogPage = lazy(() => import('../pages/customers/ShowroomCustomerLogPage').then(m => ({ default: m.ShowroomCustomerLogPage })));
-const OutdoorCustomerLeadsPage = lazy(() => import('../pages/outdoor/OutdoorCustomerLeadsPage').then(m => ({ default: m.OutdoorCustomerLeadsPage })));
-const PendingCustomerActivityPage = lazy(() => import('../pages/customers/PendingCustomerActivityPage').then(m => ({ default: m.PendingCustomerActivityPage })));
-const ManagerLeavesPage = lazy(() => import('../pages/leaves/ManagerLeavesPage').then(m => ({ default: m.ManagerLeavesPage })));
-const WhatsAppTemplatesPage = lazy(() => import('../pages/whatsapp/WhatsAppTemplatesPage').then(m => ({ default: m.WhatsAppTemplatesPage })));
+const DashboardPage = lazy(() => import('../pages/manager-dashboard/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
+const EmployeeListPage = lazy(() => import('../pages/manager-dashboard/employees/EmployeeListPage').then(m => ({ default: m.EmployeeListPage })));
+const EmployeeAddPage = lazy(() => import('../pages/manager-dashboard/employees/EmployeeAddPage').then(m => ({ default: m.EmployeeAddPage })));
+const EmployeeDetailPage = lazy(() => import('../pages/manager-dashboard/employees/EmployeeDetailPage').then(m => ({ default: m.EmployeeDetailPage })));
+const CustomerActivityPage = lazy(() => import('../pages/manager-dashboard/customers/CustomerActivityPage').then(m => ({ default: m.CustomerActivityPage })));
+const GalleryPage = lazy(() => import('../pages/manager-dashboard/gallery/GalleryPage').then(m => ({ default: m.GalleryPage })));
+const GoogleReviewsPage = lazy(() => import('../pages/manager-dashboard/reviews/GoogleReviewsPage').then(m => ({ default: m.GoogleReviewsPage })));
+const AttirePage = lazy(() => import('../pages/manager-dashboard/attire/AttirePage').then(m => ({ default: m.AttirePage })));
+const OutdoorMarketingPage = lazy(() => import('../pages/manager-dashboard/outdoor/OutdoorMarketingPage').then(m => ({ default: m.OutdoorMarketingPage })));
+const AccountSettingsPage = lazy(() => import('../pages/manager-dashboard/account/AccountSettingsPage').then(m => ({ default: m.AccountSettingsPage })));
+const ShowroomCustomerLogPage = lazy(() => import('../pages/manager-dashboard/customers/ShowroomCustomerLogPage').then(m => ({ default: m.ShowroomCustomerLogPage })));
+const OutdoorCustomerLeadsPage = lazy(() => import('../pages/manager-dashboard/outdoor/OutdoorCustomerLeadsPage').then(m => ({ default: m.OutdoorCustomerLeadsPage })));
+const PendingCustomerActivityPage = lazy(() => import('../pages/manager-dashboard/customers/PendingCustomerActivityPage').then(m => ({ default: m.PendingCustomerActivityPage })));
+const ManagerLeavesPage = lazy(() => import('../pages/manager-dashboard/leaves/ManagerLeavesPage').then(m => ({ default: m.ManagerLeavesPage })));
+const WhatsAppTemplatesPage = lazy(() => import('../pages/manager-dashboard/whatsapp/WhatsAppTemplatesPage').then(m => ({ default: m.WhatsAppTemplatesPage })));
 
 // HR Management Portal Pages & Guard
 import { HrProtectedRoute } from './HrProtectedRoute';
-import { HrLayout } from '../components/hr/layout/HrLayout';
-const HrDashboardPage = lazy(() => import('../pages/hr/HrDashboardPage').then(m => ({ default: m.HrDashboardPage })));
-const HrEmployeesPage = lazy(() => import('../pages/hr/HrEmployeesPage').then(m => ({ default: m.HrEmployeesPage })));
-const HrPaySlipsPage = lazy(() => import('../pages/hr/HrPaySlipsPage').then(m => ({ default: m.HrPaySlipsPage })));
-const HrCustomersPage = lazy(() => import('../pages/hr/HrCustomersPage').then(m => ({ default: m.HrCustomersPage })));
-const HrLeavesPage = lazy(() => import('../pages/hr/HrLeavesPage').then(m => ({ default: m.HrLeavesPage })));
+import { HrLayout } from '../components/hr-dashboard/layout/HrLayout';
+const HrDashboardPage = lazy(() => import('../pages/hr-dashboard/HrDashboardPage').then(m => ({ default: m.HrDashboardPage })));
+const HrEmployeesPage = lazy(() => import('../pages/hr-dashboard/HrEmployeesPage').then(m => ({ default: m.HrEmployeesPage })));
+const HrPaySlipsPage = lazy(() => import('../pages/hr-dashboard/HrPaySlipsPage').then(m => ({ default: m.HrPaySlipsPage })));
+const HrCustomersPage = lazy(() => import('../pages/hr-dashboard/HrCustomersPage').then(m => ({ default: m.HrCustomersPage })));
+const HrLeavesPage = lazy(() => import('../pages/hr-dashboard/HrLeavesPage').then(m => ({ default: m.HrLeavesPage })));
 
 // Employee Module Pages & Guard
 import { EmployeeProtectedRoute } from './EmployeeProtectedRoute';
-const EmployeePortalPage = lazy(() => import('../pages/employee/EmployeePortalPage').then(m => ({ default: m.EmployeePortalPage })));
+const EmployeePortalPage = lazy(() => import('../pages/employee-dashboard/EmployeePortalPage').then(m => ({ default: m.EmployeePortalPage })));
+const EmployeeProfilePage = lazy(() => import('../pages/employee-dashboard/EmployeeProfilePage').then(m => ({ default: m.EmployeeProfilePage })));
 
 // Super Admin Enterprise Module Pages
-const AdminDashboardPage = lazy(() => import('../pages/admin/dashboard/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
-const AdminBranchListPage = lazy(() => import('../pages/admin/branches/AdminBranchListPage').then(m => ({ default: m.AdminBranchListPage })));
-const AdminBranchDetailPage = lazy(() => import('../pages/admin/branches/AdminBranchDetailPage').then(m => ({ default: m.AdminBranchDetailPage })));
-const AdminManagerPage = lazy(() => import('../pages/admin/managers/AdminManagerPage').then(m => ({ default: m.AdminManagerPage })));
-const AdminEmployeeListPage = lazy(() => import('../pages/admin/employees/AdminEmployeeListPage').then(m => ({ default: m.AdminEmployeeListPage })));
-const AdminEmployeeDetailPage = lazy(() => import('../pages/admin/employees/AdminEmployeeDetailPage').then(m => ({ default: m.AdminEmployeeDetailPage })));
-const AdminLeavesPage = lazy(() => import('../pages/admin/leaves/AdminLeavesPage').then(m => ({ default: m.AdminLeavesPage })));
-const AdminPerformancePage = lazy(() => import('../pages/admin/performance/AdminPerformancePage').then(m => ({ default: m.AdminPerformancePage })));
-const AdminCustomerPage = lazy(() => import('../pages/admin/customers/AdminCustomerPage').then(m => ({ default: m.AdminCustomerPage })));
-const AdminCustomerActivitiesPage = lazy(() => import('../pages/admin/customers/AdminCustomerActivitiesPage').then(m => ({ default: m.AdminCustomerActivitiesPage })));
-const AdminGoldSchemesPage = lazy(() => import('../pages/admin/schemes/AdminGoldSchemesPage').then(m => ({ default: m.AdminGoldSchemesPage })));
-const AdminOutdoorMarketingPage = lazy(() => import('../pages/admin/outdoor/AdminOutdoorMarketingPage').then(m => ({ default: m.AdminOutdoorMarketingPage })));
-const AdminGoogleReviewsPage = lazy(() => import('../pages/admin/reviews/AdminGoogleReviewsPage').then(m => ({ default: m.AdminGoogleReviewsPage })));
-const AdminAttirePage = lazy(() => import('../pages/admin/attire/AdminAttirePage').then(m => ({ default: m.AdminAttirePage })));
-const AdminGalleryPage = lazy(() => import('../pages/admin/gallery/AdminGalleryPage').then(m => ({ default: m.AdminGalleryPage })));
-const AdminAuditLogsPage = lazy(() => import('../pages/admin/audit/AdminAuditLogsPage').then(m => ({ default: m.AdminAuditLogsPage })));
-const CustomerFeedbackFormPage = lazy(() => import('../pages/feedback/CustomerFeedbackFormPage').then(m => ({ default: m.CustomerFeedbackFormPage })));
-const FeedbackFormResponsesPage = lazy(() => import('../pages/feedback/FeedbackFormResponsesPage').then(m => ({ default: m.FeedbackFormResponsesPage })));
+const AdminDashboardPage = lazy(() => import('../pages/admin-dashboard/dashboard/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
+const AdminBranchListPage = lazy(() => import('../pages/admin-dashboard/branches/AdminBranchListPage').then(m => ({ default: m.AdminBranchListPage })));
+const AdminBranchDetailPage = lazy(() => import('../pages/admin-dashboard/branches/AdminBranchDetailPage').then(m => ({ default: m.AdminBranchDetailPage })));
+const AdminManagerPage = lazy(() => import('../pages/admin-dashboard/managers/AdminManagerPage').then(m => ({ default: m.AdminManagerPage })));
+const AdminEmployeeListPage = lazy(() => import('../pages/admin-dashboard/employees/AdminEmployeeListPage').then(m => ({ default: m.AdminEmployeeListPage })));
+const AdminEmployeeDetailPage = lazy(() => import('../pages/admin-dashboard/employees/AdminEmployeeDetailPage').then(m => ({ default: m.AdminEmployeeDetailPage })));
+const AdminLeavesPage = lazy(() => import('../pages/admin-dashboard/leaves/AdminLeavesPage').then(m => ({ default: m.AdminLeavesPage })));
+const AdminPerformancePage = lazy(() => import('../pages/admin-dashboard/performance/AdminPerformancePage').then(m => ({ default: m.AdminPerformancePage })));
+const AdminCustomerPage = lazy(() => import('../pages/admin-dashboard/customers/AdminCustomerPage').then(m => ({ default: m.AdminCustomerPage })));
+const AdminCustomerActivitiesPage = lazy(() => import('../pages/admin-dashboard/customers/AdminCustomerActivitiesPage').then(m => ({ default: m.AdminCustomerActivitiesPage })));
+const AdminGoldSchemesPage = lazy(() => import('../pages/admin-dashboard/schemes/AdminGoldSchemesPage').then(m => ({ default: m.AdminGoldSchemesPage })));
+const AdminOutdoorMarketingPage = lazy(() => import('../pages/admin-dashboard/outdoor/AdminOutdoorMarketingPage').then(m => ({ default: m.AdminOutdoorMarketingPage })));
+const AdminGoogleReviewsPage = lazy(() => import('../pages/admin-dashboard/reviews/AdminGoogleReviewsPage').then(m => ({ default: m.AdminGoogleReviewsPage })));
+const AdminAttirePage = lazy(() => import('../pages/admin-dashboard/attire/AdminAttirePage').then(m => ({ default: m.AdminAttirePage })));
+const AdminGalleryPage = lazy(() => import('../pages/admin-dashboard/gallery/AdminGalleryPage').then(m => ({ default: m.AdminGalleryPage })));
+const AdminAuditLogsPage = lazy(() => import('../pages/admin-dashboard/audit/AdminAuditLogsPage').then(m => ({ default: m.AdminAuditLogsPage })));
+const CustomerFeedbackFormPage = lazy(() => import('../pages/shared/feedback/CustomerFeedbackFormPage').then(m => ({ default: m.CustomerFeedbackFormPage })));
+const FeedbackFormResponsesPage = lazy(() => import('../pages/shared/feedback/FeedbackFormResponsesPage').then(m => ({ default: m.FeedbackFormResponsesPage })));
 import { TelecallerProtectedRoute } from './TelecallerProtectedRoute';
-import { TelecallerLayout } from '../components/telecaller/layout/TelecallerLayout';
-const TelecallerLoginPage = lazy(() => import('../pages/telecaller/TelecallerLoginPage').then(m => ({ default: m.TelecallerLoginPage })));
-const TelecallerDashboardPage = lazy(() => import('../pages/telecaller/TelecallerDashboardPage').then(m => ({ default: m.TelecallerDashboardPage })));
-const TelecallerCallActivitiesPage = lazy(() => import('../pages/telecaller/TelecallerCallActivitiesPage').then(m => ({ default: m.TelecallerCallActivitiesPage })));
-const TelecallerCallsListPage = lazy(() => import('../pages/telecaller/TelecallerCallsListPage').then(m => ({ default: m.TelecallerCallsListPage })));
+import { TelecallerLayout } from '../components/telecaller-dashboard/layout/TelecallerLayout';
+const TelecallerLoginPage = lazy(() => import('../pages/telecaller-dashboard/TelecallerLoginPage').then(m => ({ default: m.TelecallerLoginPage })));
+const TelecallerDashboardPage = lazy(() => import('../pages/telecaller-dashboard/TelecallerDashboardPage').then(m => ({ default: m.TelecallerDashboardPage })));
+const TelecallerCallActivitiesPage = lazy(() => import('../pages/telecaller-dashboard/TelecallerCallActivitiesPage').then(m => ({ default: m.TelecallerCallActivitiesPage })));
+const TelecallerCallsListPage = lazy(() => import('../pages/telecaller-dashboard/TelecallerCallsListPage').then(m => ({ default: m.TelecallerCallsListPage })));
 
 const SuspenseLoader: React.FC = () => (
   <LoadingSpinner fullPage message="Loading..." />
@@ -86,6 +87,7 @@ export const AppRoutes: React.FC = () => {
         <Route element={<EmployeeProtectedRoute />}>
           <Route path="/employee" element={<Navigate to="/employee/activity" replace />} />
           <Route path="/employee/activity" element={<EmployeePortalPage />} />
+          <Route path="/employee/profile" element={<EmployeeProfilePage />} />
         </Route>
 
         {/* Protected Showroom Manager Routes */}

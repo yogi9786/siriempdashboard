@@ -489,3 +489,14 @@ class AttireRecordResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class SendWhatsAppRequest(BaseModel):
+    customer_index: Optional[int] = None
+
+
+class PendingCountsResponse(BaseModel):
+    pending: int
+    approved: int
+    rejected: int
+    total: int

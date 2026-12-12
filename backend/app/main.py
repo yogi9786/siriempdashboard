@@ -25,28 +25,24 @@ from backend.app.core.config import settings
 from backend.app.core.logging import setup_logging, logger
 from backend.app.core.database import engine, Base, auto_migrate_db_schema
 from backend.app.seed.seed_data import seed_database
-from backend.app.routers import (
-    admin,
-    auth,
+from backend.app.routers.admin_dashboard import admin, audit
+from backend.app.routers.manager_dashboard import (
+    attendance,
+    attire,
+    customers,
     dashboard,
     employees,
-    customers,
-    schemes,
     forms,
     google_reviews,
-    attire,
     outdoor_marketing,
-    audit,
-    attendance,
-    feedback,
-    employee_portal,
+    schemes,
     video_reviews,
     whatsapp,
-    hr,
-    products,
-    feedback_forms,
-    telecaller,
 )
+from backend.app.routers.employee_dashboard import employee_portal
+from backend.app.routers.hr_dashboard import hr
+from backend.app.routers.telecaller_dashboard import telecaller
+from backend.app.routers.shared import auth, feedback, feedback_forms, products
 
 # Setup structured logging
 setup_logging()
@@ -155,7 +151,7 @@ app.add_middleware(
 )
 
 # Mount canonical media directory & fallback routes for static image/PDF uploads
-from backend.app.routers.media import media_router
+from backend.app.routers.shared.media import media_router
 from backend.app.utils.media_storage import get_canonical_media_dir
 
 if not os.path.isabs(settings.MEDIA_DIR or ""):

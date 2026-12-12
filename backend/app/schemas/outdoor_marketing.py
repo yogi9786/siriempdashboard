@@ -277,7 +277,6 @@ class OutdoorDutyResponse(BaseModel):
         from_attributes = True
 
 
-
 # ----------------------------------------------------
 # Outdoor Marketing Scheme Schemas
 # ----------------------------------------------------

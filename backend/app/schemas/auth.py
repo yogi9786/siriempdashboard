@@ -38,7 +38,6 @@ class EmployeePublicOption(BaseModel):
     branch_code: str
 
 
-
 class ManagerProfile(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

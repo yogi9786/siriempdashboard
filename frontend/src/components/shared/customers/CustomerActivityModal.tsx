@@ -25,6 +25,8 @@ import {
   Loader2,
   Video,
   Plus,
+  Bell,
+  ImagePlus,
 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
@@ -265,6 +267,94 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
   const [uploadingFeedbackProofIdx, setUploadingFeedbackProofIdx] = useState<number | null>(null);
   const [uploadingSoldPhotoIdx, setUploadingSoldPhotoIdx] = useState<number | null>(null);
 
+  // Report Section state
+  const [hasReport, setHasReport] = useState<boolean>(false);
+  const [reportDescription, setReportDescription] = useState<string>('');
+  const [reportImages, setReportImages] = useState<string[]>([]);
+  const [isUploadingReportImg, setIsUploadingReportImg] = useState<boolean>(false);
+  const [reportFollowupDate, setReportFollowupDate] = useState<string>('');
+  const [animatedPlaceholder, setAnimatedPlaceholder] = useState<string>('');
+
+  // Animated typewriter/erasing example placeholder for Report Description Box
+  useEffect(() => {
+    if (!isOpen || !hasReport) return;
+    const examples = [
+      'What type of design are they looking for?',
+      'Any negotiations.',
+      'Any customisation they are looking for.',
+    ];
+    let exIdx = 0;
+    let charIdx = 0;
+    let isErasing = false;
+    let timerId: ReturnType<typeof setTimeout>;
+
+    const tick = () => {
+      const current = examples[exIdx];
+      if (!isErasing) {
+        charIdx++;
+        setAnimatedPlaceholder(current.slice(0, charIdx));
+        if (charIdx >= current.length) {
+          isErasing = true;
+          timerId = setTimeout(tick, 1500);
+        } else {
+          timerId = setTimeout(tick, 42);
+        }
+      } else {
+        charIdx--;
+        setAnimatedPlaceholder(current.slice(0, Math.max(0, charIdx)));
+        if (charIdx <= 0) {
+          isErasing = false;
+          exIdx = (exIdx + 1) % examples.length;
+          timerId = setTimeout(tick, 320);
+        } else {
+          timerId = setTimeout(tick, 24);
+        }
+      }
+    };
+
+    timerId = setTimeout(tick, 200);
+    return () => clearTimeout(timerId);
+  }, [isOpen, hasReport]);
+
+  const handleReportImageUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    const selectedFiles = Array.from(files);
+    for (const f of selectedFiles) {
+      if (!validTypes.includes(f.type.toLowerCase())) {
+        toastError(`"${f.name}" is not a valid image (PNG, JPG, or WebP).`);
+        return;
+      }
+      if (f.size > 10 * 1024 * 1024) {
+        toastError(`"${f.name}" exceeds the 10MB file size limit.`);
+        return;
+      }
+    }
+
+    try {
+      setIsUploadingReportImg(true);
+      const uploadedUrls: string[] = [];
+      for (const file of selectedFiles) {
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await api.post(`${apiBaseUrl}/upload-report-image`, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        const url = res.data.photo_url || res.data.url;
+        if (url) uploadedUrls.push(url);
+      }
+      if (uploadedUrls.length > 0) {
+        setReportImages((prev) => [...prev, ...uploadedUrls]);
+        success(`${uploadedUrls.length} report image${uploadedUrls.length > 1 ? 's' : ''} uploaded.`);
+      }
+    } catch (err: any) {
+      console.error('Failed to upload report image:', err);
+      toastError(err.response?.data?.detail || 'Failed to upload report image.');
+    } finally {
+      setIsUploadingReportImg(false);
+    }
+  };
+
   
   const handleSoldPhotoUpload = async (idx: number, file: File) => {
     if (!file) return;
@@ -354,6 +444,10 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       setReferredToOtherCounter(Boolean((initialData as any).referred_to_other_counter));
       setReferredCounterNote((initialData as any).referred_counter_note || '');
       setIsRandomVisit(Boolean((initialData as any).is_random_visit));
+      setHasReport(Boolean(initialData.has_report));
+      setReportDescription(initialData.report_description || '');
+      setReportImages(Array.isArray(initialData.report_images) ? initialData.report_images : []);
+      setReportFollowupDate(initialData.report_followup_date ? initialData.report_followup_date.split('T')[0] : '');
 
       const parsedItems = parseCustomerBreakdown(
         initialData.breakdown,
@@ -402,6 +496,10 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       setReferredToOtherCounter(false);
       setReferredCounterNote('');
       setIsRandomVisit(false);
+      setHasReport(false);
+      setReportDescription('');
+      setReportImages([]);
+      setReportFollowupDate('');
       if (startCount > 0) {
         setCustomerItems(
           Array.from({ length: startCount }, (_, i) => ({
@@ -742,6 +840,10 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
           .filter(Boolean)
           .join(' | ') || null,
       is_random_visit: false,
+      has_report: hasReport,
+      report_description: hasReport ? (reportDescription.trim() || null) : null,
+      report_images: hasReport ? reportImages : [],
+      report_followup_date: hasReport && reportFollowupDate ? reportFollowupDate : null,
     };
   };
 
@@ -777,6 +879,11 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         toastError(`Photo proof is required for customer ${item.name ? `"${item.name}"` : `#${i + 1}`} when status is Sold.`);
         return;
       }
+    }
+
+    if (hasReport && !reportDescription.trim()) {
+      toastError('Please write a description or query in the Report section.');
+      return;
     }
 
     const hasValidPhone = customerItems.some(
@@ -1735,6 +1842,207 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
             </div>
           </div>
         )}
+
+        {/* Report Section at the End */}
+        <div className="p-4 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4] space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-start gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-[#7E22CE]/10 border border-[#D8B4FE] text-[#7E22CE] flex items-center justify-center shrink-0 mt-0.5">
+                <FileText className="w-4 h-4" />
+              </div>
+              <div>
+                <h4 className="text-xs font-extrabold text-[#1D1D1B]">
+                  Report Section
+                </h4>
+                <p className="text-[11px] text-[#6B6559]">
+                  Do you want to add a report, customisation query, image, or follow-up reminder?
+                </p>
+              </div>
+            </div>
+
+            {/* Yes / No Toggle */}
+            <div className="inline-flex items-center gap-1.5 bg-white p-1 rounded-xl border border-[#E4DFD4] shrink-0 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setHasReport(false)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  !hasReport
+                    ? 'bg-[#1D1D1B] text-white shadow-xs'
+                    : 'text-[#6B6559] hover:text-[#1D1D1B] hover:bg-[#FAF8F3]'
+                }`}
+              >
+                No
+              </button>
+              <button
+                type="button"
+                onClick={() => setHasReport(true)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  hasReport
+                    ? 'bg-[#7E22CE] text-white shadow-xs'
+                    : 'text-[#6B6559] hover:text-[#1D1D1B] hover:bg-[#FAF8F3]'
+                }`}
+              >
+                Yes
+              </button>
+            </div>
+          </div>
+
+          {!hasReport ? (
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[11px] font-semibold text-[#065F46]">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+              <span>No report selected — you are good to submit.</span>
+            </div>
+          ) : (
+            <div className="space-y-3.5 pt-2 border-t border-[#E4DFD4]">
+              {/* 3. Description Box with animated typing/erasing examples */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[11px] font-bold text-[#1D1D1B] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#7E22CE]" />
+                    <span>Report Description / Query *</span>
+                  </label>
+                  <span className="text-[10px] font-medium text-[#8A8479]">
+                    Design, negotiations, or customisation details
+                  </span>
+                </div>
+                <textarea
+                  rows={3}
+                  value={reportDescription}
+                  onChange={(e) => setReportDescription(e.target.value)}
+                  placeholder={animatedPlaceholder || 'What type of design are they looking for?'}
+                  className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2.5 resize-y min-h-[84px]"
+                />
+              </div>
+
+              {/* 4. Image Upload */}
+              <div>
+                <label className="text-[11px] font-bold text-[#1D1D1B] mb-1.5 flex items-center gap-1.5">
+                  <ImagePlus className="w-3.5 h-3.5 text-[#7E22CE]" />
+                  <span>Upload Images (Optional)</span>
+                </label>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F3FF] border border-dashed border-[#A855F7]/60 text-xs font-bold text-[#7E22CE] cursor-pointer transition-colors">
+                    {isUploadingReportImg ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <UploadCloud className="w-3.5 h-3.5" />
+                    )}
+                    <span>{isUploadingReportImg ? 'Uploading...' : '+ Upload Images'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      multiple
+                      disabled={isUploadingReportImg}
+                      onChange={(e) => {
+                        handleReportImageUpload(e.target.files);
+                        e.target.value = '';
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                  <span className="text-[10px] text-[#8A8479]">
+                    PNG, JPG or WebP (max 10MB each)
+                  </span>
+                </div>
+
+                {reportImages.length > 0 && (
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 mt-2.5">
+                    {reportImages.map((imgUrl, i) => (
+                      <div
+                        key={`${imgUrl}-${i}`}
+                        className="relative group rounded-xl overflow-hidden border border-[#E4DFD4] bg-white aspect-square"
+                      >
+                        <img
+                          src={getMediaUrl(imgUrl)}
+                          alt={`Report attachment ${i + 1}`}
+                          className="w-full h-full object-cover cursor-pointer"
+                          onClick={() => setPreviewProofUrl(imgUrl)}
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewProofUrl(imgUrl)}
+                            className="p-1.5 rounded-lg bg-white/90 text-[#1D1D1B] hover:bg-white cursor-pointer"
+                            title="Preview Image"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReportImages((prev) => prev.filter((_, idx) => idx !== i))
+                            }
+                            className="p-1.5 rounded-lg bg-[#FEE2E2] text-[#DC2626] hover:bg-[#FECACA] cursor-pointer"
+                            title="Remove Image"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* 5. Follow-up Reminder */}
+              <div className="p-3 rounded-xl bg-white border border-[#E4DFD4] space-y-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <label className="text-[11px] font-bold text-[#1D1D1B] flex items-center gap-1.5">
+                    <Bell className="w-3.5 h-3.5 text-[#D97706]" />
+                    <span>Follow-up Reminder Date (Optional)</span>
+                  </label>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {[
+                      { label: 'Tomorrow', days: 1 },
+                      { label: 'In 3 Days', days: 3 },
+                      { label: 'Next Week', days: 7 },
+                    ].map((preset) => {
+                      const d = new Date();
+                      d.setDate(d.getDate() + preset.days);
+                      const iso = d.toISOString().split('T')[0];
+                      return (
+                        <button
+                          key={preset.label}
+                          type="button"
+                          onClick={() => setReportFollowupDate(iso)}
+                          className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
+                            reportFollowupDate === iso
+                              ? 'bg-[#FEF3C7] border-[#F59E0B] text-[#92400E]'
+                              : 'bg-[#FAF8F3] border-[#E4DFD4] text-[#5E5A52] hover:bg-[#F2EDE4]'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                    {reportFollowupDate && (
+                      <button
+                        type="button"
+                        onClick={() => setReportFollowupDate('')}
+                        className="px-2 py-1 rounded-lg text-[10px] font-bold text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <input
+                  type="date"
+                  value={reportFollowupDate}
+                  onChange={(e) => setReportFollowupDate(e.target.value)}
+                  className="w-full sm:w-60 text-xs font-semibold input-luxury-beige rounded-xl px-3 py-2"
+                />
+                <p className="text-[10px] text-[#8A8479] flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-[#D97706] shrink-0" />
+                  <span>
+                    Managers and Admin will receive a notification &amp; can access this follow-up reminder in their Reports section.
+                  </span>
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
 
       </form>
     </Modal>

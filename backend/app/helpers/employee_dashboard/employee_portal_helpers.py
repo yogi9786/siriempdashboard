@@ -100,6 +100,18 @@ def _build_emp_activity_response(
         assigned_to_admin=bool(getattr(record, "assigned_to_admin", False)),
         assigned_to_admin_by=getattr(record, "assigned_to_admin_by", None),
         assigned_to_admin_at=getattr(record, "assigned_to_admin_at", None),
+        has_report=bool(getattr(record, "has_report", False)),
+        report_description=getattr(record, "report_description", None),
+        report_images=(
+            json.loads(record.report_images)
+            if getattr(record, "report_images", None)
+            else []
+        ),
+        report_followup_date=getattr(record, "report_followup_date", None),
+        report_followup_status=getattr(record, "report_followup_status", None) or "Pending",
+        report_followup_note=getattr(record, "report_followup_note", None),
+        report_followup_by=getattr(record, "report_followup_by", None),
+        report_followup_at=getattr(record, "report_followup_at", None),
         created_at=record.created_at,
         updated_at=record.updated_at,
     )

@@ -25,7 +25,7 @@ interface AdminHeaderProps {
 
 interface AdminNotifItem {
   id: string;
-  category: 'customer_activity' | 'leave';
+  category: 'customer_activity' | 'leave' | 'report_followup';
   title: string;
   subtitle: string;
   assigned_by_name: string;
@@ -41,6 +41,7 @@ interface AdminNotificationsData {
   pending_activities_count: number;
   pending_outdoor_count: number;
   pending_leaves_count: number;
+  report_followup_reminders_count?: number;
   items: AdminNotifItem[];
 }
 
@@ -215,7 +216,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleMobile }) => {
               </div>
 
               {/* Quick Pending Summary */}
-              <div className="grid grid-cols-3 gap-1.5 p-2.5 bg-[#FAF8F3]/60 border-b border-[#EBE6DC] text-center">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-2.5 bg-[#FAF8F3]/60 border-b border-[#EBE6DC] text-center">
                 <button
                   type="button"
                   onClick={() => {
@@ -226,6 +227,17 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleMobile }) => {
                 >
                   <div className="text-sm font-black text-[#1D1D1B]">{adminNotifs?.pending_activities_count ?? 0}</div>
                   <div className="text-[10px] font-bold text-[#5E5A52]">Pending Logs</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNotifPopover(false);
+                    navigate('/admin/reports');
+                  }}
+                  className="p-2 rounded-xl bg-white border border-[#E4DFD4] hover:border-[#7E22CE] cursor-pointer"
+                >
+                  <div className="text-sm font-black text-[#7E22CE]">{adminNotifs?.report_followup_reminders_count ?? 0}</div>
+                  <div className="text-[10px] font-bold text-[#5E5A52]">Follow-ups</div>
                 </button>
                 <button
                   type="button"
@@ -269,17 +281,19 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleMobile }) => {
                       className="w-full text-left px-4 py-3 hover:bg-[#FAF8F3] transition-colors flex items-start gap-2.5 cursor-pointer"
                     >
                       <div className="w-7 h-7 rounded-lg bg-[#F3E8FF] text-[#7E22CE] flex items-center justify-center shrink-0 mt-0.5">
-                        {item.category === 'leave' ? <Calendar className="w-3.5 h-3.5" /> : item.title.includes('Outdoor') ? <Compass className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
+                        {item.category === 'report_followup' ? <Bell className="w-3.5 h-3.5" /> : item.category === 'leave' ? <Calendar className="w-3.5 h-3.5" /> : item.title.includes('Outdoor') ? <Compass className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-bold text-[#1D1D1B] truncate">{item.title}</span>
                           <span
                             className={`px-1.5 py-0.5 rounded-full text-[9px] font-extrabold shrink-0 ${
-                              item.status === 'APPROVED'
+                              item.status === 'APPROVED' || item.status === 'COMPLETED'
                                 ? 'bg-[#E8F4EE] text-[#21845F]'
                                 : item.status === 'REJECTED'
                                 ? 'bg-[#FEE2E2] text-[#DC2626]'
+                                : item.status === 'FOLLOWED UP'
+                                ? 'bg-[#F3E8FF] text-[#7E22CE]'
                                 : 'bg-[#FEF3C7] text-[#92400E]'
                             }`}
                           >

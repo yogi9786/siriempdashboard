@@ -5,7 +5,7 @@ import json
 import calendar
 import logging
 from typing import List, Optional, Dict, Any
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timezone, timedelta
 from pydantic import BaseModel
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, status, UploadFile, File
 from sqlalchemy.orm import Session
@@ -24,6 +24,7 @@ from backend.app.schemas.activity import (
     CustomerApprovalAction,
     SendWhatsAppRequest,
     PendingCountsResponse,
+    ReportFollowupUpdate,
 )
 from backend.app.services.aisensy_service import AiSensyService
 from backend.app.dependencies.auth import get_current_manager
@@ -352,6 +353,15 @@ def create_customer_activity(
         referred_to_other_counter=bool(getattr(activity_data, "referred_to_other_counter", False)),
         referred_counter_note=(activity_data.referred_counter_note or "").strip() or None,
         is_random_visit=bool(getattr(activity_data, "is_random_visit", False)),
+        has_report=bool(getattr(activity_data, "has_report", False)),
+        report_description=(activity_data.report_description or "").strip() or None if getattr(activity_data, "has_report", False) else None,
+        report_images=(
+            json.dumps([str(u).strip() for u in (activity_data.report_images or []) if str(u).strip()])
+            if getattr(activity_data, "has_report", False) and getattr(activity_data, "report_images", None)
+            else None
+        ),
+        report_followup_date=activity_data.report_followup_date if getattr(activity_data, "has_report", False) else None,
+        report_followup_status=(activity_data.report_followup_status or "Pending").strip() if getattr(activity_data, "has_report", False) else "Pending",
         approval_status="PENDING",
         created_by_role="MANAGER",
         created_by_id=current_user.id,
@@ -671,6 +681,142 @@ async def upload_customer_item_photo(
         f.write(contents)
     rel_url = f"/uploads/{filename}"
     return {"url": rel_url, "photo_url": rel_url, "message": "Photo uploaded successfully"}
+
+
+@router.post("/upload-report-image", status_code=status.HTTP_201_CREATED, summary="Upload report image for customer log (Manager)")
+async def upload_manager_report_image(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_manager),
+):
+    """Uploads an image for a customer log report. Accepts JPEG, PNG, or WebP up to 10MB."""
+    content_type = file.content_type.lower() if file.content_type else ""
+    allowed_mimes = {
+        "image/jpeg": ".jpg",
+        "image/jpg": ".jpg",
+        "image/png": ".png",
+        "image/webp": ".webp",
+    }
+    if content_type not in allowed_mimes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid image format. Please upload JPEG, PNG, or WebP photo.",
+        )
+    os.makedirs(settings.MEDIA_DIR, exist_ok=True)
+    contents = await file.read()
+    if len(contents) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Image file size exceeds 10MB limit.")
+    ext = allowed_mimes.get(content_type, ".jpg")
+    filename = f"report_img_{uuid.uuid4().hex[:12]}{ext}"
+    file_path = os.path.join(settings.MEDIA_DIR, filename)
+    with open(file_path, "wb") as f:
+        f.write(contents)
+    rel_url = f"/uploads/{filename}"
+    return {"url": rel_url, "photo_url": rel_url, "message": "Report image uploaded successfully"}
+
+
+@router.get("/reports", response_model=List[CustomerActivityResponse], summary="List all customer log reports & follow-up reminders for manager's branch")
+def list_manager_customer_reports(
+    followup_status: Optional[str] = Query(None, description="Filter: Pending, Followed Up, Completed, due, all"),
+    search: Optional[str] = Query(None),
+    from_date: Optional[date] = Query(None),
+    to_date: Optional[date] = Query(None),
+    current_user: User = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+):
+    query = (
+        db.query(CustomerActivity)
+        .join(Employee, CustomerActivity.employee_id == Employee.id)
+        .filter(
+            CustomerActivity.has_report == True,
+            or_(
+                CustomerActivity.branch_id == current_user.branch_id,
+                and_(
+                    CustomerActivity.assigned_to_role == "MANAGER",
+                    CustomerActivity.assigned_to_user_id == current_user.id,
+                ),
+            ),
+        )
+    )
+
+    today_dt = date.today()
+    if followup_status and followup_status.lower() != "all":
+        st_lower = followup_status.strip().lower()
+        if st_lower == "due":
+            query = query.filter(
+                CustomerActivity.report_followup_date.isnot(None),
+                CustomerActivity.report_followup_date <= today_dt,
+                or_(
+                    CustomerActivity.report_followup_status.is_(None),
+                    CustomerActivity.report_followup_status != "Completed",
+                ),
+            )
+        else:
+            query = query.filter(CustomerActivity.report_followup_status == followup_status.strip())
+
+    if from_date:
+        query = query.filter(CustomerActivity.activity_date >= from_date)
+    if to_date:
+        query = query.filter(CustomerActivity.activity_date <= to_date)
+
+    if search and search.strip():
+        term = f"%{search.strip().lower()}%"
+        from sqlalchemy import func
+        query = query.filter(
+            or_(
+                func.lower(CustomerActivity.customer_name).like(term),
+                func.lower(CustomerActivity.phone_number).like(term),
+                func.lower(CustomerActivity.report_description).like(term),
+                func.lower(Employee.full_name).like(term),
+            )
+        )
+
+    records = query.order_by(
+        CustomerActivity.report_followup_date.asc().nullslast(),
+        CustomerActivity.created_at.desc(),
+    ).all()
+    mgr_map = {u.id: u.full_name for u in db.query(User).all()}
+    return [_build_activity_response(r, mgr_map, current_user_id=current_user.id) for r in records]
+
+
+@router.post("/{record_id:int}/report-followup", response_model=CustomerActivityResponse, summary="Update report follow-up status and note by manager")
+def update_report_followup_by_manager(
+    record_id: int,
+    payload: ReportFollowupUpdate,
+    current_user: User = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+):
+    record = (
+        db.query(CustomerActivity)
+        .filter(
+            CustomerActivity.id == record_id,
+            CustomerActivity.has_report == True,
+            or_(
+                CustomerActivity.branch_id == current_user.branch_id,
+                and_(
+                    CustomerActivity.assigned_to_role == "MANAGER",
+                    CustomerActivity.assigned_to_user_id == current_user.id,
+                ),
+            ),
+        )
+        .first()
+    )
+    if not record:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer report record not found.")
+
+    now_utc = datetime.now(timezone.utc)
+    record.report_followup_status = (payload.status or "Followed Up").strip()
+    if payload.note is not None:
+        record.report_followup_note = payload.note.strip() or None
+    if payload.next_followup_date is not None:
+        record.report_followup_date = payload.next_followup_date
+    record.report_followup_by = current_user.full_name
+    record.report_followup_at = now_utc
+    record.updated_at = now_utc
+
+    commit_or_rollback(db, "Failed to update report follow-up.")
+    db.refresh(record)
+    mgr_map = {u.id: u.full_name for u in db.query(User).all()}
+    return _build_activity_response(record, mgr_map, current_user_id=current_user.id)
 
 
 # -------------------------------------------------------------------------

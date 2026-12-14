@@ -201,6 +201,57 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle, onOpenMobileMenu }
 
                 {/* Popover Content */}
                 <div className="max-h-84 overflow-y-auto divide-y divide-[#2E2E33]/60 p-2 space-y-2">
+                  {/* Section 0: Report Follow-up Reminders */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between px-2 pt-1 pb-0.5">
+                      <span className="text-[11px] font-bold text-[#C084FC] uppercase tracking-wider flex items-center gap-1.5">
+                        <Bell className="w-3 h-3 text-[#C084FC]" />
+                        <span>Report Follow-ups ({notifications?.report_followup_reminders_count || 0})</span>
+                      </span>
+                      <Link
+                        to="/reports"
+                        onClick={() => setShowNotificationsPopover(false)}
+                        className="text-[10px] font-bold text-[#60A5FA] hover:text-[#93C5FD] flex items-center gap-0.5 hover:underline"
+                      >
+                        <span>View all</span>
+                        <ArrowRight className="w-2.5 h-2.5" />
+                      </Link>
+                    </div>
+
+                    {(notifications?.report_followup_reminders || []).length === 0 ? (
+                      <p className="text-[11px] text-[#71717A] italic px-2 py-1">
+                        No report follow-up reminders due.
+                      </p>
+                    ) : (
+                      notifications?.report_followup_reminders?.slice(0, 3).map((rem) => (
+                        <div
+                          key={rem.id}
+                          onClick={() => {
+                            setShowNotificationsPopover(false);
+                            navigate('/reports');
+                          }}
+                          className="p-2 rounded-xl bg-[#27272A]/70 hover:bg-[#2E2E33] transition-colors cursor-pointer space-y-0.5 text-left border border-transparent hover:border-[#3F3F46]"
+                        >
+                          <div className="flex items-center justify-between text-xs font-bold text-white">
+                            <span className="truncate">{rem.customer_name}</span>
+                            <span
+                              className={`px-1.5 py-0.2 rounded text-[9px] font-extrabold ${
+                                rem.is_due_today_or_overdue
+                                  ? 'bg-[#FEF3C7] text-[#92400E]'
+                                  : 'bg-[#3B0764] text-[#E9D5FF]'
+                              }`}
+                            >
+                              {rem.is_due_today_or_overdue ? 'Due' : rem.followup_date}
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-[#A1A1AA] truncate">
+                            {rem.employee_name} • {rem.report_description || 'Follow-up scheduled'}
+                          </p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
                   {/* Section 1: Pending Customer Activities */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between px-2 pt-1 pb-0.5">

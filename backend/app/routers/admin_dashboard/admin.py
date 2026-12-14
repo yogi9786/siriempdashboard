@@ -2089,9 +2089,153 @@ def list_admin_customer_activities(
                     or getattr(act, "assigned_to_role", None) == "ADMIN"
                     or bool(getattr(act, "assigned_to_admin", False))
                 ),
+                "has_report": bool(getattr(act, "has_report", False)),
+                "report_description": getattr(act, "report_description", None),
+                "report_images": (
+                    json.loads(act.report_images)
+                    if getattr(act, "report_images", None)
+                    else []
+                ),
+                "report_followup_date": act.report_followup_date.strftime("%Y-%m-%d") if getattr(act, "report_followup_date", None) else None,
+                "report_followup_status": getattr(act, "report_followup_status", None) or "Pending",
+                "report_followup_note": getattr(act, "report_followup_note", None),
+                "report_followup_by": getattr(act, "report_followup_by", None),
+                "report_followup_at": act.report_followup_at.isoformat() if getattr(act, "report_followup_at", None) else None,
             }
         )
     return results
+
+
+@router.get("/reports", summary="Organization-wide customer log reports and follow-up reminders")
+def get_admin_customer_reports(
+    branch_id: Optional[int] = Query(None, description="Optional branch filter"),
+    followup_status: Optional[str] = Query(None, description="Filter: Pending, Followed Up, Completed, due, all"),
+    from_date: Optional[date] = Query(None),
+    to_date: Optional[date] = Query(None),
+    search: Optional[str] = Query(None),
+    current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
+    db: Session = Depends(get_db),
+):
+    q = (
+        db.query(CustomerActivity)
+        .join(Employee, CustomerActivity.employee_id == Employee.id, isouter=True)
+        .filter(CustomerActivity.has_report == True)
+    )
+    if branch_id:
+        q = q.filter(CustomerActivity.branch_id == branch_id)
+
+    today_dt = date.today()
+    if followup_status and followup_status.lower() != "all":
+        st_lower = followup_status.strip().lower()
+        if st_lower == "due":
+            q = q.filter(
+                CustomerActivity.report_followup_date.isnot(None),
+                CustomerActivity.report_followup_date <= today_dt,
+                or_(
+                    CustomerActivity.report_followup_status.is_(None),
+                    CustomerActivity.report_followup_status != "Completed",
+                ),
+            )
+        else:
+            q = q.filter(CustomerActivity.report_followup_status == followup_status.strip())
+
+    if from_date:
+        q = q.filter(CustomerActivity.activity_date >= from_date)
+    if to_date:
+        q = q.filter(CustomerActivity.activity_date <= to_date)
+
+    if search and search.strip():
+        s = f"%{search.strip().lower()}%"
+        q = q.filter(
+            or_(
+                func.lower(CustomerActivity.customer_name).like(s),
+                func.lower(CustomerActivity.phone_number).like(s),
+                func.lower(CustomerActivity.report_description).like(s),
+                func.lower(Employee.full_name).like(s),
+            )
+        )
+
+    activities = q.order_by(
+        CustomerActivity.report_followup_date.asc().nullslast(),
+        CustomerActivity.created_at.desc(),
+    ).all()
+    branch_map = {b.id: b for b in db.query(Branch).all()}
+    emp_map = {e.id: e for e in db.query(Employee).all()}
+
+    results = []
+    for act in activities:
+        b = branch_map.get(act.branch_id)
+        emp = emp_map.get(act.employee_id)
+        results.append({
+            "id": act.id,
+            "branch_id": act.branch_id,
+            "branch_code": b.code if b else "",
+            "branch_name": b.name if b else "Showroom",
+            "employee_id": act.employee_id,
+            "employee_name": emp.full_name if emp else "Staff",
+            "employee_code": emp.employee_code if emp else "",
+            "customer_name": act.customer_name,
+            "phone_number": act.phone_number,
+            "whatsapp_number": getattr(act, "whatsapp_number", "") or "",
+            "activity_date": act.activity_date.strftime("%Y-%m-%d"),
+            "status": act.status,
+            "approval_status": getattr(act, "approval_status", "PENDING") or "PENDING",
+            "customers_count": act.customers_count or 1,
+            "product_value": getattr(act, "product_value", 0.0) or 0.0,
+            "has_report": True,
+            "report_description": getattr(act, "report_description", None),
+            "report_images": json.loads(act.report_images) if getattr(act, "report_images", None) else [],
+            "report_followup_date": act.report_followup_date.strftime("%Y-%m-%d") if getattr(act, "report_followup_date", None) else None,
+            "report_followup_status": getattr(act, "report_followup_status", None) or "Pending",
+            "report_followup_note": getattr(act, "report_followup_note", None),
+            "report_followup_by": getattr(act, "report_followup_by", None),
+            "report_followup_at": act.report_followup_at.isoformat() if getattr(act, "report_followup_at", None) else None,
+            "created_at": act.created_at.isoformat() if act.created_at else None,
+        })
+    return results
+
+
+@router.post("/reports/{record_id:int}/followup", summary="Update report follow-up status and note by Admin")
+def update_admin_report_followup(
+    record_id: int,
+    payload: dict = Body(...),
+    current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
+    db: Session = Depends(get_db),
+):
+    record = db.query(CustomerActivity).filter(
+        CustomerActivity.id == record_id,
+        CustomerActivity.has_report == True,
+    ).first()
+    if not record:
+        raise HTTPException(status_code=404, detail="Customer report record not found.")
+
+    now_utc = datetime.now(timezone.utc)
+    new_status = (payload.get("status") or "Followed Up").strip()
+    note = payload.get("note")
+    next_date = payload.get("next_followup_date")
+
+    record.report_followup_status = new_status
+    if note is not None:
+        record.report_followup_note = str(note).strip() or None
+    if next_date:
+        try:
+            record.report_followup_date = date.fromisoformat(str(next_date).strip().split("T")[0])
+        except Exception:
+            pass
+    record.report_followup_by = current_admin.full_name
+    record.report_followup_at = now_utc
+    record.updated_at = now_utc
+    commit_or_rollback(db, "Failed to update report follow-up.")
+    db.refresh(record)
+    return {
+        "success": True,
+        "id": record.id,
+        "report_followup_status": record.report_followup_status,
+        "report_followup_note": record.report_followup_note,
+        "report_followup_date": str(record.report_followup_date) if record.report_followup_date else None,
+        "report_followup_by": record.report_followup_by,
+        "report_followup_at": record.report_followup_at.isoformat() if record.report_followup_at else None,
+    }
 
 
 @router.post("/customer-activities/{activity_id}/assign", summary="Assign customer activity by Admin")
@@ -3619,6 +3763,36 @@ def get_admin_notifications(
         CustomerActivity.notes.like("%[Outdoor Customer #%"),
     ).count()
 
+    today_dt = date.today()
+    report_followups = (
+        act_q.filter(
+            CustomerActivity.has_report == True,
+            CustomerActivity.report_followup_date.isnot(None),
+            CustomerActivity.report_followup_date <= today_dt + timedelta(days=3),
+            or_(
+                CustomerActivity.report_followup_status.is_(None),
+                CustomerActivity.report_followup_status != "Completed",
+            ),
+        )
+        .order_by(CustomerActivity.report_followup_date.asc(), CustomerActivity.id.desc())
+        .limit(20)
+        .all()
+    )
+    report_followup_count = len(report_followups)
+
+    recent_cutoff = datetime.now(timezone.utc) - timedelta(days=7)
+    updated_followups = (
+        act_q.filter(
+            CustomerActivity.has_report == True,
+            CustomerActivity.report_followup_at.isnot(None),
+            CustomerActivity.report_followup_at >= recent_cutoff,
+            CustomerActivity.report_followup_by.isnot(None),
+        )
+        .order_by(CustomerActivity.report_followup_at.desc(), CustomerActivity.id.desc())
+        .limit(15)
+        .all()
+    )
+
     items = []
     for a in assigned_acts:
         b_name = a.branch.name if getattr(a, "branch", None) else "Showroom"
@@ -3654,9 +3828,42 @@ def get_admin_notifications(
             "route": "/admin/leaves",
         })
 
+    for rf in report_followups:
+        b_name = rf.branch.name if getattr(rf, "branch", None) else "Showroom"
+        emp_name = rf.employee.full_name if getattr(rf, "employee", None) else "Staff"
+        is_due = rf.report_followup_date <= today_dt
+        items.append({
+            "id": f"report_followup_{rf.id}",
+            "category": "report_followup",
+            "title": f"Follow-up Reminder: {rf.customer_name or 'Customer'}",
+            "subtitle": f"{emp_name} • {b_name} • Due {rf.report_followup_date}",
+            "assigned_by_name": emp_name,
+            "status": "DUE" if is_due else (rf.report_followup_status or "PENDING").upper(),
+            "date": str(rf.report_followup_date),
+            "timestamp": (rf.updated_at or rf.created_at).isoformat() if (rf.updated_at or rf.created_at) else "",
+            "route": "/admin/reports",
+        })
+
+    for rf in updated_followups:
+        b_name = rf.branch.name if getattr(rf, "branch", None) else "Showroom"
+        updated_by = rf.report_followup_by or "Manager"
+        st_label = rf.report_followup_status or "Followed Up"
+        note_preview = f" — {rf.report_followup_note[:50]}" if rf.report_followup_note else ""
+        items.append({
+            "id": f"report_followup_update_{rf.id}",
+            "category": "report_followup",
+            "title": f"Follow-up Updated: {rf.customer_name or 'Customer'}",
+            "subtitle": f"{st_label} by {updated_by} • {b_name}{note_preview}",
+            "assigned_by_name": updated_by,
+            "status": st_label.upper(),
+            "date": str(rf.report_followup_date or rf.activity_date),
+            "timestamp": rf.report_followup_at.isoformat() if rf.report_followup_at else "",
+            "route": "/admin/reports",
+        })
+
     items.sort(key=lambda x: x["timestamp"], reverse=True)
     assigned_pending_count = sum(1 for i in items if i["status"] == "PENDING")
-    total_count = pending_activities_count + pending_leaves_count
+    total_count = pending_activities_count + pending_leaves_count + report_followup_count
 
     return {
         "total_count": total_count,
@@ -3664,6 +3871,7 @@ def get_admin_notifications(
         "pending_activities_count": pending_activities_count,
         "pending_outdoor_count": pending_outdoor_count,
         "pending_leaves_count": pending_leaves_count,
-        "items": items[:25],
+        "report_followup_reminders_count": report_followup_count,
+        "items": items[:30],
     }
 

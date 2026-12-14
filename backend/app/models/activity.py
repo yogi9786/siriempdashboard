@@ -51,6 +51,14 @@ class CustomerActivity(Base):
     manager_note = Column(Text, nullable=True)
     manager_note_by = Column(String(120), nullable=True)
     manager_note_at = Column(DateTime, nullable=True)
+    has_report = Column(Boolean, default=False, nullable=False)
+    report_description = Column(Text, nullable=True)
+    report_images = Column(Text, nullable=True)  # JSON list of uploaded report image URLs
+    report_followup_date = Column(Date, index=True, nullable=True)
+    report_followup_status = Column(String(30), default="Pending", nullable=True)  # Pending, Followed Up, Completed
+    report_followup_note = Column(Text, nullable=True)
+    report_followup_by = Column(String(120), nullable=True)
+    report_followup_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utcnow, nullable=False)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 

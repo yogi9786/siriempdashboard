@@ -301,6 +301,15 @@ def create_employee_customer_activity(
         referred_to_other_counter=bool(getattr(activity_data, "referred_to_other_counter", False)),
         referred_counter_note=(activity_data.referred_counter_note or "").strip() or None,
         is_random_visit=bool(getattr(activity_data, "is_random_visit", False)),
+        has_report=bool(getattr(activity_data, "has_report", False)),
+        report_description=(activity_data.report_description or "").strip() or None if getattr(activity_data, "has_report", False) else None,
+        report_images=(
+            json.dumps([str(u).strip() for u in (activity_data.report_images or []) if str(u).strip()])
+            if getattr(activity_data, "has_report", False) and getattr(activity_data, "report_images", None)
+            else None
+        ),
+        report_followup_date=activity_data.report_followup_date if getattr(activity_data, "has_report", False) else None,
+        report_followup_status=(activity_data.report_followup_status or "Pending").strip() if getattr(activity_data, "has_report", False) else "Pending",
     )
     try:
         db.add(record)
@@ -356,6 +365,18 @@ def update_employee_customer_activity(
     record.notes = activity_data.notes
     if activity_data.breakdown is not None:
         record.breakdown = activity_data.breakdown
+    record.has_report = bool(getattr(activity_data, "has_report", False))
+    if record.has_report:
+        record.report_description = (activity_data.report_description or "").strip() or None
+        clean_imgs = [str(u).strip() for u in (activity_data.report_images or []) if str(u).strip()]
+        record.report_images = json.dumps(clean_imgs) if clean_imgs else None
+        record.report_followup_date = activity_data.report_followup_date
+        if activity_data.report_followup_status:
+            record.report_followup_status = activity_data.report_followup_status.strip()
+    else:
+        record.report_description = None
+        record.report_images = None
+        record.report_followup_date = None
 
     # Any customer log update resets status to PENDING so manager reviews and approves
     record.approval_status = "PENDING"
@@ -376,6 +397,37 @@ def update_employee_customer_activity(
         )
 
     return _build_emp_activity_response(record, current_emp)
+
+
+@router.post("/customers/upload-report-image", status_code=status.HTTP_201_CREATED, summary="Upload report image for customer log (Employee)")
+async def upload_employee_report_image(
+    file: UploadFile = File(...),
+    current_emp: Employee = Depends(get_current_employee),
+):
+    """Uploads an image for a customer log report. Accepts JPEG, PNG, or WebP up to 10MB."""
+    content_type = file.content_type.lower() if file.content_type else ""
+    allowed_mimes = {
+        "image/jpeg": ".jpg",
+        "image/jpg": ".jpg",
+        "image/png": ".png",
+        "image/webp": ".webp",
+    }
+    if content_type not in allowed_mimes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid image format. Please upload JPEG, PNG, or WebP photo.",
+        )
+    os.makedirs(settings.MEDIA_DIR, exist_ok=True)
+    contents = await file.read()
+    if len(contents) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Image file size exceeds 10MB limit.")
+    ext = allowed_mimes.get(content_type, ".jpg")
+    filename = f"report_img_{uuid.uuid4().hex[:12]}{ext}"
+    file_path = os.path.join(settings.MEDIA_DIR, filename)
+    with open(file_path, "wb") as f:
+        f.write(contents)
+    rel_url = f"/uploads/{filename}"
+    return {"url": rel_url, "photo_url": rel_url, "message": "Report image uploaded successfully"}
 
 
 @router.post("/customers/{record_id}/send-whatsapp", summary="Send WhatsApp notification for customer activity")

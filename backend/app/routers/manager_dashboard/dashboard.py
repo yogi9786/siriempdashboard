@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status, Body
 from sqlalchemy.orm import Session
+from sqlalchemy import and_, or_
 from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.models.branch import User, Branch
 from backend.app.models.employee import Employee
@@ -152,7 +153,49 @@ def get_manager_notifications(
     )
     pending_leaves_count = leaves_query.count()
 
-    total_count = pending_count + notes_count + scheme_count + pending_leaves_count
+    # 5. Customer Log Report Follow-up Reminders (due on or before today + 3 days, not Completed)
+    followup_query = (
+        db.query(CustomerActivity)
+        .join(Employee, CustomerActivity.employee_id == Employee.id, isouter=True)
+        .filter(
+            or_(
+                CustomerActivity.branch_id == current_user.branch_id,
+                and_(
+                    CustomerActivity.assigned_to_role == "MANAGER",
+                    CustomerActivity.assigned_to_user_id == current_user.id,
+                ),
+            ),
+            CustomerActivity.has_report == True,
+            CustomerActivity.report_followup_date.isnot(None),
+            CustomerActivity.report_followup_date <= today + timedelta(days=3),
+            or_(
+                CustomerActivity.report_followup_status.is_(None),
+                CustomerActivity.report_followup_status != "Completed",
+            ),
+        )
+    )
+    report_followup_count = followup_query.count()
+    followup_records = (
+        followup_query.order_by(CustomerActivity.report_followup_date.asc(), CustomerActivity.id.desc())
+        .limit(20)
+        .all()
+    )
+    report_followup_items = [
+        {
+            "id": r.id,
+            "customer_name": (r.customer_name or "").strip() or "Customer",
+            "phone_number": r.phone_number or "",
+            "employee_name": r.employee.full_name if r.employee else "Showroom Staff",
+            "report_description": (r.report_description or "")[:140],
+            "followup_date": r.report_followup_date.strftime("%d %b %Y") if hasattr(r.report_followup_date, "strftime") else str(r.report_followup_date),
+            "followup_date_raw": str(r.report_followup_date),
+            "is_due_today_or_overdue": r.report_followup_date <= today,
+            "followup_status": r.report_followup_status or "Pending",
+        }
+        for r in followup_records
+    ]
+
+    total_count = pending_count + notes_count + scheme_count + pending_leaves_count + report_followup_count
 
     return {
         "total_count": total_count,
@@ -160,9 +203,11 @@ def get_manager_notifications(
         "note_reminders_count": notes_count,
         "scheme_reminders_count": scheme_count,
         "pending_leaves_count": pending_leaves_count,
+        "report_followup_reminders_count": report_followup_count,
         "pending_activities": pending_items,
         "note_reminders": note_items,
         "scheme_reminders": scheme_items,
+        "report_followup_reminders": report_followup_items,
     }
 
 

@@ -20,6 +20,7 @@ import {
   FileImage,
   ExternalLink,
   Compass,
+  MessageSquare,
 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
@@ -28,6 +29,8 @@ import { parseCustomerBreakdown } from '../../../utils/customerUtils';
 import { ActivityNotesDisplay } from './ActivityNotesDisplay';
 import { getMediaUrl } from '../../../utils/media';
 import { fetchProductMetaBatch, ProductMeta, formatProductLabel } from '../../../utils/productLookup';
+import { useAuth } from '../../../context/AuthContext';
+import { useToast } from '../../../context/ToastContext';
 import api from '../../../api/client';
 
 const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = 'w-3.5 h-3.5' }) => (
@@ -42,6 +45,8 @@ interface CustomerActivityViewModalProps {
   activity: CustomerActivity | null;
   onApprove?: (activity: CustomerActivity) => void;
   onReject?: (activity: CustomerActivity) => void;
+  onFollowUp?: (activity: CustomerActivity) => void;
+  onFollowUpUpdated?: () => void;
 }
 
 export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps> = ({
@@ -50,9 +55,62 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
   activity,
   onApprove,
   onReject,
+  onFollowUp,
+  onFollowUpUpdated,
 }) => {
+  const { user } = useAuth();
+  const { success, error: toastError } = useToast();
+  const userRole = (user?.role || '').toUpperCase();
+  const canManageFollowUp = userRole === 'MANAGER' || userRole === 'SUPER_ADMIN';
+
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [productMetaMap, setProductMetaMap] = useState<Record<string, ProductMeta>>({});
+  const [showFollowupForm, setShowFollowupForm] = useState<boolean>(false);
+  const [followupStatus, setFollowupStatus] = useState<string>('Followed Up');
+  const [followupDate, setFollowupDate] = useState<string>('');
+  const [followupNote, setFollowupNote] = useState<string>('');
+  const [isSavingFollowup, setIsSavingFollowup] = useState<boolean>(false);
+  const [localFollowupOverride, setLocalFollowupOverride] = useState<Partial<CustomerActivity> | null>(null);
+
+  useEffect(() => {
+    setShowFollowupForm(false);
+    setLocalFollowupOverride(null);
+    if (activity) {
+      setFollowupStatus(activity.report_followup_status || 'Followed Up');
+      setFollowupDate(activity.report_followup_date || '');
+      setFollowupNote(activity.report_followup_note || '');
+    }
+  }, [activity?.id, isOpen]);
+
+  const handleSaveInlineFollowup = async () => {
+    if (!activity) return;
+    try {
+      setIsSavingFollowup(true);
+      const isAdmin = userRole === 'SUPER_ADMIN';
+      const endpoint = isAdmin
+        ? `/api/v1/admin/reports/${activity.id}/followup`
+        : `/api/v1/customers/${activity.id}/report-followup`;
+      const res = await api.post(endpoint, {
+        status: followupStatus,
+        note: followupNote.trim() || null,
+        next_followup_date: followupDate || null,
+      });
+      setLocalFollowupOverride({
+        report_followup_status: res.data?.report_followup_status || followupStatus,
+        report_followup_note: res.data?.report_followup_note ?? (followupNote.trim() || undefined),
+        report_followup_date: res.data?.report_followup_date ?? (followupDate || undefined),
+        report_followup_by: res.data?.report_followup_by || user?.full_name,
+      });
+      setShowFollowupForm(false);
+      success('Follow-up reminder updated.');
+      onFollowUpUpdated?.();
+      window.dispatchEvent(new Event('admin-notifications-refresh'));
+    } catch (err: any) {
+      toastError(err?.response?.data?.detail || 'Failed to update follow-up reminder.');
+    } finally {
+      setIsSavingFollowup(false);
+    }
+  };
 
   useEffect(() => {
     if (!activity) return;
@@ -575,6 +633,137 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
               )}
             </div>
           )}
+
+          {activity.has_report && (() => {
+            const effStatus = localFollowupOverride?.report_followup_status ?? activity.report_followup_status ?? 'Pending';
+            const effDate = localFollowupOverride?.report_followup_date ?? activity.report_followup_date;
+            const effNote = localFollowupOverride?.report_followup_note ?? activity.report_followup_note;
+            const effBy = localFollowupOverride?.report_followup_by ?? activity.report_followup_by;
+
+            return (
+            <div className="p-4 rounded-2xl bg-[#F5F3FF] border border-[#DDD6FE] space-y-3 text-xs">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 font-extrabold text-[#5B21B6]">
+                  <FileText className="w-4 h-4 text-[#7E22CE]" />
+                  <span>Customer Report &amp; Follow-up</span>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {(effDate || effStatus) && (
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                        effStatus === 'Completed'
+                          ? 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]'
+                          : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
+                      }`}
+                    >
+                      <Clock className="w-3 h-3" />
+                      <span>
+                        {effDate ? `Follow-up: ${effDate} (${effStatus})` : effStatus}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {activity.report_description && (
+                <div className="p-3 rounded-xl bg-white border border-[#E9D5FF] text-[#1D1D1B] whitespace-pre-wrap leading-relaxed">
+                  {activity.report_description}
+                </div>
+              )}
+
+              {Array.isArray(activity.report_images) && activity.report_images.length > 0 && (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {activity.report_images.map((imgUrl, idx) => (
+                    <button
+                      key={`${imgUrl}-${idx}`}
+                      type="button"
+                      onClick={() => setLightboxUrl(getMediaUrl(imgUrl))}
+                      className="relative aspect-square rounded-xl overflow-hidden border border-[#DDD6FE] bg-white hover:opacity-90 transition-opacity cursor-pointer"
+                    >
+                      <img
+                        src={getMediaUrl(imgUrl)}
+                        alt={`Report image ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {effNote && (
+                <div className="p-2.5 rounded-xl bg-white/80 border border-[#DDD6FE] text-[11px] text-[#4C1D95]">
+                  <span className="font-bold">Manager Follow-up Note: </span>
+                  <span>{effNote}</span>
+                  {effBy && (
+                    <span className="text-[#7C3AED] ml-1">— {effBy}</span>
+                  )}
+                </div>
+              )}
+
+              {showFollowupForm && canManageFollowUp && (
+                <div className="p-3.5 rounded-xl bg-white border border-[#C084FC] space-y-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[10px] font-bold text-[#1D1D1B] mb-1">
+                        Follow-up Status
+                      </label>
+                      <select
+                        value={followupStatus}
+                        onChange={(e) => setFollowupStatus(e.target.value)}
+                        className="w-full text-xs font-semibold select-luxury-slate rounded-xl px-2.5 py-1.5"
+                      >
+                        <option value="Pending">Pending</option>
+                        <option value="Followed Up">Followed Up</option>
+                        <option value="Completed">Completed</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-[#1D1D1B] mb-1">
+                        Next Reminder Date
+                      </label>
+                      <input
+                        type="date"
+                        value={followupDate}
+                        onChange={(e) => setFollowupDate(e.target.value)}
+                        className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-1.5"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-[#1D1D1B] mb-1">
+                      Follow-up Note
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={followupNote}
+                      onChange={(e) => setFollowupNote(e.target.value)}
+                      placeholder="Enter follow-up outcome or next action..."
+                      className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-1.5 resize-none"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowFollowupForm(false)}
+                      disabled={isSavingFollowup}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={handleSaveInlineFollowup}
+                      disabled={isSavingFollowup}
+                      className="bg-[#7E22CE] hover:bg-[#6B21A8] text-white"
+                    >
+                      {isSavingFollowup ? 'Saving...' : 'Save Follow-up'}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+            );
+          })()}
         </div>
 
         {/* Modal Footer */}
@@ -588,30 +777,49 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
             Close
           </Button>
 
-          {activity.approval_status === 'PENDING' && (onApprove || onReject) && (
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              {onReject && (
-                <button
-                  type="button"
-                  onClick={() => onReject(activity)}
-                  className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-white border border-[#FECACA] hover:bg-[#FEF2F2] text-[#DC2626] text-xs font-bold shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-98"
-                >
-                  <XCircle className="w-3.5 h-3.5 text-[#DC2626]" />
-                  <span>Reject Entry</span>
-                </button>
-              )}
-              {onApprove && (
-                <button
-                  type="button"
-                  onClick={() => onApprove(activity)}
-                  className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-[#23815F] hover:bg-[#1B694C] text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-98 hover:scale-[1.02]"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-white" />
-                  <span>Approve Customer Entry</span>
-                </button>
-              )}
-            </div>
-          )}
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
+            {activity.has_report && canManageFollowUp && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (onFollowUp) {
+                    onFollowUp(activity);
+                  } else {
+                    setShowFollowupForm((prev) => !prev);
+                  }
+                }}
+                className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-[#7E22CE] hover:bg-[#6B21A8] text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-98"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>{showFollowupForm ? 'Cancel Follow Up' : 'Follow Up'}</span>
+              </button>
+            )}
+
+            {activity.approval_status === 'PENDING' && (onApprove || onReject) && (
+              <>
+                {onReject && (
+                  <button
+                    type="button"
+                    onClick={() => onReject(activity)}
+                    className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-white border border-[#FECACA] hover:bg-[#FEF2F2] text-[#DC2626] text-xs font-bold shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-98"
+                  >
+                    <XCircle className="w-3.5 h-3.5 text-[#DC2626]" />
+                    <span>Reject Entry</span>
+                  </button>
+                )}
+                {onApprove && (
+                  <button
+                    type="button"
+                    onClick={() => onApprove(activity)}
+                    className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-[#23815F] hover:bg-[#1B694C] text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-98 hover:scale-[1.02]"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-white" />
+                    <span>Approve Customer Entry</span>
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
 

@@ -919,6 +919,14 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                       <p className="text-xs text-[#5E5A52] line-clamp-2" title={row.notes}>
                         {row.notes || <span className="text-[#A1A1AA] italic">—</span>}
                       </p>
+                      {row.parentActivity?.has_report && (
+                        <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F5F3FF] border border-[#DDD6FE] text-[#6D28D9] text-[10px] font-bold">
+                          <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                          <span>
+                            Report{row.parentActivity.report_followup_date ? ` • Follow-up ${row.parentActivity.report_followup_date}` : ''}
+                          </span>
+                        </div>
+                      )}
                     </td>
 
                     {/* 7. Row Actions */}

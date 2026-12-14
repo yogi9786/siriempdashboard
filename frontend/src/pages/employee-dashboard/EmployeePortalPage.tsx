@@ -2429,6 +2429,14 @@ export const EmployeePortalPage: React.FC = () => {
                                 truncate
                                 emptyFallback={<span className="text-[11px] text-[#8A8479] italic">—</span>}
                               />
+                              {act.has_report && (
+                                <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F5F3FF] border border-[#DDD6FE] text-[#6D28D9] text-[10px] font-bold">
+                                  <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                                  <span>
+                                    Report{act.report_followup_date ? ` • Follow-up ${act.report_followup_date}` : ''}
+                                  </span>
+                                </div>
+                              )}
                             </td>
 
                             {/* Actions Column: Edit / Update, WhatsApp, Delete */}

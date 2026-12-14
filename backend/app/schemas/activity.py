@@ -62,8 +62,13 @@ class CustomerActivityCreate(BaseModel):
     referred_to_other_counter: bool = False
     referred_counter_note: Optional[str] = None
     is_random_visit: bool = False
+    has_report: bool = False
+    report_description: Optional[str] = None
+    report_images: Optional[List[str]] = None
+    report_followup_date: Optional[date] = None
+    report_followup_status: Optional[str] = "Pending"
 
-    @field_validator("dob", "anniversary", mode="before")
+    @field_validator("dob", "anniversary", "report_followup_date", mode="before")
     @classmethod
     def parse_optional_date(cls, v: Any) -> Optional[date]:
         if v is None or v == "" or (isinstance(v, str) and not v.strip()):
@@ -163,8 +168,13 @@ class CustomerActivityUpdate(BaseModel):
     referred_to_other_counter: Optional[bool] = None
     referred_counter_note: Optional[str] = None
     is_random_visit: Optional[bool] = None
+    has_report: Optional[bool] = None
+    report_description: Optional[str] = None
+    report_images: Optional[List[str]] = None
+    report_followup_date: Optional[date] = None
+    report_followup_status: Optional[str] = None
 
-    @field_validator("dob", "anniversary", mode="before")
+    @field_validator("dob", "anniversary", "report_followup_date", mode="before")
     @classmethod
     def parse_optional_date(cls, v: Any) -> Optional[date]:
         if v is None or v == "" or (isinstance(v, str) and not v.strip()):
@@ -247,11 +257,37 @@ class CustomerActivityResponse(BaseModel):
     manager_note: Optional[str] = None
     manager_note_by: Optional[str] = None
     manager_note_at: Optional[datetime] = None
+    has_report: bool = False
+    report_description: Optional[str] = None
+    report_images: Optional[List[str]] = None
+    report_followup_date: Optional[date] = None
+    report_followup_status: Optional[str] = "Pending"
+    report_followup_note: Optional[str] = None
+    report_followup_by: Optional[str] = None
+    report_followup_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
 
     class Config:
         from_attributes = True
+
+
+class ReportFollowupUpdate(BaseModel):
+    status: str = Field(default="Followed Up")  # Pending, Followed Up, Completed
+    note: Optional[str] = None
+    next_followup_date: Optional[date] = None
+
+    @field_validator("next_followup_date", mode="before")
+    @classmethod
+    def parse_next_followup_date(cls, v: Any) -> Optional[date]:
+        if v is None or v == "" or (isinstance(v, str) and not v.strip()):
+            return None
+        if isinstance(v, str):
+            try:
+                return date.fromisoformat(v.strip().split("T")[0])
+            except Exception:
+                return None
+        return v
 
 
 class CustomerApprovalAction(BaseModel):

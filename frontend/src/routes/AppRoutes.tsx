@@ -24,6 +24,7 @@ const AccountSettingsPage = lazy(() => import('../pages/manager-dashboard/accoun
 const ShowroomCustomerLogPage = lazy(() => import('../pages/manager-dashboard/customers/ShowroomCustomerLogPage').then(m => ({ default: m.ShowroomCustomerLogPage })));
 const OutdoorCustomerLeadsPage = lazy(() => import('../pages/manager-dashboard/outdoor/OutdoorCustomerLeadsPage').then(m => ({ default: m.OutdoorCustomerLeadsPage })));
 const PendingCustomerActivityPage = lazy(() => import('../pages/manager-dashboard/customers/PendingCustomerActivityPage').then(m => ({ default: m.PendingCustomerActivityPage })));
+const ManagerReportsPage = lazy(() => import('../pages/manager-dashboard/customers/ManagerReportsPage').then(m => ({ default: m.ManagerReportsPage })));
 const ManagerLeavesPage = lazy(() => import('../pages/manager-dashboard/leaves/ManagerLeavesPage').then(m => ({ default: m.ManagerLeavesPage })));
 const WhatsAppTemplatesPage = lazy(() => import('../pages/manager-dashboard/whatsapp/WhatsAppTemplatesPage').then(m => ({ default: m.WhatsAppTemplatesPage })));
 
@@ -58,6 +59,7 @@ const AdminGoogleReviewsPage = lazy(() => import('../pages/admin-dashboard/revie
 const AdminAttirePage = lazy(() => import('../pages/admin-dashboard/attire/AdminAttirePage').then(m => ({ default: m.AdminAttirePage })));
 const AdminGalleryPage = lazy(() => import('../pages/admin-dashboard/gallery/AdminGalleryPage').then(m => ({ default: m.AdminGalleryPage })));
 const AdminAuditLogsPage = lazy(() => import('../pages/admin-dashboard/audit/AdminAuditLogsPage').then(m => ({ default: m.AdminAuditLogsPage })));
+const AdminReportsPage = lazy(() => import('../pages/admin-dashboard/customers/AdminReportsPage').then(m => ({ default: m.AdminReportsPage })));
 const CustomerFeedbackFormPage = lazy(() => import('../pages/shared/feedback/CustomerFeedbackFormPage').then(m => ({ default: m.CustomerFeedbackFormPage })));
 const FeedbackFormResponsesPage = lazy(() => import('../pages/shared/feedback/FeedbackFormResponsesPage').then(m => ({ default: m.FeedbackFormResponsesPage })));
 import { TelecallerProtectedRoute } from './TelecallerProtectedRoute';
@@ -95,6 +97,7 @@ export const AppRoutes: React.FC = () => {
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/customer-logs" element={<ShowroomCustomerLogPage />} />
+            <Route path="/reports" element={<ManagerReportsPage />} />
             <Route path="/pending-customer-activity" element={<PendingCustomerActivityPage />} />
             <Route path="/leave-requests" element={<ManagerLeavesPage />} />
             <Route path="/customers" element={<CustomerActivityPage />} />
@@ -157,7 +160,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/admin/feedback-responses" element={<FeedbackFormResponsesPage />} />
             <Route path="/admin/attire" element={<AdminAttirePage />} />
             <Route path="/admin/gallery" element={<AdminGalleryPage />} />
-            <Route path="/admin/reports" element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="/admin/reports" element={<AdminReportsPage />} />
             <Route path="/admin/whatsapp" element={<WhatsAppTemplatesPage />} />
             <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />
             <Route path="/admin/settings" element={<Navigate to="/admin/dashboard" replace />} />

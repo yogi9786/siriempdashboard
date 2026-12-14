@@ -211,6 +211,14 @@ export interface CustomerActivity {
   reviewed_by_name?: string | null;
   sold_image_url?: string;
   notes?: string;
+  has_report?: boolean;
+  report_description?: string;
+  report_images?: string[];
+  report_followup_date?: string;
+  report_followup_status?: string;
+  report_followup_note?: string;
+  report_followup_by?: string;
+  report_followup_at?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -507,14 +515,29 @@ export interface SchemeReminderNotificationItem {
   employee_name?: string;
 }
 
+export interface ReportFollowupNotificationItem {
+  id: number;
+  customer_name: string;
+  phone_number?: string;
+  employee_name: string;
+  report_description?: string;
+  followup_date: string;
+  followup_date_raw?: string;
+  is_due_today_or_overdue?: boolean;
+  followup_status?: string;
+}
+
 export interface ManagerNotificationsResponse {
   total_count: number;
   pending_activities_count: number;
   note_reminders_count: number;
   scheme_reminders_count?: number;
+  pending_leaves_count?: number;
+  report_followup_reminders_count?: number;
   pending_activities: ManagerNotificationItemActivity[];
   note_reminders: ManagerNotificationItemNote[];
   scheme_reminders?: SchemeReminderNotificationItem[];
+  report_followup_reminders?: ReportFollowupNotificationItem[];
 }
 
 export interface OutdoorDuty {

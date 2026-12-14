@@ -416,6 +416,21 @@ def _apply_activity_update(record: CustomerActivity, update_data: CustomerActivi
         record.status = update_data.status
     if update_data.notes is not None:
         record.notes = update_data.notes
+    if update_data.has_report is not None:
+        record.has_report = bool(update_data.has_report)
+        if not record.has_report:
+            record.report_description = None
+            record.report_images = None
+            record.report_followup_date = None
+    if update_data.report_description is not None:
+        record.report_description = update_data.report_description.strip() or None
+    if update_data.report_images is not None:
+        clean_imgs = [str(u).strip() for u in update_data.report_images if str(u).strip()]
+        record.report_images = json.dumps(clean_imgs) if clean_imgs else None
+    if update_data.report_followup_date is not None:
+        record.report_followup_date = update_data.report_followup_date
+    if update_data.report_followup_status is not None:
+        record.report_followup_status = update_data.report_followup_status.strip() or "Pending"
 
     # Updating customer log sets status to PENDING so manager reviews and approves the updated record
     record.approval_status = "PENDING"
@@ -530,6 +545,18 @@ def _build_activity_response(
         manager_note=getattr(record, 'manager_note', None),
         manager_note_by=getattr(record, 'manager_note_by', None),
         manager_note_at=getattr(record, 'manager_note_at', None),
+        has_report=bool(getattr(record, 'has_report', False)),
+        report_description=getattr(record, 'report_description', None),
+        report_images=(
+            json.loads(record.report_images)
+            if getattr(record, 'report_images', None)
+            else []
+        ),
+        report_followup_date=getattr(record, 'report_followup_date', None),
+        report_followup_status=getattr(record, 'report_followup_status', None) or "Pending",
+        report_followup_note=getattr(record, 'report_followup_note', None),
+        report_followup_by=getattr(record, 'report_followup_by', None),
+        report_followup_at=getattr(record, 'report_followup_at', None),
         created_at=record.created_at,
         updated_at=record.updated_at,
     )

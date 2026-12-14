@@ -119,12 +119,12 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleMobile }) => {
   });
 
   return (
-    <header className="h-16 sm:h-18 bg-white border-b border-[#E4DFD4] px-3 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+    <header className="h-16 sm:h-18 bg-[#09090B] border-b border-[#27272A] px-3 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-md">
       {/* Left: Mobile Menu Toggle & Title */}
       <div className="flex items-center gap-2.5 sm:gap-3">
         <button
           onClick={onToggleMobile}
-          className="lg:hidden p-2 rounded-xl text-[#5E5A52] hover:bg-[#FAF8F3] border border-[#E4DFD4] transition-colors cursor-pointer"
+          className="lg:hidden p-2 rounded-xl text-[#D4D4D8] hover:text-white hover:bg-white/10 border border-[#27272A] transition-colors cursor-pointer"
           title="Open Menu"
         >
           <Menu className="w-5 h-5" />
@@ -132,16 +132,16 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleMobile }) => {
 
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#78350F] px-2 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FDE68A] flex items-center gap-1">
-              <Shield className="w-2.5 h-2.5" />
+            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#FDE68A] px-2 py-0.5 rounded-full bg-[#78350F]/40 border border-[#F59E0B]/40 flex items-center gap-1">
+              <Shield className="w-2.5 h-2.5 text-[#FBBF24]" />
               <span>Super Admin HQ</span>
             </span>
-            <span className="hidden md:inline-flex items-center gap-1 text-[11px] font-semibold text-[#8A8479]">
-              <Clock className="w-3 h-3 text-[#7E22CE]" />
+            <span className="hidden md:inline-flex items-center gap-1 text-[11px] font-semibold text-[#A1A1AA]">
+              <Clock className="w-3 h-3 text-[#C084FC]" />
               <span>{todayFormatted}</span>
             </span>
           </div>
-          <h2 className="text-xs sm:text-sm font-extrabold text-[#1D1D1B] tracking-tight hidden lg:block">
+          <h2 className="text-xs sm:text-sm font-extrabold text-white tracking-tight hidden lg:block">
             Siri Samruddhi Gold Palace — Admin Dashboard
           </h2>
         </div>
@@ -185,12 +185,12 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleMobile }) => {
                 fetchAdminNotifications();
               }
             }}
-            className="relative p-2 rounded-xl bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] hover:border-[#D8B4FE] text-[#5E5A52] hover:text-[#7E22CE] transition-all cursor-pointer shadow-2xs"
+            className="relative p-2 rounded-xl bg-[#18181B] hover:bg-[#27272A] border border-[#27272A] hover:border-[#A855F7]/60 text-[#D4D4D8] hover:text-[#E9D5FF] transition-all cursor-pointer shadow-2xs"
             title="Admin Notifications & Assignments"
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#EF4444] text-white text-[10px] font-black border border-white shadow-xs">
+              <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#EF4444] text-white text-[10px] font-black border border-[#09090B] shadow-xs">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
@@ -316,17 +316,17 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleMobile }) => {
         </div>
 
         {/* Super Admin Profile Pill */}
-        <div className="flex items-center gap-2 pl-2 border-l border-[#EBE6DC]">
+        <div className="flex items-center gap-2 pl-2 border-l border-[#27272A]">
           <div className="w-8 h-8 rounded-xl bg-linear-to-br from-[#78350F] to-[#D97706] text-white flex items-center justify-center font-extrabold text-xs shrink-0 shadow-2xs border border-[#FBBF24]/60">
             <Shield className="w-4 h-4 text-white" />
           </div>
           <div className="hidden xl:block text-left">
-            <p className="text-xs font-extrabold text-[#1D1D1B] leading-none">{user?.full_name || 'Super Admin'}</p>
-            <p className="text-[10px] text-[#78350F] font-bold leading-none mt-1">Enterprise Admin</p>
+            <p className="text-xs font-extrabold text-white leading-none">{user?.full_name || 'Super Admin'}</p>
+            <p className="text-[10px] text-[#E5C378] font-bold leading-none mt-1">Enterprise Admin</p>
           </div>
           <button
             onClick={() => setShowLogoutConfirm(true)}
-            className="p-1.5 rounded-lg text-[#8A8479] hover:text-[#DC2626] hover:bg-[#FEE2E2] transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg text-[#A1A1AA] hover:text-[#F87171] hover:bg-white/10 transition-colors cursor-pointer"
             title="Sign out"
           >
             <LogOut className="w-4 h-4" />

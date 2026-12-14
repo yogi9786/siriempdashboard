@@ -32,18 +32,22 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ className = '', 
         onClick={() => setIsOpen(!isOpen)}
         className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer shadow-2xs ${
           variant === 'header'
-            ? 'bg-white hover:bg-[#FAF5FF] border-[#D8B4FE] text-[#3B0764]'
+            ? 'bg-[#18181B] hover:bg-[#27272A] border-[#3F3F46] text-white'
             : 'bg-white hover:bg-[#FAF8F3] border-[#E4DFD4] text-[#1D1D1B]'
         }`}
       >
-        <div className="w-5 h-5 rounded-md bg-[#F3E8FF] border border-[#D8B4FE] flex items-center justify-center text-[#7E22CE] shrink-0">
+        <div className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
+          variant === 'header'
+            ? 'bg-[#3B0764] border-[#7E22CE]/60 text-[#D8B4FE]'
+            : 'bg-[#F3E8FF] border-[#D8B4FE] text-[#7E22CE]'
+        }`}>
           <Building2 className="w-3 h-3" />
         </div>
         <span className="truncate max-w-[95px] sm:max-w-[190px]">
           <span className="sm:hidden">{currentLabelMobile}</span>
           <span className="hidden sm:inline">{currentLabelDesktop}</span>
         </span>
-        <ChevronDown className={`w-3.5 h-3.5 text-[#7E22CE] transition-transform shrink-0 ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-3.5 h-3.5 transition-transform shrink-0 ${variant === 'header' ? 'text-[#C084FC]' : 'text-[#7E22CE]'} ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (

@@ -103,7 +103,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle, onOpenMobileMenu }
   return (
     <>
       {/* Merged Dark Grey Header Banner */}
-      <header className="h-16 sm:h-18 bg-[#18181B] px-3 sm:px-6 flex items-center justify-between sticky top-0 z-20 select-none border-b border-[#27272A]/50 gap-2">
+      <header className="h-16 sm:h-18 bg-black px-3 sm:px-6 flex items-center justify-between sticky top-0 z-20 select-none border-b border-[#27272A]/50 gap-2">
         {/* Left Section: Mobile Menu + Showroom Branch Indicator */}
         <div className="flex items-center gap-1.5 sm:gap-3.5 min-w-0 flex-1 sm:flex-initial">
           {handleMenuClick && (
@@ -177,7 +177,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle, onOpenMobileMenu }
             {showNotificationsPopover && (
               <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-16 sm:top-full mt-2 w-auto sm:w-96 max-w-[calc(100vw-24px)] bg-[#1F1F23] border border-[#3F3F46] rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
                 {/* Popover Header */}
-                <div className="px-4 py-3 bg-[#18181B] border-b border-[#2E2E33] flex items-center justify-between">
+                <div className="px-4 py-3 bg-black border-b border-[#2E2E33] flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Bell className="w-4 h-4 text-[#F59E0B]" />
                     <span className="text-xs font-black text-white uppercase tracking-wider">
@@ -427,7 +427,7 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle, onOpenMobileMenu }
                 </div>
 
                 {/* Popover Footer */}
-                <div className="px-3 py-2 bg-[#18181B] border-t border-[#2E2E33] flex items-center justify-between text-[11px]">
+                <div className="px-3 py-2 bg-black border-t border-[#2E2E33] flex items-center justify-between text-[11px]">
                   <span className="text-[#A1A1AA]">
                     {notifications?.total_count === 0 ? '✓ Everything is up to date' : `${notifications?.total_count} pending notifications`}
                   </span>

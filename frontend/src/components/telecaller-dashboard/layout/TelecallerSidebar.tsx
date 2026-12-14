@@ -44,9 +44,9 @@ export const TelecallerSidebar: React.FC<TelecallerSidebarProps> = ({ onCloseMob
   ];
 
   return (
-    <aside className="w-64 bg-[#18181B] text-white flex flex-col h-full border-r border-[#27272A] select-none shadow-2xs">
+    <aside className="w-64 bg-black text-white flex flex-col h-full border-r border-[#27272A] select-none shadow-2xs">
       {/* Brand Header */}
-      <div className="h-18 px-4 bg-[#18181B] flex items-center border-b border-[#27272A]">
+      <div className="h-18 px-4 bg-black flex items-center border-b border-[#27272A]">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-linear-to-br from-[#27272A] to-[#1F1F23] border border-[#C5A869]/50 p-1 flex items-center justify-center shrink-0 shadow-xs">
             <img
@@ -112,7 +112,7 @@ export const TelecallerSidebar: React.FC<TelecallerSidebarProps> = ({ onCloseMob
       </nav>
 
       {/* Footer */}
-      <div className="p-3 border-t border-[#27272A] bg-[#18181B]">
+      <div className="p-3 border-t border-[#27272A] bg-black">
         <div className="flex items-center justify-between px-2.5 py-2 bg-[#222226] rounded-xl border border-[#2E2E33]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-linear-to-br from-[#3B0764] to-[#7E22CE] text-white flex items-center justify-center font-extrabold text-xs shrink-0 border border-[#C084FC]/50">

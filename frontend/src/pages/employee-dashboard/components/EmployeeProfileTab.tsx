@@ -847,7 +847,7 @@ export const EmployeeProfileTab: React.FC<EmployeeProfileTabProps> = ({
                         alt={form.form_type}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
-                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#18181B]/85 text-[#E5C378] border border-white/10 backdrop-blur-xs">
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/85 text-[#E5C378] border border-white/10 backdrop-blur-xs">
                         {form.form_type}
                       </span>
                     </button>
@@ -907,7 +907,7 @@ export const EmployeeProfileTab: React.FC<EmployeeProfileTabProps> = ({
             className="relative bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-[#E4DFD4]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-3.5 bg-[#18181B] text-white">
+            <div className="flex items-center justify-between px-5 py-3.5 bg-black text-white">
               <span className="text-sm font-bold truncate pr-4">{previewTitle}</span>
               <div className="flex items-center gap-2">
                 <button

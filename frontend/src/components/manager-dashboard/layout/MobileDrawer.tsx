@@ -30,7 +30,7 @@ export const MobileDrawer: React.FC<MobileDrawerProps> = ({ isOpen, onClose }) =
       />
 
       {/* Drawer content with smooth slide animation */}
-      <div className="relative w-64 max-w-[85vw] bg-[#18181B] h-full shadow-2xl z-10 flex flex-col transition-transform duration-300 animate-in slide-in-from-left">
+      <div className="relative w-64 max-w-[85vw] bg-black h-full shadow-2xl z-10 flex flex-col transition-transform duration-300 animate-in slide-in-from-left">
         <button
           onClick={onClose}
           className="absolute top-3.5 right-3.5 text-[#A1A1AA] hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors z-20 cursor-pointer"

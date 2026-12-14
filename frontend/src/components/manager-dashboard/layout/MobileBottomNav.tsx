@@ -34,7 +34,7 @@ export const MobileBottomNav: React.FC = () => {
   ];
 
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 h-14 bg-[#18181B]/95 backdrop-blur-md border-t border-[#27272A] flex items-center justify-around px-0.5 z-30 select-none pb-safe shadow-lg">
+    <nav className="lg:hidden fixed bottom-0 left-0 right-0 h-14 bg-black/95 backdrop-blur-md border-t border-[#27272A] flex items-center justify-around px-0.5 z-30 select-none pb-safe shadow-lg">
       {items.map((item) => {
         const Icon = item.icon;
         const isPendingItem = item.path === '/pending-customer-activity';

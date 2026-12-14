@@ -75,7 +75,7 @@ export const TelecallerLayout: React.FC = () => {
       </div>
 
       <div className="flex-1 flex flex-col h-full overflow-hidden">
-        <header className="h-16 bg-[#18181B] border-b border-[#27272A] flex items-center justify-between px-4 sm:px-6 shrink-0 z-20 shadow-xs">
+        <header className="h-16 bg-black border-b border-[#27272A] flex items-center justify-between px-4 sm:px-6 shrink-0 z-20 shadow-xs">
           <div className="flex items-center gap-3">
             <button
               type="button"

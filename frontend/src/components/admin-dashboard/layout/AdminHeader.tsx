@@ -119,7 +119,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleMobile }) => {
   });
 
   return (
-    <header className="h-16 sm:h-18 bg-[#09090B] border-b border-[#27272A] px-3 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-md">
+    <header className="h-16 sm:h-18 bg-black border-b border-[#27272A] px-3 sm:px-6 flex items-center justify-between sticky top-0 z-30 shadow-md">
       {/* Left: Mobile Menu Toggle & Title */}
       <div className="flex items-center gap-2.5 sm:gap-3">
         <button

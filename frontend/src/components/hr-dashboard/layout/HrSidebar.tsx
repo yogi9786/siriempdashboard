@@ -68,9 +68,9 @@ export const HrSidebar: React.FC<HrSidebarProps> = ({ onCloseMobile }) => {
   }, []);
 
   return (
-    <aside className="w-64 bg-[#18181B] text-white flex flex-col h-full border-r border-[#27272A] select-none shadow-2xs">
+    <aside className="w-64 bg-black text-white flex flex-col h-full border-r border-[#27272A] select-none shadow-2xs">
       {/* Brand Header */}
-      <div className="h-18 px-4 bg-[#18181B] flex items-center border-b border-[#27272A]">
+      <div className="h-18 px-4 bg-black flex items-center border-b border-[#27272A]">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#27272A] to-[#1F1F23] border border-[#3F3F46] p-1 flex items-center justify-center shrink-0 shadow-xs">
             <img
@@ -446,7 +446,7 @@ export const HrSidebar: React.FC<HrSidebarProps> = ({ onCloseMobile }) => {
       </nav>
 
       {/* User Footer & Logout */}
-      <div className="p-3 border-t border-[#27272A] bg-[#18181B]">
+      <div className="p-3 border-t border-[#27272A] bg-black">
         <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-white/5 border border-white/10">
           <div className="min-w-0">
             <p className="text-xs font-bold text-white truncate">{user?.full_name || 'HR Manager'}</p>

@@ -39,9 +39,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   return (
-    <aside className="w-64 bg-[#18181B] text-white flex flex-col h-full border-r border-[#27272A] select-none shadow-2xs">
+    <aside className="w-64 bg-black text-white flex flex-col h-full border-r border-[#27272A] select-none shadow-2xs">
       {/* Brand Header with Divider below logo */}
-      <div className="h-18 px-4 bg-[#18181B] flex items-center border-b border-[#27272A]">
+      <div className="h-18 px-4 bg-black flex items-center border-b border-[#27272A]">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-linear-to-br from-[#27272A] to-[#1F1F23] border border-[#3F3F46] p-1 flex items-center justify-center shrink-0 shadow-xs">
             <img
@@ -487,7 +487,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
       </nav>
 
       {/* Manager User Footer on Dark Grey */}
-      <div className="p-3 border-t border-[#27272A] bg-[#18181B]">
+      <div className="p-3 border-t border-[#27272A] bg-black">
         <div className="flex items-center justify-between px-2.5 py-2 bg-[#222226] rounded-xl border border-[#2E2E33] shadow-xs">
           <NavLink
             to="/account"

@@ -1290,7 +1290,7 @@ export const EmployeePortalPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#F6F3EC] text-[#1D1D1B] flex flex-col font-sans selection:bg-[#526F91]/20 selection:text-[#1D1D1B]">
       {/* Top Navbar - Obsidian Charcoal Background matching Manager Sidebar */}
-      <header className="sticky top-0 z-40 bg-[#18181B] border-b border-[#27272A] px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 shadow-md">
+      <header className="sticky top-0 z-40 bg-black border-b border-[#27272A] px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 shadow-md">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
           {/* Brand Logo & Title */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -1325,7 +1325,7 @@ export const EmployeePortalPage: React.FC = () => {
               className="relative flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-[#27272A] hover:bg-[#3F3F46]/80 border border-[#3F3F46] text-white transition-all cursor-pointer shadow-2xs group shrink-0"
               title="Notifications: Manager attire checks & review approvals"
             >
-              <div className="relative flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-[#18181B] text-[#E5C378] group-hover:bg-[#3F3F46] transition-colors shrink-0">
+              <div className="relative flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-black text-[#E5C378] group-hover:bg-[#3F3F46] transition-colors shrink-0">
                 <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E5C378] group-hover:scale-110 transition-transform" />
                 {unreadCount > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 w-2 h-2 sm:w-2.5 sm:h-2.5 bg-[#EF4444] rounded-full ring-2 ring-[#18181B] animate-pulse" />
@@ -1353,7 +1353,7 @@ export const EmployeePortalPage: React.FC = () => {
               className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-[#27272A] hover:bg-[#3F3F46]/80 border border-[#3F3F46] shadow-2xs cursor-pointer transition-all group shrink-0"
               title="Click to view Review & Video Points Ledger"
             >
-              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-[#18181B] border border-[#3F3F46] text-[#E5C378] flex items-center justify-center font-black text-xs shadow-2xs group-hover:scale-105 transition-transform shrink-0">
+              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-black border border-[#3F3F46] text-[#E5C378] flex items-center justify-center font-black text-xs shadow-2xs group-hover:scale-105 transition-transform shrink-0">
                 <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-[#E5C378] text-[#E5C378]" />
               </div>
               <div className="text-left">

@@ -244,7 +244,7 @@ export const EmployeePayslipsTab: React.FC<EmployeePayslipsTabProps> = ({
                 </button>
               </div>
             </div>
-            <div className="p-4 flex-1 overflow-auto flex items-center justify-center bg-[#18181B]">
+            <div className="p-4 flex-1 overflow-auto flex items-center justify-center bg-black">
               {previewUrl.toLowerCase().split('?')[0].endsWith('.pdf') || previewUrl.toLowerCase().includes('.pdf') ? (
                 <div className="w-full flex flex-col items-center gap-3">
                   <object

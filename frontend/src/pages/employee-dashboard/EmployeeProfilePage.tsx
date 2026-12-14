@@ -42,7 +42,7 @@ export const EmployeeProfilePage: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FAF8F3] flex flex-col text-[#1D1D1B]">
       {/* Sticky Obsidian Header */}
-      <header className="sticky top-0 z-30 bg-[#18181B] text-white border-b border-[#27272A] shadow-sm">
+      <header className="sticky top-0 z-30 bg-black text-white border-b border-[#27272A] shadow-sm">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button

@@ -375,8 +375,8 @@ export const AdminCustomerPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#5E5A52] uppercase font-bold text-[11px]">
-                <tr>
+              <thead className="bg-black border-b border-[#27272A] text-white uppercase font-bold text-[11px]">
+                <tr className="divide-x divide-[#27272A]">
                   <th className="px-3 py-3 w-10 text-center">
                     <input
                       type="checkbox"
@@ -398,9 +398,9 @@ export const AdminCustomerPage: React.FC = () => {
                   <th className="px-4 py-3 text-right">Visit Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EBE6DC] font-medium">
+              <tbody className="divide-y divide-[#D6D0C4] font-medium">
                 {customers.map((c) => (
-                  <tr key={c.id} className={`hover:bg-[#FAF8F3] transition-colors ${selectedIds.has(c.id) ? 'bg-[#F0FDF4]/60' : ''}`}>
+                  <tr key={c.id} className={`divide-x divide-[#E6E1D6] align-top hover:bg-[#FAF8F3] transition-colors ${selectedIds.has(c.id) ? 'bg-[#F0FDF4]/60' : ''}`}>
                     <td className="px-3 py-3.5 text-center">
                       <input
                         type="checkbox"

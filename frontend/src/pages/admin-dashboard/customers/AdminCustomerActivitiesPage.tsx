@@ -551,8 +551,8 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
           {/* Desktop Table View (>= md) */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#5E5A52] uppercase font-bold text-[11px]">
-                <tr>
+              <thead className="bg-black border-b border-[#27272A] text-white uppercase font-bold text-[11px]">
+                <tr className="divide-x divide-[#27272A]">
                   <th className="px-4 py-3">Date</th>
                   <th className="px-4 py-3">Customer Info</th>
                   <th className="px-4 py-3">Showroom Branch</th>
@@ -566,7 +566,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                   <th className="px-4 py-3 text-right">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EBE6DC] font-medium">
+              <tbody className="divide-y divide-[#D6D0C4] font-medium">
                 {filteredActivities.map((a) => {
                   const count = a.customers_count || 1;
                   const customerItems = parseCustomerBreakdown(
@@ -584,7 +584,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                   );
 
                   return (
-                    <tr key={a.id} className="hover:bg-[#FAF5FF] transition-colors">
+                    <tr key={a.id} className="divide-x divide-[#E6E1D6] align-top hover:bg-[#FAF5FF] transition-colors">
                       <td className="px-4 py-3.5 text-[#8A8479] font-mono whitespace-nowrap">
                         <div className="flex items-center gap-1.5 font-bold text-[#1D1D1B]">
                           <Calendar className="w-3.5 h-3.5 text-[#8A8479]" />

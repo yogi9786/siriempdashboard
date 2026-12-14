@@ -467,7 +467,7 @@ export const HrCustomersPage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#FAF8F3] border-b border-[#EBE6DC] text-[#6B6559] uppercase font-bold text-[10px] tracking-wider">
+              <tr className="bg-black border-b border-[#27272A] text-white uppercase font-bold text-[10px] tracking-wider divide-x divide-[#27272A]">
                 {/* Select All Checkbox */}
                 <th className="px-4 py-3.5 w-10 text-center">
                   <input
@@ -488,7 +488,7 @@ export const HrCustomersPage: React.FC = () => {
                 <th className="px-5 py-3.5 text-right">View</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F0ECE1]">
+            <tbody className="divide-y divide-[#D6D0C4]">
               {isLoading ? (
                 <tr>
                   <td colSpan={9} className="px-5 py-12 text-center text-[#8A8479]">
@@ -513,7 +513,7 @@ export const HrCustomersPage: React.FC = () => {
                   return (
                     <tr
                       key={act.id}
-                      className={`hover:bg-[#FAF9F5] transition-colors ${
+                      className={`divide-x divide-[#E6E1D6] align-top hover:bg-[#FAF9F5] transition-colors ${
                         isSelected ? 'bg-[#E8F4EE]/40' : ''
                       }`}
                     >

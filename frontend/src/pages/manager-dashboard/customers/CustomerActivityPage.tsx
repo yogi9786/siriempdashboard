@@ -980,8 +980,8 @@ export const CustomerActivityPage: React.FC = () => {
           {/* Desktop Table View (>= md) */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#8A8479] uppercase font-bold text-[11px] tracking-wider">
-                <tr>
+              <thead className="bg-black border-b border-[#27272A] text-white uppercase font-bold text-[11px] tracking-wider">
+                <tr className="divide-x divide-[#27272A]">
                   <th className="px-4 py-3.5 w-10 text-center">
                     <input
                       type="checkbox"
@@ -1004,7 +1004,7 @@ export const CustomerActivityPage: React.FC = () => {
                   <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F0EFEA] font-medium">
+              <tbody className="divide-y divide-[#D6D0C4] font-medium">
                 {filteredActivities.map((act) => {
                   const customerItems = parseCustomerBreakdown(
                     act.breakdown,
@@ -1023,7 +1023,7 @@ export const CustomerActivityPage: React.FC = () => {
                   return (
                     <tr
                       key={act.id}
-                      className={`hover:bg-[#F0F4F8] transition-colors ${
+                      className={`divide-x divide-[#E6E1D6] align-top hover:bg-[#F0F4F8] transition-colors ${
                         selectedIds.has(act.id) ? 'bg-[#F0FDF4]/60' : ''
                       }`}
                     >

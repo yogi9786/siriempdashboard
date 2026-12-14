@@ -1256,9 +1256,9 @@ export const PendingCustomerActivityPage: React.FC = () => {
 
             {/* Tablet & Desktop Table (hidden sm:block) */}
             <div className="hidden sm:block overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left text-xs text-[#1D1D1B]">
-              <thead className="bg-[#FAF8F3] text-[#6B6559] uppercase font-bold text-[11px] tracking-wider border-b border-[#E4DFD4]">
-                <tr>
+              <table className="w-full min-w-[850px] text-left text-xs text-[#1D1D1B] border-collapse">
+              <thead className="bg-black text-white uppercase font-bold text-[11px] tracking-wider border-b border-[#27272A]">
+                <tr className="divide-x divide-[#27272A]">
                   <th className="px-4 py-3.5">Activity Date</th>
                   <th className="px-4 py-3.5">Submitted By Staff</th>
                   <th className="px-4 py-3.5">Customer Details</th>
@@ -1268,7 +1268,7 @@ export const PendingCustomerActivityPage: React.FC = () => {
                   <th className="px-4 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EFECE3]">
+              <tbody className="divide-y divide-[#D6D0C4]">
                 {filteredActivities.map((act) => {
                   const subrecords = getSubrecordDetails(act.breakdown);
                   const isPending = act.approval_status === 'PENDING';
@@ -1279,7 +1279,7 @@ export const PendingCustomerActivityPage: React.FC = () => {
                   return (
                     <tr
                       key={act.id}
-                      className="hover:bg-[#FAF9F5] transition-colors group"
+                      className="divide-x divide-[#E6E1D6] align-top hover:bg-[#FAF9F5] transition-colors group"
                     >
                       {/* Date */}
                       <td className="px-4 py-3.5 whitespace-nowrap">

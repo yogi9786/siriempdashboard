@@ -36,30 +36,30 @@ export const EmployeePayslipsTab: React.FC<EmployeePayslipsTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Tab Header */}
-      <div className="bg-white border border-[#E4DFD4] rounded-3xl p-5 sm:p-7 shadow-[0_4px_18px_rgba(40,35,25,0.045)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-black border border-[#27272A] text-white rounded-3xl p-5 sm:p-7 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full bg-[#E8F4EE] border border-[#C5E3D5] text-[#21845F] flex items-center gap-1.5">
+            <span className="text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full bg-[#064E3B]/60 border border-[#10B981]/40 text-[#6EE7B7] flex items-center gap-1.5">
               <Receipt className="w-3.5 h-3.5" />
               <span>Official Salary Records</span>
             </span>
           </div>
-          <h3 className="text-xl sm:text-2xl font-black text-[#1D1D1B] tracking-tight">
+          <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
             My Salary Slips
           </h3>
-          <p className="text-xs text-[#6B6559] mt-0.5">
+          <p className="text-xs text-[#D4D4D8] mt-0.5">
             View and download your monthly salary slips issued by the HR department.
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="px-3 py-1.5 rounded-full bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-mono font-bold text-[#5E5A52]">
+          <span className="px-3 py-1.5 rounded-full bg-[#18181B] border border-[#27272A] text-xs font-mono font-bold text-[#E5C378]">
             Total Slips: {payslips.length}
           </span>
           <button
             type="button"
             onClick={onRefresh}
-            className="p-2 rounded-xl bg-white border border-[#E4DFD4] hover:bg-[#FAF8F3] text-[#5E5A52] transition-colors cursor-pointer shadow-2xs"
+            className="p-2 rounded-xl bg-[#18181B] border border-[#27272A] hover:bg-[#27272A] text-[#D4D4D8] hover:text-white transition-colors cursor-pointer shadow-2xs"
             title="Refresh pay slips"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />

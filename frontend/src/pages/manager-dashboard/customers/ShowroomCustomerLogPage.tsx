@@ -704,20 +704,20 @@ export const ShowroomCustomerLogPage: React.FC = () => {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#5E5A52] uppercase font-bold text-[10px] tracking-wider">
-                <tr>
+              <thead className="bg-black border-b border-[#27272A] text-white uppercase font-bold text-[10px] tracking-wider">
+                <tr className="divide-x divide-[#27272A]">
                   <th className="px-4 py-3.5">Customer Contact & Dates</th>
                   <th className="px-4 py-3.5">Attending Salesperson</th>
                   <th className="px-4 py-3.5 whitespace-nowrap">Showroom Outcome / Value</th>
                   <th className="px-4 py-3.5">Enrolled Jewellery Scheme</th>
                   <th className="px-4 py-3.5">Google Review / Feedback</th>
                   <th className="px-4 py-3.5">Interaction Notes</th>
-                  <th className="px-4 py-3.5 text-right sticky right-0 bg-[#FAF8F3] shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)]">Actions</th>
+                  <th className="px-4 py-3.5 text-right sticky right-0 bg-black shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.2)]">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EBE6DC] font-medium text-[#1D1D1B]">
+              <tbody className="divide-y divide-[#D6D0C4] font-medium text-[#1D1D1B]">
                 {filteredRows.map((row) => (
-                  <tr key={row.rowKey} className="hover:bg-[#FAF9F6] transition-colors group">
+                  <tr key={row.rowKey} className="divide-x divide-[#E6E1D6] align-top hover:bg-[#FAF8F3] transition-colors group">
                     {/* 1. Customer Details */}
                     <td className="px-4 py-3.5 align-top">
                       <div className="font-extrabold text-[#1D1D1B] text-sm flex items-center gap-1.5">

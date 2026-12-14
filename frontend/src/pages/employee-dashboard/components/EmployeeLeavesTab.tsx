@@ -81,18 +81,18 @@ export const EmployeeLeavesTab: React.FC<EmployeeLeavesTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="bg-white border border-[#E4DFD4] rounded-3xl p-5 sm:p-7 shadow-[0_4px_18px_rgba(40,35,25,0.045)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-black border border-[#27272A] text-white rounded-3xl p-5 sm:p-7 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#D97706] flex items-center gap-1.5">
+            <span className="text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full bg-[#78350F]/40 border border-[#F59E0B]/40 text-[#FDE68A] flex items-center gap-1.5">
               <CalendarDays className="w-3.5 h-3.5" />
-              <span>Leave Application & Tracking</span>
+              <span>Leave Application &amp; Tracking</span>
             </span>
           </div>
-          <h3 className="text-xl sm:text-2xl font-black text-[#1D1D1B] tracking-tight">
-            Leave Updates & Requests
+          <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            Leave Updates &amp; Requests
           </h3>
-          <p className="text-xs text-[#6B6559] mt-0.5">
+          <p className="text-xs text-[#D4D4D8] mt-0.5">
             Submit upcoming planned leaves. Your showroom manager and HR will be notified immediately for approval.
           </p>
         </div>
@@ -100,7 +100,7 @@ export const EmployeeLeavesTab: React.FC<EmployeeLeavesTabProps> = ({
         <button
           type="button"
           onClick={onRefresh}
-          className="p-2.5 rounded-xl bg-white border border-[#E4DFD4] hover:bg-[#FAF8F3] text-[#5E5A52] transition-colors self-start sm:self-auto cursor-pointer shadow-2xs"
+          className="p-2.5 rounded-xl bg-[#18181B] border border-[#27272A] hover:bg-[#27272A] text-[#D4D4D8] hover:text-white transition-colors self-start sm:self-auto cursor-pointer shadow-2xs"
           title="Refresh leave requests"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
@@ -183,7 +183,7 @@ export const EmployeeLeavesTab: React.FC<EmployeeLeavesTabProps> = ({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3 px-4 rounded-xl bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-extrabold shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50"
+              className="w-full py-3 px-4 rounded-xl bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-extrabold shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2 active:scale-[0.99] disabled:opacity-50"
             >
               {isSubmitting ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />

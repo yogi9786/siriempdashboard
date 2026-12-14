@@ -1403,16 +1403,16 @@ export const EmployeePortalPage: React.FC = () => {
       <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 lg:p-8 space-y-4 sm:space-y-6">
         {/* Welcome Colored Hero Banner + Metric Strip */}
         <div className="relative bg-white border border-[#E4DFD4] rounded-3xl shadow-sm overflow-hidden text-[#1D1D1B]">
-          {/* Colored Welcome Banner Section (Obsidian & Champagne Gold matching Manager Theme) */}
-          <div className="relative overflow-hidden bg-linear-to-br from-[#18181B] via-[#27272A] to-[#1E293B] text-white p-5 sm:p-7 lg:p-8 border-b border-[#E4DFD4]">
+          {/* Pure Black Welcome Banner Section */}
+          <div className="relative overflow-hidden bg-black text-white p-5 sm:p-7 lg:p-8 border-b border-[#27272A]">
             {/* Subtle Ambient Champagne & Slate Highlights */}
-            <div className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full bg-[#C6A45C]/12 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-20 -left-10 w-64 h-64 rounded-full bg-[#526F91]/18 blur-3xl" />
+            <div className="pointer-events-none absolute -top-16 -right-12 w-56 h-56 rounded-full bg-[#C6A45C]/10 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-20 -left-10 w-64 h-64 rounded-full bg-[#7E22CE]/12 blur-3xl" />
 
             <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
               <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
                 {/* Staff Monogram Avatar */}
-                <div className="hidden xs:flex w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#27272A] border border-[#C6A45C]/50 text-[#E5C378] font-black text-lg sm:text-xl items-center justify-center shrink-0 shadow-inner">
+                <div className="hidden xs:flex w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-black border border-[#C6A45C]/60 text-[#E5C378] font-black text-lg sm:text-xl items-center justify-center shrink-0 shadow-inner">
                   {user?.full_name?.charAt(0) || 'E'}
                 </div>
 
@@ -1425,7 +1425,7 @@ export const EmployeePortalPage: React.FC = () => {
                       <span>{selectedBranch?.name || user?.branch_name || 'Showroom'}</span>
                     </span>
 
-                    <span className="text-[11px] sm:text-xs font-bold text-[#E5C378] px-3 py-1 rounded-full bg-[#27272A]/85 border border-[#C6A45C]/45 flex items-center gap-1.5 shadow-2xs">
+                    <span className="text-[11px] sm:text-xs font-bold text-[#E5C378] px-3 py-1 rounded-full bg-black border border-[#C6A45C]/50 flex items-center gap-1.5 shadow-2xs">
                       <Sparkles className="w-3.5 h-3.5 text-[#E5C378] shrink-0" />
                       <span>Employee Dashboard</span>
                     </span>
@@ -1633,17 +1633,17 @@ export const EmployeePortalPage: React.FC = () => {
 
         {/* Tab Selection & Main Action Header */}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 border-b border-[#E6E1D6] pb-4">
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap xl:flex-nowrap items-stretch sm:items-center gap-2 p-2 bg-white border border-[#E4DFD4] rounded-2xl shadow-xs w-full lg:w-auto">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap xl:flex-nowrap items-stretch sm:items-center gap-2 p-2 bg-black border border-[#27272A] rounded-2xl shadow-sm w-full lg:w-auto">
             {[
               {
                 id: 'CUSTOMERS' as const,
                 label: 'Customer Logs',
                 count: dashboardSummary?.total_customer_activities ?? customerActivities.length,
                 icon: Users,
-                activeCls: 'bg-[#1D1D1B] text-white border-[#1D1D1B] shadow-sm',
-                inactiveCls: 'bg-[#FAF8F5] text-[#4B473F] border-[#EAE4D7] hover:bg-[#F4EEDC]/70 hover:text-[#1D1D1B] hover:border-[#DFCFA6]',
-                badgeActiveCls: 'bg-[#E5C378] text-[#18181B]',
-                badgeInactiveCls: 'bg-[#F4EEDC] text-[#9A782F] border border-[#DFCFA6]',
+                activeCls: 'bg-[#0F766E] text-white border-[#0F766E] shadow-sm',
+                inactiveCls: 'bg-[#F0FDFA] text-[#115E59] border-[#99F6E4] hover:bg-[#CCFBF1] hover:border-[#5EEAD4]',
+                badgeActiveCls: 'bg-white/20 text-white',
+                badgeInactiveCls: 'bg-white text-[#115E59] border border-[#99F6E4]',
                 onSelect: () => setActiveTab('CUSTOMERS'),
               },
               {
@@ -1651,10 +1651,10 @@ export const EmployeePortalPage: React.FC = () => {
                 label: 'Review Points',
                 count: `🏆 ${dashboardSummary?.total_points ?? 0}`,
                 icon: Award,
-                activeCls: 'bg-[#9A782F] text-white border-[#9A782F] shadow-sm',
-                inactiveCls: 'bg-[#FAF8F5] text-[#4B473F] border-[#EAE4D7] hover:bg-[#F4EEDC] hover:text-[#6E531A] hover:border-[#DFCFA6]',
+                activeCls: 'bg-[#0F766E] text-white border-[#0F766E] shadow-sm',
+                inactiveCls: 'bg-[#F0FDFA] text-[#115E59] border-[#99F6E4] hover:bg-[#CCFBF1] hover:border-[#5EEAD4]',
                 badgeActiveCls: 'bg-white/20 text-white',
-                badgeInactiveCls: 'bg-[#F4EEDC] text-[#9A782F] border border-[#DFCFA6]',
+                badgeInactiveCls: 'bg-white text-[#115E59] border border-[#99F6E4]',
                 onSelect: () => setActiveTab('REVIEWS'),
               },
               {
@@ -1662,10 +1662,10 @@ export const EmployeePortalPage: React.FC = () => {
                 label: 'Outdoor Entry',
                 count: dashboardSummary?.total_outdoor_customers ?? (outdoorCustomersList.length || (outdoorDuty?.customers?.length ?? 0)),
                 icon: Compass,
-                activeCls: 'bg-[#23815F] text-white border-[#23815F] shadow-sm',
-                inactiveCls: 'bg-[#FAF8F5] text-[#4B473F] border-[#EAE4D7] hover:bg-[#E8F4EE] hover:text-[#166534] hover:border-[#C5E3D5]',
+                activeCls: 'bg-[#0F766E] text-white border-[#0F766E] shadow-sm',
+                inactiveCls: 'bg-[#F0FDFA] text-[#115E59] border-[#99F6E4] hover:bg-[#CCFBF1] hover:border-[#5EEAD4]',
                 badgeActiveCls: 'bg-white/20 text-white',
-                badgeInactiveCls: 'bg-[#E8F4EE] text-[#23815F] border border-[#C5E3D5]',
+                badgeInactiveCls: 'bg-white text-[#115E59] border border-[#99F6E4]',
                 onSelect: () => setActiveTab('OUTDOOR'),
               },
               {
@@ -1673,10 +1673,10 @@ export const EmployeePortalPage: React.FC = () => {
                 label: 'Pay Slips',
                 count: myPayslips.length,
                 icon: Receipt,
-                activeCls: 'bg-[#21845F] text-white border-[#21845F] shadow-sm',
-                inactiveCls: 'bg-[#FAF8F5] text-[#4B473F] border-[#EAE4D7] hover:bg-[#E8F4EE] hover:text-[#166534] hover:border-[#C5E3D5]',
+                activeCls: 'bg-[#0F766E] text-white border-[#0F766E] shadow-sm',
+                inactiveCls: 'bg-[#F0FDFA] text-[#115E59] border-[#99F6E4] hover:bg-[#CCFBF1] hover:border-[#5EEAD4]',
                 badgeActiveCls: 'bg-white/20 text-white',
-                badgeInactiveCls: 'bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]',
+                badgeInactiveCls: 'bg-white text-[#115E59] border border-[#99F6E4]',
                 onSelect: () => {
                   setActiveTab('PAYSLIPS');
                   fetchMyPayslips();
@@ -1687,10 +1687,10 @@ export const EmployeePortalPage: React.FC = () => {
                 label: 'Leave Update',
                 count: myLeaves.length,
                 icon: CalendarDays,
-                activeCls: 'bg-[#B97855] text-white border-[#B97855] shadow-sm',
-                inactiveCls: 'bg-[#FAF8F5] text-[#4B473F] border-[#EAE4D7] hover:bg-[#FAF1EC] hover:text-[#7D492D] hover:border-[#ECCFC0]',
+                activeCls: 'bg-[#0F766E] text-white border-[#0F766E] shadow-sm',
+                inactiveCls: 'bg-[#F0FDFA] text-[#115E59] border-[#99F6E4] hover:bg-[#CCFBF1] hover:border-[#5EEAD4]',
                 badgeActiveCls: 'bg-white/20 text-white',
-                badgeInactiveCls: 'bg-[#FAF1EC] text-[#9A5B39] border border-[#ECCFC0]',
+                badgeInactiveCls: 'bg-white text-[#115E59] border border-[#99F6E4]',
                 onSelect: () => {
                   setActiveTab('LEAVES');
                   fetchMyLeaves();
@@ -1777,157 +1777,89 @@ export const EmployeePortalPage: React.FC = () => {
         {/* ------------------------------------------------------------------- */}
         {activeTab === 'CUSTOMERS' && (
           <div className="space-y-4">
-            {/* Unified Mobile-First Customer Filters & Search Card */}
-            <div className="bg-white border border-[#E4DFD4] rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3.5">
-              {/* Row 1: Search Input & Approval Quick Tabs */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div className="relative w-full lg:max-w-sm">
-                  <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#526F91]" />
+            {/* Unified Single-Row Customer Filters & Search Card */}
+            <div className="bg-white border border-[#E4DFD4] rounded-2xl p-3 sm:p-3.5 shadow-xs">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                <div className="relative w-full lg:max-w-xs">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#526F91]" />
                   <input
                     type="text"
-                    placeholder="Search customer name, phone, notes..."
+                    placeholder="Search customer, phone, notes..."
                     value={customerSearch}
                     onChange={(e) => setCustomerSearch(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && fetchCustomerActivities()}
-                    className="w-full min-h-[42px] pl-10 pr-9 py-2 bg-[#FAF8F5] border border-[#D5CFC2] rounded-xl text-xs font-medium text-[#1D1D1B] placeholder-[#8A8479] focus:outline-hidden focus:border-[#526F91] focus:ring-2 focus:ring-[#526F91]/15 shadow-2xs"
+                    className="w-full min-h-[36px] pl-8 pr-8 py-1.5 bg-[#FAF8F5] border border-[#D5CFC2] rounded-xl text-xs font-medium text-[#1D1D1B] placeholder-[#8A8479] focus:outline-hidden focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 shadow-2xs"
                   />
                   {customerSearch && (
                     <button
                       type="button"
                       onClick={() => setCustomerSearch('')}
                       aria-label="Clear search"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#8A8479] hover:text-[#1D1D1B] hover:bg-[#E6E1D6]/60 cursor-pointer"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#8A8479] hover:text-[#1D1D1B] hover:bg-[#E6E1D6]/60 cursor-pointer"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="w-3 h-3" />
                     </button>
                   )}
                 </div>
 
-                {/* Approval Filter Pills (2x2 Grid on Mobile, Single Row on Desktop) */}
-                <div className="space-y-1.5 lg:space-y-0 lg:flex lg:items-center lg:gap-2">
-                  <span className="text-[10px] font-black text-[#5E5A52] uppercase tracking-wider flex items-center gap-1 shrink-0">
-                    <CheckCircle2 className="w-3 h-3 text-[#526F91]" />
-                    <span>Approval:</span>
-                  </span>
-                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
-                    {[
-                      { id: 'ALL', label: `All (${dashboardSummary?.total_customer_activities ?? customerActivities.length})`, active: 'bg-[#1D1D1B] text-white border-[#1D1D1B] shadow-xs', inactive: 'bg-[#FAF8F5] text-[#5E5A52] border-[#E4DFD4] hover:bg-white' },
-                      { id: 'PENDING', label: `Pending Review (${dashboardSummary?.pending_customer_activities ?? 0})`, active: 'bg-[#B97855] text-white border-[#B97855] shadow-xs', inactive: 'bg-[#FAF1EC] text-[#9A5B39] border-[#ECCFC0] hover:bg-[#F5E5DC]' },
-                      { id: 'APPROVED', label: `Approved (${dashboardSummary?.approved_customer_activities ?? 0})`, active: 'bg-[#21845F] text-white border-[#21845F] shadow-xs', inactive: 'bg-[#E8F4EE] text-[#166534] border-[#C5E3D5] hover:bg-[#D1FAE5]' },
-                      { id: 'REJECTED', label: `Rejected (${dashboardSummary?.rejected_customer_activities ?? 0})`, active: 'bg-[#C24141] text-white border-[#C24141] shadow-xs', inactive: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA] hover:bg-[#FEE2E2]' },
-                    ].map((tab) => {
-                      const isSel = customerApprovalFilter === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setCustomerApprovalFilter(tab.id as any)}
-                          className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer whitespace-nowrap flex items-center justify-center ${
-                            isSel ? `${tab.active} font-black` : tab.inactive
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      );
-                    })}
+                {/* Compact Filter Buttons in Single Row */}
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F0FDFA] border border-[#99F6E4] text-[#115E59] shadow-2xs">
+                    <Filter className="w-3 h-3 text-[#0F766E] shrink-0" />
+                    <span className="text-[10px] font-black uppercase tracking-wider">Filter:</span>
+                    <select
+                      value={customerApprovalFilter}
+                      onChange={(e) => setCustomerApprovalFilter(e.target.value as any)}
+                      aria-label="Filter by Approval Status"
+                      className="bg-transparent text-[11px] font-extrabold text-[#115E59] focus:outline-hidden cursor-pointer pr-0.5"
+                    >
+                      <option value="ALL">
+                        All ({dashboardSummary?.total_customer_activities ?? customerActivities.length})
+                      </option>
+                      <option value="PENDING">
+                        Pending ({dashboardSummary?.pending_customer_activities ?? 0})
+                      </option>
+                      <option value="APPROVED">
+                        Approved ({dashboardSummary?.approved_customer_activities ?? 0})
+                      </option>
+                      <option value="REJECTED">
+                        Rejected ({dashboardSummary?.rejected_customer_activities ?? 0})
+                      </option>
+                    </select>
                   </div>
-                </div>
-              </div>
 
-              {/* Row 2: Customer Status Wrapping Chips (All Options Visible Without Side-Scroll) */}
-              <div className="pt-2.5 border-t border-[#F0ECE1] space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-black text-[#1D1D1B] uppercase tracking-wider flex items-center gap-1.5">
-                    <Filter className="w-3.5 h-3.5 text-[#526F91]" />
-                    <span>Customer Status</span>
-                  </span>
-                  {customerStatusFilter !== 'ALL' && (
+                  <div className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FAF8F3] border border-[#E4DFD4] text-[#1D1D1B] shadow-2xs">
+                    <Filter className="w-3 h-3 text-[#0F766E] shrink-0" />
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#5E5A52]">Status:</span>
+                    <select
+                      value={customerStatusFilter}
+                      onChange={(e) => setCustomerStatusFilter(e.target.value as any)}
+                      aria-label="Filter by Customer Status"
+                      className="bg-transparent text-[11px] font-extrabold text-[#1D1D1B] focus:outline-hidden cursor-pointer pr-0.5"
+                    >
+                      <option value="ALL">All Statuses</option>
+                      <option value="Sold">Sold</option>
+                      <option value="Exchange">Exchange</option>
+                      <option value="In Hold">In Hold / Follow Up</option>
+                      <option value="Interested">Interested</option>
+                      <option value="Lost">Lost</option>
+                      <option value="Window Shopping">Window Shopping</option>
+                      <option value="Outdoor Marketing">Outdoor Marketing</option>
+                    </select>
+                  </div>
+
+                  {(customerStatusFilter !== 'ALL' || customerApprovalFilter !== 'ALL') && (
                     <button
                       type="button"
-                      onClick={() => setCustomerStatusFilter('ALL')}
-                      className="text-[11px] font-bold text-[#526F91] hover:underline cursor-pointer"
+                      onClick={() => {
+                        setCustomerStatusFilter('ALL');
+                        setCustomerApprovalFilter('ALL');
+                      }}
+                      className="text-[11px] font-bold text-[#0F766E] hover:underline cursor-pointer px-1"
                     >
-                      Reset Filter
+                      Reset
                     </button>
                   )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  {[
-                    {
-                      id: 'ALL',
-                      label: 'All Statuses',
-                      dotCls: 'bg-[#526F91]',
-                      activeCls: 'bg-[#1D1D1B] text-white border-[#1D1D1B] shadow-xs',
-                      inactiveCls: 'bg-[#FAF8F5] text-[#4B473F] border-[#D5CFC2] hover:bg-[#FAF8F3]',
-                    },
-                    {
-                      id: 'Sold',
-                      label: 'Sold',
-                      dotCls: 'bg-[#21845F]',
-                      activeCls: 'bg-[#21845F] text-white border-[#21845F] shadow-xs',
-                      inactiveCls: 'bg-[#E8F4EE] text-[#166534] border-[#C5E3D5] hover:bg-[#D1FAE5]',
-                    },
-                    {
-                      id: 'Exchange',
-                      label: 'Exchange (Gold/Diamond/Silver)',
-                      dotCls: 'bg-[#526F91]',
-                      activeCls: 'bg-[#526F91] text-white border-[#526F91] shadow-xs',
-                      inactiveCls: 'bg-[#EDF2F8] text-[#3B5574] border-[#C6D4E3] hover:bg-[#E2EAF3]',
-                    },
-                    {
-                      id: 'In Hold',
-                      label: 'In Hold / Follow Up',
-                      dotCls: 'bg-[#B97855]',
-                      activeCls: 'bg-[#B97855] text-white border-[#B97855] shadow-xs',
-                      inactiveCls: 'bg-[#FAF1EC] text-[#9A5B39] border-[#ECCFC0] hover:bg-[#F5E5DC]',
-                    },
-                    {
-                      id: 'Interested',
-                      label: 'Interested',
-                      dotCls: 'bg-[#9A782F]',
-                      activeCls: 'bg-[#9A782F] text-white border-[#9A782F] shadow-xs',
-                      inactiveCls: 'bg-[#F4EEDC] text-[#7D6124] border-[#DFCFA6] hover:bg-[#ECE3C8]',
-                    },
-                    {
-                      id: 'Lost',
-                      label: 'Lost',
-                      dotCls: 'bg-[#C24141]',
-                      activeCls: 'bg-[#C24141] text-white border-[#C24141] shadow-xs',
-                      inactiveCls: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA] hover:bg-[#FEE2E2]',
-                    },
-                    {
-                      id: 'Window Shopping',
-                      label: 'Window Shopping',
-                      dotCls: 'bg-[#5E5A52]',
-                      activeCls: 'bg-[#5E5A52] text-white border-[#5E5A52] shadow-xs',
-                      inactiveCls: 'bg-[#F4F1EA] text-[#4B473F] border-[#E4DFD4] hover:bg-[#EBE6DC]',
-                    },
-                    {
-                      id: 'Outdoor Marketing',
-                      label: 'Outdoor Marketing',
-                      dotCls: 'bg-[#23815F]',
-                      activeCls: 'bg-[#23815F] text-white border-[#23815F] shadow-xs',
-                      inactiveCls: 'bg-[#E8F4EE] text-[#1B694C] border-[#A7F3D0] hover:bg-[#D1FAE5]',
-                    },
-                  ].map((sTab) => {
-                    const isSelected = customerStatusFilter === sTab.id;
-                    return (
-                      <button
-                        key={sTab.id}
-                        type="button"
-                        onClick={() => setCustomerStatusFilter(sTab.id as any)}
-                        className={`min-h-[36px] px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                          isSelected
-                            ? `${sTab.activeCls} font-black scale-[1.01]`
-                            : `${sTab.inactiveCls} font-bold`
-                        }`}
-                      >
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${isSelected ? 'bg-white' : sTab.dotCls}`} />
-                        <span>{sTab.label}</span>
-                      </button>
-                    );
-                  })}
                 </div>
               </div>
             </div>
@@ -2197,22 +2129,22 @@ export const EmployeePortalPage: React.FC = () => {
                 </div>
 
                 {/* Tablet & Desktop Table View (hidden md:block) */}
-                <div className="hidden md:block bg-white border border-[#E6E1D6] rounded-3xl overflow-hidden shadow-xs">
+                <div className="hidden md:block bg-white border border-[#D6D0C4] rounded-2xl overflow-hidden shadow-xs">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-[#1D1D1B]">
-                    <thead className="bg-[#FAF8F3] text-[#5E5A52] uppercase font-bold text-[11px] tracking-wider border-b border-[#EBE6DC]">
-                      <tr>
-                        <th className="px-4 py-3.5">Visit Date</th>
-                        <th className="px-4 py-3.5">Customer & Contact</th>
-                        <th className="px-4 py-3.5">Outcome / Status</th>
-                        <th className="px-4 py-3.5">Product Value</th>
-                        <th className="px-4 py-3.5">Schemes & Engagements</th>
-                        <th className="px-4 py-3.5">Manager Approval</th>
-                        <th className="px-4 py-3.5">Notes</th>
-                        <th className="px-4 py-3.5 text-right">Actions</th>
+                    <table className="w-full text-left text-xs text-[#1D1D1B] border-collapse">
+                    <thead className="bg-black text-white uppercase font-bold text-[11px] tracking-wider border-b border-[#27272A]">
+                      <tr className="divide-x divide-[#27272A]">
+                        <th className="px-3.5 py-3.5 whitespace-nowrap">Visit Date</th>
+                        <th className="px-3.5 py-3.5">Customer & Contact</th>
+                        <th className="px-3.5 py-3.5">Outcome / Status</th>
+                        <th className="px-3.5 py-3.5 whitespace-nowrap">Product Value</th>
+                        <th className="px-3.5 py-3.5">Schemes & Engagements</th>
+                        <th className="px-3.5 py-3.5">Manager Approval</th>
+                        <th className="px-3.5 py-3.5">Notes</th>
+                        <th className="px-3.5 py-3.5 text-right whitespace-nowrap">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#F0ECE1]">
+                    <tbody className="divide-y divide-[#D6D0C4]">
                       {customerActivities.map((act) => {
                         const subrecords = getSubrecordDetails(act.breakdown);
                         const isPending = act.approval_status === 'PENDING';
@@ -2222,7 +2154,13 @@ export const EmployeePortalPage: React.FC = () => {
                         return (
                           <tr
                             key={act.id}
-                            className="hover:bg-[#FAF9F5] transition-colors"
+                            className={`divide-x divide-[#E6E1D6] align-top transition-colors ${
+                              isApproved
+                                ? 'bg-[#F0FDF4]/55 hover:bg-[#DCFCE7]/55'
+                                : isRejected
+                                ? 'bg-[#FEF2F2]/55 hover:bg-[#FEE2E2]/55'
+                                : 'bg-[#FFFBEB]/55 hover:bg-[#FEF3C7]/55'
+                            }`}
                           >
                             {/* Date */}
                             <td className="px-4 py-3.5 whitespace-nowrap">
@@ -2523,22 +2461,20 @@ export const EmployeePortalPage: React.FC = () => {
                 />
               </div>
 
-              {/* Status Tabs */}
-              <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto">
-                <span className="text-xs font-semibold text-[#6B6559] mr-1 hidden sm:inline">Status:</span>
-                {(['ALL', 'Done', 'Pending'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setCallStatusFilter(tab)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                      callStatusFilter === tab
-                        ? 'bg-[#2563EB] text-white shadow-xs'
-                        : 'bg-[#FAF8F5] text-[#6B6559] border border-[#E6E1D6] hover:bg-white hover:text-[#1D1D1B]'
-                    }`}
-                  >
-                    {tab === 'ALL' ? 'All Calls' : tab === 'Done' ? 'Completed (Done)' : 'Pending Follow-up'}
-                  </button>
-                ))}
+              {/* Status Filter Dropdown */}
+              <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F0FDFA] border border-[#99F6E4] text-[#115E59] shadow-2xs shrink-0">
+                <Filter className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                <span className="text-[11px] font-black uppercase tracking-wider">Filter:</span>
+                <select
+                  value={callStatusFilter}
+                  onChange={(e) => setCallStatusFilter(e.target.value)}
+                  aria-label="Filter Calls by Status"
+                  className="bg-transparent text-xs font-extrabold text-[#115E59] focus:outline-hidden cursor-pointer pr-1"
+                >
+                  <option value="ALL">All Calls</option>
+                  <option value="Done">Completed (Done)</option>
+                  <option value="Pending">Pending Follow-up</option>
+                </select>
               </div>
             </div>
 
@@ -2720,21 +2656,21 @@ export const EmployeePortalPage: React.FC = () => {
         {activeTab === 'REVIEWS' && (
           <div className="space-y-6">
             {/* Clean Points Breakdown Banner */}
-            <div className="relative rounded-3xl bg-white border border-[#E4DFD4] p-5 sm:p-7 shadow-xs">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#EBE6DC]">
+            <div className="relative rounded-3xl bg-black border border-[#27272A] p-5 sm:p-7 shadow-sm text-white">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#27272A]">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-3 py-1 rounded-full text-xs font-black bg-[#F4EEDC] text-[#9A782F] border border-[#DFCFA6] flex items-center gap-1.5 shadow-2xs">
-                      <Trophy className="w-3.5 h-3.5 text-[#9A782F]" />
-                      <span>Employee Recognition & Points</span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-3 py-1 rounded-full text-xs font-black bg-[#78350F]/40 text-[#FDE68A] border border-[#F59E0B]/40 flex items-center gap-1.5 shadow-2xs">
+                      <Trophy className="w-3.5 h-3.5 text-[#FBBF24]" />
+                      <span>Employee Recognition &amp; Points</span>
                     </span>
-                    <span className="text-xs text-[#9A782F] font-bold">Showroom Staff Reward Scheme</span>
+                    <span className="text-xs text-[#E5C378] font-bold">Showroom Staff Reward Scheme</span>
                   </div>
-                  <h3 className="text-xl sm:text-2xl font-black text-[#1D1D1B] mt-2 tracking-tight">
-                    Review Contributions & Point Ledger
+                  <h3 className="text-xl sm:text-2xl font-black text-white mt-2 tracking-tight">
+                    Review Contributions &amp; Point Ledger
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#5E5A52] font-medium mt-1">
-                    Schemes: <strong className="text-[#9A782F] font-bold">Dreams 5 • Ambari 3 • Nidhi 2</strong> • Sold Product / Referred Customer: <strong className="text-[#21845F] font-bold">+2 Points</strong>
+                  <p className="text-xs sm:text-sm text-[#D4D4D8] font-medium mt-1">
+                    Schemes: <strong className="text-[#E5C378] font-bold">Dreams 5 • Ambari 3 • Nidhi 2</strong> • Sold Product / Referred Customer: <strong className="text-[#34D399] font-bold">+2 Points</strong>
                   </p>
                 </div>
 
@@ -2742,9 +2678,9 @@ export const EmployeePortalPage: React.FC = () => {
                   <Button
                     size="sm"
                     onClick={handleOpenAddCustomer}
-                    className="bg-[#1D1D1B] hover:bg-[#2A2A28] text-white text-xs font-bold rounded-xl px-4 py-2.5 cursor-pointer shadow-sm hover:scale-[1.02] transition-all border border-[#C6A45C]/40"
+                    className="bg-[#21845F] hover:bg-[#1A6B4C] text-white text-xs font-bold rounded-xl px-4 py-2.5 cursor-pointer shadow-sm hover:scale-[1.02] transition-all border border-[#1B694C]"
                   >
-                    <Plus className="w-3.5 h-3.5 mr-1 text-[#E5C378]" />
+                    <Plus className="w-3.5 h-3.5 mr-1 text-white" />
                     <span>Add Customer Log</span>
                   </Button>
                 </div>
@@ -2835,63 +2771,51 @@ export const EmployeePortalPage: React.FC = () => {
             </div>
 
             {/* Filter Bar */}
-            <div className="bg-white border border-[#E6E1D6] rounded-2xl p-3 sm:p-4 flex flex-col md:flex-row items-center justify-between gap-3 shadow-xs">
-              <div className="relative w-full md:w-80">
+            <div className="bg-white border border-[#E6E1D6] rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xs">
+              <div className="relative w-full lg:w-72 shrink-0">
                 <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8A8479]" />
                 <input
                   type="text"
-                  placeholder="Search customer name, phone, product ID, notes..."
+                  placeholder="Search customer, phone, tag, notes..."
                   value={reviewSearch}
                   onChange={(e) => setReviewSearch(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 bg-[#FAF8F5] border border-[#CBD5E1] rounded-xl text-xs text-[#1D1D1B] placeholder-[#8A8479] focus:outline-hidden focus:border-[#7E22CE] focus:ring-2 focus:ring-[#7E22CE]/10 shadow-inner"
+                  className="w-full pl-9 pr-4 py-2 bg-[#FAF8F5] border border-[#E4DFD4] rounded-xl text-xs text-[#1D1D1B] placeholder-[#8A8479] focus:outline-hidden focus:border-[#9A782F] focus:ring-2 focus:ring-[#9A782F]/15"
                 />
               </div>
 
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 w-full md:w-auto">
-                {/* Type Filter */}
-                <div className="flex items-center gap-1 p-0.5 bg-[#F4EFE6] rounded-xl border border-[#E5DFD4] shrink-0">
-                  {(['ALL', 'SOLD', 'REFERRED', 'SCHEME'] as const).map((t) => (
-                    <button
-                      key={t}
-                      onClick={() => setReviewTypeFilter(t)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                        reviewTypeFilter === t
-                          ? 'bg-white text-[#1D1D1B] shadow-2xs'
-                          : 'text-[#6B6559] hover:text-[#1D1D1B]'
-                      }`}
-                    >
-                      {t === 'ALL'
-                        ? 'All Points'
-                        : t === 'SOLD'
-                        ? '🛍️ Sold Product (+2 pts)'
-                        : t === 'REFERRED'
-                        ? '🤝 Referred Customer (+2 pts)'
-                        : '🏆 Schemes (2–5 pts)'}
-                    </button>
-                  ))}
+              <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:justify-end">
+                {/* Type Filter Dropdown */}
+                <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-[#1D1D1B] shadow-2xs">
+                  <Filter className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                  <span className="text-[11px] font-black uppercase tracking-wider text-[#5E5A52]">Type:</span>
+                  <select
+                    value={reviewTypeFilter}
+                    onChange={(e) => setReviewTypeFilter(e.target.value as any)}
+                    aria-label="Filter Points by Type"
+                    className="bg-transparent text-xs font-extrabold text-[#1D1D1B] focus:outline-hidden cursor-pointer pr-1"
+                  >
+                    <option value="ALL">All Points</option>
+                    <option value="SOLD">Sold (+2 pts)</option>
+                    <option value="REFERRED">Referred (+2 pts)</option>
+                    <option value="SCHEME">Schemes (2–5 pts)</option>
+                  </select>
                 </div>
 
-                {/* Status Filter */}
-                <div className="flex items-center gap-1 p-0.5 bg-[#F4EFE6] rounded-xl border border-[#E5DFD4] shrink-0">
-                  {(['ALL', 'APPROVED', 'PENDING', 'REJECTED'] as const).map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => setReviewStatusFilter(s)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                        reviewStatusFilter === s
-                          ? s === 'APPROVED'
-                            ? 'bg-[#E8F4EE] text-[#21845F] shadow-2xs font-extrabold'
-                            : s === 'PENDING'
-                            ? 'bg-[#FEFCE8] text-[#854D0E] shadow-2xs font-extrabold'
-                            : s === 'REJECTED'
-                            ? 'bg-red-100 text-[#C24141] shadow-2xs font-extrabold'
-                            : 'bg-white text-[#1D1D1B] shadow-2xs'
-                          : 'text-[#6B6559] hover:text-[#1D1D1B]'
-                      }`}
-                    >
-                      {s === 'ALL' ? 'All Status' : s === 'APPROVED' ? 'Approved' : s === 'PENDING' ? 'Pending' : 'Rejected'}
-                    </button>
-                  ))}
+                {/* Status Filter Dropdown */}
+                <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F0FDFA] border border-[#99F6E4] text-[#115E59] shadow-2xs">
+                  <Filter className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                  <span className="text-[11px] font-black uppercase tracking-wider">Status:</span>
+                  <select
+                    value={reviewStatusFilter}
+                    onChange={(e) => setReviewStatusFilter(e.target.value as any)}
+                    aria-label="Filter Points by Status"
+                    className="bg-transparent text-xs font-extrabold text-[#115E59] focus:outline-hidden cursor-pointer pr-1"
+                  >
+                    <option value="ALL">All Status</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="REJECTED">Rejected</option>
+                  </select>
                 </div>
               </div>
             </div>
@@ -3079,9 +3003,9 @@ export const EmployeePortalPage: React.FC = () => {
                     <Button
                       size="sm"
                       onClick={handleOpenAddCustomer}
-                      className="bg-[#1D1D1B] hover:bg-[#2A2A28] text-white text-xs font-bold rounded-xl px-4 py-2 border border-[#C6A45C]/40"
+                      className="bg-[#21845F] hover:bg-[#1A6B4C] text-white text-xs font-bold rounded-xl px-4 py-2 border border-[#1B694C]"
                     >
-                      <Plus className="w-4 h-4 mr-1 text-[#E5C378]" />
+                      <Plus className="w-4 h-4 mr-1 text-white" />
                       <span>Add Customer Log</span>
                     </Button>
                   </div>
@@ -3335,79 +3259,9 @@ export const EmployeePortalPage: React.FC = () => {
         {/* ------------------------------------------------------------------- */}
         {activeTab === 'OUTDOOR' && (
           <div className="space-y-4">
-            {/* Customer Status Quick Filter Bar */}
-            <div className="bg-white border border-[#C5E3D5] p-2.5 sm:p-3.5 rounded-2xl shadow-xs">
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-                <span className="text-xs font-black text-[#1B694C] mr-1 uppercase tracking-wider text-[11px] flex items-center gap-1.5 shrink-0">
-                  <Filter className="w-3.5 h-3.5 text-[#23815F]" />
-                  <span>Customer Status:</span>
-                </span>
-                {[
-                  {
-                    id: 'ALL',
-                    label: 'All Statuses',
-                    activeCls: 'bg-[#23815F] text-white border-[#23815F] shadow-sm shadow-emerald-500/20',
-                    inactiveCls: 'bg-white text-[#5E5A52] border-[#C5E3D5] hover:bg-[#E8F4EE]',
-                  },
-                  {
-                    id: 'Lead',
-                    label: 'Lead',
-                    activeCls: 'bg-[#475569] text-white border-[#475569] shadow-xs',
-                    inactiveCls: 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1] hover:bg-[#E2E8F0]',
-                  },
-                  {
-                    id: 'Interested',
-                    label: 'Interested',
-                    activeCls: 'bg-[#9A782F] text-white border-[#9A782F] shadow-xs',
-                    inactiveCls: 'bg-[#F4EEDC] text-[#7D6124] border-[#DFCFA6] hover:bg-[#ECE3C8]',
-                  },
-                  {
-                    id: 'Converted',
-                    label: 'Converted / Sold',
-                    activeCls: 'bg-[#21845F] text-white border-[#21845F] shadow-sm shadow-emerald-500/20',
-                    inactiveCls: 'bg-[#E8F4EE] text-[#21845F] border-[#A7F3D0] hover:bg-[#D1FAE5]',
-                  },
-                  {
-                    id: 'Contacted',
-                    label: 'Contacted',
-                    activeCls: 'bg-[#2563EB] text-white border-[#2563EB] shadow-sm shadow-blue-500/20',
-                    inactiveCls: 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE] hover:bg-[#DBEAFE]',
-                  },
-                  {
-                    id: 'Lost',
-                    label: 'Lost',
-                    activeCls: 'bg-[#C24141] text-white border-[#C24141] shadow-sm shadow-red-500/20',
-                    inactiveCls: 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA] hover:bg-[#FEE2E2]',
-                  },
-                  {
-                    id: 'Window Shopping',
-                    label: 'Window Shopping',
-                    activeCls: 'bg-[#5E5A52] text-white border-[#5E5A52] shadow-xs',
-                    inactiveCls: 'bg-[#F4F1EA] text-[#5E5A52] border-[#E4DFD4] hover:bg-[#EBE6DC]',
-                  },
-                ].map((sTab) => {
-                  const isSelected = outdoorStatusFilter === sTab.id;
-                  return (
-                    <button
-                      key={sTab.id}
-                      type="button"
-                      onClick={() => setOutdoorStatusFilter(sTab.id as any)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
-                        isSelected
-                          ? `${sTab.activeCls} font-black scale-[1.02]`
-                          : `${sTab.inactiveCls} font-bold`
-                      }`}
-                    >
-                      <span>{sTab.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
             {/* Filter & Search Bar */}
-            <div className="bg-white border border-[#C5E3D5] rounded-2xl p-3 sm:p-4 flex flex-col md:flex-row items-center justify-between gap-3 shadow-xs">
-              <div className="relative w-full md:w-80">
+            <div className="bg-white border border-[#C5E3D5] rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-xs">
+              <div className="relative w-full lg:w-72 shrink-0">
                 <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8A8479]" />
                 <input
                   type="text"
@@ -3419,30 +3273,41 @@ export const EmployeePortalPage: React.FC = () => {
                 />
               </div>
 
-              {/* Approval Filter Tabs & Add Customer Action */}
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 w-full md:w-auto justify-between md:justify-end">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-[#5E5A52] mr-1 hidden sm:inline uppercase text-[10px] shrink-0">Approval:</span>
-                  {[
-                    { id: 'ALL', label: 'All', active: 'bg-[#23815F] text-white shadow-xs', inactive: 'bg-[#FAF8F5] text-[#5E5A52] border border-[#E6E1D6] hover:bg-white' },
-                    { id: 'PENDING', label: 'Pending Review', active: 'bg-[#B97855] text-white shadow-xs', inactive: 'bg-[#FAF1EC] text-[#9A5B39] border border-[#ECCFC0] hover:bg-[#F5E5DC]' },
-                    { id: 'APPROVED', label: 'Approved', active: 'bg-[#21845F] text-white shadow-xs', inactive: 'bg-[#F0FDF4] text-[#166534] border border-[#BBF7D0] hover:bg-[#DCFCE7]' },
-                    { id: 'REJECTED', label: 'Rejected', active: 'bg-[#C24141] text-white shadow-xs', inactive: 'bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] hover:bg-[#FEE2E2]' },
-                  ].map((tab) => {
-                    const isSel = outdoorApprovalFilter === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setOutdoorApprovalFilter(tab.id as any)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                          isSel ? `${tab.active} font-black` : tab.inactive
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
+              {/* Filter Dropdowns & Add Customer Action */}
+              <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:justify-end">
+                <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-[#1D1D1B] shadow-2xs">
+                  <Filter className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                  <span className="text-[11px] font-black uppercase tracking-wider text-[#5E5A52]">Status:</span>
+                  <select
+                    value={outdoorStatusFilter}
+                    onChange={(e) => setOutdoorStatusFilter(e.target.value as any)}
+                    aria-label="Filter Outdoor Customers by Status"
+                    className="bg-transparent text-xs font-extrabold text-[#1D1D1B] focus:outline-hidden cursor-pointer pr-1"
+                  >
+                    <option value="ALL">All Statuses</option>
+                    <option value="Lead">Lead</option>
+                    <option value="Interested">Interested</option>
+                    <option value="Converted">Converted / Sold</option>
+                    <option value="Contacted">Contacted</option>
+                    <option value="Lost">Lost</option>
+                    <option value="Window Shopping">Window Shopping</option>
+                  </select>
+                </div>
+
+                <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F0FDFA] border border-[#99F6E4] text-[#115E59] shadow-2xs">
+                  <Filter className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                  <span className="text-[11px] font-black uppercase tracking-wider">Approval:</span>
+                  <select
+                    value={outdoorApprovalFilter}
+                    onChange={(e) => setOutdoorApprovalFilter(e.target.value as any)}
+                    aria-label="Filter Outdoor Customers by Approval"
+                    className="bg-transparent text-xs font-extrabold text-[#115E59] focus:outline-hidden cursor-pointer pr-1"
+                  >
+                    <option value="ALL">All</option>
+                    <option value="PENDING">Pending Review</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="REJECTED">Rejected</option>
+                  </select>
                 </div>
 
                 <Button

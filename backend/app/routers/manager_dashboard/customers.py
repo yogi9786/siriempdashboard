@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
 from backend.app.core.config import settings
 from backend.app.core.database import get_db, commit_or_rollback
+from backend.app.core.cache import cache
 from backend.app.models.branch import User
 from backend.app.models.employee import Employee
 from backend.app.models.activity import CustomerActivity, SchemeRecord, GoogleReview, VideoReview, SchemePaymentReminder
@@ -41,6 +42,15 @@ from backend.app.helpers.manager_dashboard.customers_helpers import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/customers", tags=["Customer Activity"])
+
+
+@router.get("/reference-staff", summary="List employees, managers, and HR for Reference dropdown (excludes Admin)")
+def list_manager_reference_staff(
+    current_user: User = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.points_service import list_reference_staff
+    return list_reference_staff(db)
 
 
 @router.get("", response_model=List[CustomerActivityResponse], summary="List customer activity logs for current manager's branch")
@@ -312,6 +322,7 @@ def review_customer_activity(
             )
 
     mgr_map = {current_user.id: current_user.full_name}
+    cache.invalidate_activity_scopes(branch_id=record.branch_id, employee_id=record.employee_id)
     return _build_activity_response(record, mgr_map)
 
 
@@ -374,6 +385,7 @@ def create_customer_activity(
         _sync_activity_subrecords(record, db)
         db.commit()
         db.refresh(record)
+        cache.invalidate_activity_scopes(branch_id=record.branch_id, employee_id=record.employee_id)
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -510,6 +522,7 @@ def put_customer_activity(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer activity record not found.")
     _apply_activity_update(record, update_data, current_user.id)
     _commit_activity_update(record, db)
+    cache.invalidate_activity_scopes(branch_id=record.branch_id, employee_id=record.employee_id)
     # WhatsApp is only sent via explicit button click (/send-whatsapp endpoint).
     return _build_activity_response(record)
 
@@ -534,6 +547,7 @@ def patch_customer_activity(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer activity record not found.")
     _apply_activity_update(record, update_data, current_user.id)
     _commit_activity_update(record, db)
+    cache.invalidate_activity_scopes(branch_id=record.branch_id, employee_id=record.employee_id)
     # WhatsApp is only sent via explicit button click (/send-whatsapp endpoint).
 
     return _build_activity_response(record)
@@ -642,8 +656,11 @@ def delete_customer_activity(
     try:
         from backend.app.services.stock_service import StockService
         StockService.clear_activity_sold_products(db, record.id)
+        branch_id = record.branch_id
+        emp_id = record.employee_id
         db.delete(record)
         db.commit()
+        cache.invalidate_activity_scopes(branch_id=branch_id, employee_id=emp_id)
         return {"message": "Customer activity record deleted successfully."}
     except Exception as e:
         db.rollback()
@@ -815,6 +832,7 @@ def update_report_followup_by_manager(
 
     commit_or_rollback(db, "Failed to update report follow-up.")
     db.refresh(record)
+    cache.invalidate_activity_scopes(branch_id=record.branch_id, employee_id=record.employee_id)
     mgr_map = {u.id: u.full_name for u in db.query(User).all()}
     return _build_activity_response(record, mgr_map, current_user_id=current_user.id)
 

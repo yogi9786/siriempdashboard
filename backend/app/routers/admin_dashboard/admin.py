@@ -2227,6 +2227,8 @@ def update_admin_report_followup(
     record.updated_at = now_utc
     commit_or_rollback(db, "Failed to update report follow-up.")
     db.refresh(record)
+    from backend.app.core.cache import cache
+    cache.invalidate_activity_scopes(branch_id=record.branch_id, employee_id=record.employee_id)
     return {
         "success": True,
         "id": record.id,
@@ -2301,6 +2303,8 @@ def review_admin_customer_activity(
 
     commit_or_rollback(db, "Failed to update customer activity status.")
     db.refresh(act)
+    from backend.app.core.cache import cache
+    cache.invalidate_activity_scopes(branch_id=act.branch_id, employee_id=act.employee_id)
     if decision == "APPROVED":
         dispatch_approval_whatsapp_and_feedback(db, act, approval_label="Admin Approval")
     return {
@@ -3729,7 +3733,13 @@ def get_admin_notifications(
     current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
     db: Session = Depends(get_db),
 ):
+    from backend.app.core.cache import cache
     from backend.app.models.hr import EmployeeLeaveRequest
+
+    cache_key = f"admin:notifications:{branch_id or 'all'}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
 
     act_q = db.query(CustomerActivity)
     leave_q = db.query(EmployeeLeaveRequest)
@@ -3865,7 +3875,7 @@ def get_admin_notifications(
     assigned_pending_count = sum(1 for i in items if i["status"] == "PENDING")
     total_count = pending_activities_count + pending_leaves_count + report_followup_count
 
-    return {
+    result = {
         "total_count": total_count,
         "assigned_pending_count": assigned_pending_count,
         "pending_activities_count": pending_activities_count,
@@ -3874,4 +3884,23 @@ def get_admin_notifications(
         "report_followup_reminders_count": report_followup_count,
         "items": items[:30],
     }
+    cache.set(cache_key, result, ttl_seconds=15)
+    return result
+
+
+@router.get("/cache/status", summary="Get Redis / in-memory cache status")
+def get_cache_status(
+    current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
+):
+    from backend.app.core.cache import cache
+    return cache.status()
+
+
+@router.post("/cache/clear", summary="Clear all application caches")
+def clear_all_application_caches(
+    current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
+):
+    from backend.app.core.cache import cache
+    removed = cache.clear_all()
+    return {"success": True, "cleared_keys": removed}
 

@@ -136,6 +136,8 @@ export interface CustomerDetailItem {
   whatsapp_number?: string;
   visit_source?: string;
   visit_source_note?: string;
+  visit_source_ref_type?: string;
+  visit_source_ref_id?: number | null;
   dob?: string;
   anniversary?: string;
   status: 'Sold' | 'Exchange' | 'Lost' | 'Walkin' | 'Window Shopping' | 'In Hold / Follow Up' | 'In Hold' | 'Follow Up' | string;
@@ -177,6 +179,11 @@ export interface CustomerDetailItem {
   feedback_text?: string;
   feedback_screenshot?: string;
   customer_feedback_proof?: string;
+  // Per-Customer Report & Follow-up Reminder
+  has_report?: boolean;
+  report_description?: string;
+  report_images?: string[];
+  report_followup_date?: string;
 }
 
 export interface CustomerActivity {
@@ -195,6 +202,8 @@ export interface CustomerActivity {
   whatsapp_number?: string;
   visit_source?: string;
   visit_source_note?: string;
+  visit_source_ref_type?: string;
+  visit_source_ref_id?: number | null;
   dob?: string;
   anniversary?: string;
   product_value?: number;

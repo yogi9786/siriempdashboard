@@ -1,0 +1,31 @@
+[Unit]
+Description=Siri Samruddhi Manager & Employee Dashboard API (instance %i)
+After=network.target postgresql.service redis-server.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/siriempdashboard/siriempdashboard
+Environment="PATH=/var/www/siriempdashboard/siriempdashboard/backend/venv/bin"
+Environment="PYTHONPATH=/var/www/siriempdashboard/siriempdashboard"
+EnvironmentFile=-/var/www/siriempdashboard/siriempdashboard/backend/.env
+
+# Enable with:
+#   systemctl enable --now siriempdashboard@8000 siriempdashboard@8001
+ExecStart=/var/www/siriempdashboard/siriempdashboard/backend/venv/bin/gunicorn \
+    backend.app.main:app \
+    --workers 4 \
+    --worker-class uvicorn.workers.UvicornWorker \
+    --bind 127.0.0.1:%i \
+    --timeout 120 \
+    --keep-alive 5 \
+    --max-requests 2000 \
+    --max-requests-jitter 200 \
+    --access-logfile /var/log/siriempdashboard_%i_access.log \
+    --error-logfile /var/log/siriempdashboard_%i_error.log
+
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

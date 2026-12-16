@@ -3,20 +3,25 @@ import json
 import logging
 import time
 import threading
-import urllib.request
-import urllib.error
+import httpx
 from typing import List, Dict, Any, Optional, Tuple
 from backend.app.core.config import settings
+from backend.app.core.concurrency import (
+    acquire_key_lock,
+    shared_dedup_check_and_mark,
+    clear_dedup_key,
+)
 
 logger = logging.getLogger("aisensy_service")
 
 # ---------------------------------------------------------------------------
-# Deduplication cache: prevents the same (phone, campaign) from being sent
-# more than once within DEDUP_WINDOW_SECONDS seconds.
+# Pooled HTTP client & cross-worker deduplication window
 # ---------------------------------------------------------------------------
-_DEDUP_LOCK = threading.Lock()
-_dedup_cache: Dict[str, float] = {}   # key -> last_sent_epoch
 DEDUP_WINDOW_SECONDS = 60             # 1 minute cooldown
+_http_client = httpx.Client(
+    timeout=15.0,
+    limits=httpx.Limits(max_connections=100, max_keepalive_connections=25),
+)
 
 
 class AiSensyService:
@@ -271,20 +276,16 @@ class AiSensyService:
             }
 
         # ------------------------------------------------------------------
-        # Deduplication guard: skip if the same (phone, campaign) was sent
-        # within the last DEDUP_WINDOW_SECONDS seconds to prevent double-send.
+        # Cross-worker per-recipient lock + deduplication guard:
+        # Different customers/phones run concurrently in parallel; identical
+        # (phone, campaign) within DEDUP_WINDOW_SECONDS is deduplicated.
         # ------------------------------------------------------------------
-        dedup_key = f"{clean_phone}::{template_name}"
-        now = time.monotonic()
-        with _DEDUP_LOCK:
-            last_sent = _dedup_cache.get(dedup_key, 0.0)
-            elapsed = now - last_sent
-            if elapsed < DEDUP_WINDOW_SECONDS:
-                remaining = int(DEDUP_WINDOW_SECONDS - elapsed)
+        dedup_key = f"wa:{clean_phone}::{template_name}"
+        with acquire_key_lock(dedup_key, ttl_seconds=15, wait_timeout=5.0):
+            if shared_dedup_check_and_mark(dedup_key, ttl_seconds=DEDUP_WINDOW_SECONDS):
                 logger.warning(
                     f"[AiSensy DEDUP] Skipping duplicate WhatsApp to {clean_phone} "
-                    f"(campaign '{template_name}'). Last sent {int(elapsed)}s ago. "
-                    f"Cooldown: {remaining}s remaining."
+                    f"(campaign '{template_name}'). Cooldown: {DEDUP_WINDOW_SECONDS}s."
                 )
                 return {
                     "success": True,
@@ -293,12 +294,9 @@ class AiSensyService:
                     "campaign_name": template_name,
                     "message": (
                         f"Duplicate send blocked: message to +{clean_phone} via '{template_name}' "
-                        f"was already dispatched {int(elapsed)}s ago. "
-                        f"Please wait {remaining}s before resending."
+                        f"was already dispatched recently. Please wait {DEDUP_WINDOW_SECONDS}s before resending."
                     ),
                 }
-            # Mark this (phone, campaign) as sent NOW
-            _dedup_cache[dedup_key] = now
 
         if is_placeholder_key:
             logger.info(
@@ -322,55 +320,51 @@ class AiSensyService:
         try:
             media_info = payload.get("media", {}).get("url", "None")
             logger.info(f"[AiSensy DISPATCH] Sending WhatsApp campaign '{template_name}' to +{clean_phone} | Media URL: {media_info}")
-            req_data = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(
+            response = _http_client.post(
                 api_url,
-                data=req_data,
+                json=payload,
                 headers={
                     "Content-Type": "application/json",
                     "User-Agent": "SiriSamruddhiDashboard/1.0",
                 },
-                method="POST",
             )
-            
-            with urllib.request.urlopen(req, timeout=15.0) as response:
-                status_code = response.getcode()
-                resp_bytes = response.read()
-                resp_data = {}
-                try:
-                    resp_data = json.loads(resp_bytes.decode("utf-8"))
-                except Exception:
-                    resp_data = {"raw_text": resp_bytes.decode("utf-8", errors="ignore")}
+            status_code = response.status_code
+            try:
+                resp_data = response.json()
+            except Exception:
+                resp_data = {"raw_text": response.text}
 
-                if status_code in [200, 201, 202]:
-                    logger.info(f"[AiSensy SUCCESS] Sent WhatsApp to {clean_phone} with campaign '{template_name}'")
-                    return {
-                        "success": True,
-                        "simulated": False,
-                        "phone": clean_phone,
-                        "user_name": user_name,
-                        "campaign_name": template_name,
-                        "template": template_name,
-                        "message": f"WhatsApp delivered successfully to +{clean_phone}",
-                        "response": resp_data,
-                    }
-                else:
-                    logger.warning(
-                        f"[AiSensy ERROR {status_code}] Failed to send to {clean_phone} (Campaign: '{template_name}'): {resp_data}"
-                    )
-                    return {
-                        "success": False,
-                        "simulated": False,
-                        "phone": clean_phone,
-                        "campaign_name": template_name,
-                        "template": template_name,
-                        "error": f"AiSensy API error ({status_code}): {resp_data}",
-                        "response": resp_data,
-                    }
-        except urllib.error.HTTPError as exc:
-            err_body = exc.read().decode("utf-8", errors="ignore") if exc.fp else str(exc)
+            if status_code in [200, 201, 202]:
+                logger.info(f"[AiSensy SUCCESS] Sent WhatsApp to {clean_phone} with campaign '{template_name}'")
+                return {
+                    "success": True,
+                    "simulated": False,
+                    "phone": clean_phone,
+                    "user_name": user_name,
+                    "campaign_name": template_name,
+                    "template": template_name,
+                    "message": f"WhatsApp delivered successfully to +{clean_phone}",
+                    "response": resp_data,
+                }
+            else:
+                if status_code >= 500:
+                    clear_dedup_key(dedup_key)
+                logger.warning(
+                    f"[AiSensy ERROR {status_code}] Failed to send to {clean_phone} (Campaign: '{template_name}'): {resp_data}"
+                )
+                return {
+                    "success": False,
+                    "simulated": False,
+                    "phone": clean_phone,
+                    "campaign_name": template_name,
+                    "template": template_name,
+                    "error": f"AiSensy API error ({status_code}): {resp_data}",
+                    "response": resp_data,
+                }
+        except httpx.HTTPError as exc:
+            clear_dedup_key(dedup_key)
             logger.error(
-                f"[AiSensy HTTP ERROR {exc.code}] Campaign: '{template_name}' | Destination: +{clean_phone} | Response: {err_body}"
+                f"[AiSensy HTTP ERROR] Campaign: '{template_name}' | Destination: +{clean_phone} | Error: {exc}"
             )
             return {
                 "success": False,
@@ -378,19 +372,10 @@ class AiSensyService:
                 "phone": clean_phone,
                 "campaign_name": template_name,
                 "template": template_name,
-                "error": f"AiSensy API HTTP {exc.code} for campaign '{template_name}': {err_body}",
-            }
-        except urllib.error.URLError as exc:
-            logger.error(f"[AiSensy NETWORK ERROR] Exception connecting to {api_url}: {exc.reason}")
-            return {
-                "success": False,
-                "simulated": False,
-                "phone": clean_phone,
-                "campaign_name": template_name,
-                "template": template_name,
-                "error": f"Network error communicating with AiSensy: {str(exc.reason)}",
+                "error": f"Network error communicating with AiSensy: {str(exc)}",
             }
         except Exception as e:
+            clear_dedup_key(dedup_key)
             logger.error(f"[AiSensy UNEXPECTED ERROR] {e}")
             return {
                 "success": False,

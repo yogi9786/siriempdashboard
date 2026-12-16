@@ -24,8 +24,10 @@ def create_db_engine():
         engine = create_engine(
             db_url,
             pool_pre_ping=True,
-            pool_size=10,
-            max_overflow=20,
+            pool_size=20,
+            max_overflow=40,
+            pool_timeout=30,
+            pool_recycle=1800,
             echo=(settings.ENVIRONMENT == "development" and settings.LOG_LEVEL == "DEBUG"),
             future=True,
         )
@@ -211,20 +213,38 @@ def auto_migrate_db_schema():
 
 
 def commit_or_rollback(db, detail: str = "Database transaction failed.") -> None:
-    """Commit the current transaction or roll back and raise HTTPException on failure."""
+    """Commit the current transaction (retrying transient lock contention) or roll back and raise HTTPException."""
+    import time
     from fastapi import HTTPException, status as http_status
-    try:
-        db.commit()
-    except HTTPException:
-        db.rollback()
-        raise
-    except Exception as exc:
-        db.rollback()
-        logger.error(f"Database commit failed ({detail}): {exc}")
-        raise HTTPException(
-            status_code=http_status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=detail,
-        )
+    from sqlalchemy.exc import OperationalError
+
+    max_attempts = 3
+    for attempt in range(max_attempts):
+        try:
+            db.commit()
+            return
+        except HTTPException:
+            db.rollback()
+            raise
+        except OperationalError as op_exc:
+            msg = str(op_exc).lower()
+            is_transient = "locked" in msg or "busy" in msg or "deadlock" in msg
+            if is_transient and attempt < max_attempts - 1:
+                time.sleep(0.05 * (attempt + 1))
+                continue
+            db.rollback()
+            logger.error(f"Database commit failed ({detail}): {op_exc}")
+            raise HTTPException(
+                status_code=http_status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=detail,
+            )
+        except Exception as exc:
+            db.rollback()
+            logger.error(f"Database commit failed ({detail}): {exc}")
+            raise HTTPException(
+                status_code=http_status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=detail,
+            )
 
 
 def get_db():

@@ -10,6 +10,7 @@ from backend.app.models.outdoor_marketing import OutdoorMarketingCustomer
 from backend.app.models.hr import EmployeeLeaveRequest
 from backend.app.schemas.dashboard import DashboardOverviewResponse
 from backend.app.dependencies.auth import get_current_manager
+from backend.app.core.cache import cache
 
 router = APIRouter(prefix="/api/v1/dashboard", tags=["Dashboard"])
 
@@ -53,6 +54,11 @@ def get_manager_notifications(
     current_user: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
+    cache_key = f"branch:{current_user.branch_id}:notifications:{current_user.id}"
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     today = date.today()
 
     # 1. Pending Customer Activities awaiting manager review/approval
@@ -197,7 +203,7 @@ def get_manager_notifications(
 
     total_count = pending_count + notes_count + scheme_count + pending_leaves_count + report_followup_count
 
-    return {
+    result = {
         "total_count": total_count,
         "pending_activities_count": pending_count,
         "note_reminders_count": notes_count,
@@ -209,6 +215,8 @@ def get_manager_notifications(
         "scheme_reminders": scheme_items,
         "report_followup_reminders": report_followup_items,
     }
+    cache.set(cache_key, result, ttl_seconds=15)
+    return result
 
 
 @router.post("/notifications/scheme-reminder/{reminder_id}/status", summary="Update gold scheme payment reminder status (e.g. Paid, Dismissed)")
@@ -228,4 +236,5 @@ def update_scheme_reminder_status(
     new_status = payload.get("status", "Paid")
     r.status = new_status
     commit_or_rollback(db, "Failed to update scheme payment reminder.")
+    cache.invalidate_branch(current_user.branch_id)
     return {"success": True, "message": f"Scheme payment reminder marked as {new_status}."}

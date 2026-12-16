@@ -16,6 +16,7 @@ from backend.app.routers.manager_dashboard.outdoor_marketing import format_duty_
 
 from backend.app.core.config import settings
 from backend.app.core.database import get_db, commit_or_rollback
+from backend.app.core.cache import cache
 from backend.app.models.branch import Branch, User
 from backend.app.models.employee import Employee
 from backend.app.models.activity import CustomerActivity, EmployeeCallLog, GoogleReview, VideoReview, SchemeRecord, AttireRecord, SchemePaymentReminder, EmployeeFormMedia
@@ -50,6 +51,15 @@ from backend.app.helpers.employee_dashboard.employee_portal_helpers import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/employee", tags=["Employee Portal"])
+
+
+@router.get("/reference-staff", summary="List employees, managers, and HR for Reference dropdown (excludes Admin)")
+def list_employee_reference_staff(
+    current_emp: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.points_service import list_reference_staff
+    return list_reference_staff(db)
 
 ALLOWED_IMAGE_MIMES = {
     "image/jpeg": ".jpg",
@@ -317,6 +327,7 @@ def create_employee_customer_activity(
         _sync_activity_subrecords(record, db)
         db.commit()
         db.refresh(record)
+        cache.invalidate_activity_scopes(branch_id=current_emp.branch_id, employee_id=current_emp.id)
     except Exception as e:
         db.rollback()
         raise HTTPException(
@@ -389,6 +400,7 @@ def update_employee_customer_activity(
         _sync_activity_subrecords(record, db)
         db.commit()
         db.refresh(record)
+        cache.invalidate_activity_scopes(branch_id=current_emp.branch_id, employee_id=current_emp.id)
     except Exception as e:
         db.rollback()
         raise HTTPException(

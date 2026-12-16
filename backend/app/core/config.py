@@ -75,6 +75,11 @@ class Settings(BaseSettings):
     BACKUP_HOUR_LOCAL: int = 2
     GDRIVE_RCLONE_REMOTE: Optional[str] = None
 
+    # Redis & Distributed Caching / Locking (Optional; falls back to in-memory)
+    REDIS_URL: Optional[str] = None
+    CACHE_TTL_SECONDS: int = 25
+    CACHE_KEY_PREFIX: str = "siridash:"
+
     # =========================================================================
     # AiSensy WhatsApp Configuration & Outcome Status Templates
     # =========================================================================

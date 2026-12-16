@@ -1,8 +1,11 @@
 import json
-from typing import Dict, Set
+from typing import Any, Dict, List, Set
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.app.models.activity import CustomerActivity, GoogleReview, SchemeRecord, VideoReview
+from backend.app.models.branch import Branch, User
+from backend.app.models.employee import Employee
 from backend.app.models.feedback import CustomerFeedback
 from backend.app.models.outdoor_marketing import OutdoorMarketingCustomer
 
@@ -155,6 +158,9 @@ def calculate_employee_points(db: Session, employee_id: int) -> Dict[str, int]:
     pending_v = 0
     pending_f = 0
 
+    reference_pts = get_reference_points_for_employee(db, employee_id)
+    conversion_pts += reference_pts
+
     total_pts = scheme_pts + conversion_pts
     return {
         "google_review_points": g_pts,
@@ -162,6 +168,148 @@ def calculate_employee_points(db: Session, employee_id: int) -> Dict[str, int]:
         "feedback_points": f_pts,
         "scheme_points": scheme_pts,
         "conversion_points": conversion_pts,
+        "reference_points": reference_pts,
         "total_points": total_pts,
         "pending_points": pending_g + pending_v + pending_f,
     }
+
+
+def list_reference_staff(db: Session) -> List[Dict[str, Any]]:
+    """
+    Return all active Employees, Managers, and HR for the Customer Log 'Reference' dropdown.
+    Admins (SUPER_ADMIN / ADMIN) are intentionally excluded.
+    """
+    branches = {b.id: b.name for b in db.query(Branch).all()}
+    staff: List[Dict[str, Any]] = []
+
+    employees = (
+        db.query(Employee)
+        .filter(Employee.status == "active")
+        .order_by(Employee.full_name.asc())
+        .all()
+    )
+    for emp in employees:
+        staff.append({
+            "staff_key": f"EMPLOYEE:{emp.id}",
+            "ref_type": "EMPLOYEE",
+            "ref_id": emp.id,
+            "full_name": emp.full_name,
+            "role_label": "Employee",
+            "branch_id": emp.branch_id,
+            "branch_name": branches.get(emp.branch_id),
+            "code": emp.employee_code,
+        })
+
+    users = (
+        db.query(User)
+        .filter(
+            User.is_active == True,
+            func.upper(User.role).in_(["MANAGER", "HR"]),
+        )
+        .order_by(User.full_name.asc())
+        .all()
+    )
+    for u in users:
+        role_u = (u.role or "").strip().upper()
+        if role_u in ("SUPER_ADMIN", "ADMIN"):
+            continue
+        role_label = "HR" if role_u == "HR" else "Manager"
+        staff.append({
+            "staff_key": f"{role_u}:{u.id}",
+            "ref_type": role_u,
+            "ref_id": u.id,
+            "full_name": u.full_name,
+            "role_label": role_label,
+            "branch_id": u.branch_id,
+            "branch_name": branches.get(u.branch_id) if u.branch_id else None,
+            "code": getattr(u, "manager_code", None) or u.username,
+        })
+
+    return staff
+
+
+def get_reference_points_for_employee(db: Session, employee_id: int) -> int:
+    """
+    Award +2 points per approved customer item where visit_source == 'Reference'
+    and the referred staff member is this Employee (or a Manager with the same name).
+    HR and Admin never receive reference points.
+    """
+    emp = db.query(Employee).filter(Employee.id == employee_id).first()
+    if not emp:
+        return 0
+
+    emp_name_norm = (emp.full_name or "").strip().lower()
+    if not emp_name_norm:
+        return 0
+
+    # Preload HR/Admin names so legacy name-only matches never award points to HR/Admin
+    non_point_users = (
+        db.query(User)
+        .filter(func.upper(User.role).in_(["HR", "ADMIN", "SUPER_ADMIN"]))
+        .all()
+    )
+    non_point_names = {(u.full_name or "").strip().lower() for u in non_point_users if u.full_name}
+
+    manager_name_by_id = {
+        u.id: (u.full_name or "").strip().lower()
+        for u in db.query(User).filter(func.upper(User.role) == "MANAGER").all()
+    }
+
+    approved_refs = (
+        db.query(CustomerActivity)
+        .filter(
+            func.upper(CustomerActivity.approval_status).in_(list(APPROVED_STATUSES)),
+        )
+        .filter(
+            (func.lower(func.coalesce(CustomerActivity.visit_source, "")) == "reference")
+            | (CustomerActivity.breakdown.ilike('%"Reference"%'))
+        )
+        .all()
+    )
+
+    pts = 0
+    for act in approved_refs:
+        parsed_items = None
+        if act.breakdown:
+            try:
+                raw = json.loads(act.breakdown)
+                if isinstance(raw, list) and len(raw) > 0:
+                    parsed_items = raw
+            except Exception:
+                parsed_items = None
+
+        if parsed_items:
+            for idx, item in enumerate(parsed_items):
+                if not isinstance(item, dict):
+                    continue
+                v_src = (item.get("visit_source") or (act.visit_source if idx == 0 else "") or "").strip().lower()
+                if v_src != "reference":
+                    continue
+                ref_type = (item.get("visit_source_ref_type") or "").strip().upper()
+                if ref_type in ("HR", "ADMIN", "SUPER_ADMIN"):
+                    continue
+                ref_id = item.get("visit_source_ref_id")
+                ref_name = (item.get("visit_source_note") or (act.visit_source_note if idx == 0 else "") or "").strip().lower()
+
+                if ref_type == "EMPLOYEE" and ref_id is not None:
+                    try:
+                        if int(ref_id) == employee_id:
+                            pts += 2
+                    except Exception:
+                        pass
+                elif ref_type == "MANAGER" and ref_id is not None:
+                    try:
+                        mgr_name = manager_name_by_id.get(int(ref_id), "")
+                        if mgr_name and mgr_name == emp_name_norm:
+                            pts += 2
+                    except Exception:
+                        pass
+                elif ref_name and ref_name == emp_name_norm and ref_name not in non_point_names:
+                    pts += 2
+        else:
+            if (act.visit_source or "").strip().lower() == "reference":
+                ref_name = (act.visit_source_note or "").strip().lower()
+                if ref_name and ref_name == emp_name_norm and ref_name not in non_point_names:
+                    pts += 2
+
+    return pts

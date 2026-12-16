@@ -266,18 +266,43 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
   const [uploadingVideoProofIdx, setUploadingVideoProofIdx] = useState<number | null>(null);
   const [uploadingFeedbackProofIdx, setUploadingFeedbackProofIdx] = useState<number | null>(null);
   const [uploadingSoldPhotoIdx, setUploadingSoldPhotoIdx] = useState<number | null>(null);
-
-  // Report Section state
-  const [hasReport, setHasReport] = useState<boolean>(false);
-  const [reportDescription, setReportDescription] = useState<string>('');
-  const [reportImages, setReportImages] = useState<string[]>([]);
-  const [isUploadingReportImg, setIsUploadingReportImg] = useState<boolean>(false);
-  const [reportFollowupDate, setReportFollowupDate] = useState<string>('');
+  const [uploadingReportImgIdx, setUploadingReportImgIdx] = useState<number | null>(null);
   const [animatedPlaceholder, setAnimatedPlaceholder] = useState<string>('');
+  const [referenceStaff, setReferenceStaff] = useState<
+    Array<{
+      staff_key: string;
+      ref_type: 'EMPLOYEE' | 'MANAGER' | 'HR' | string;
+      ref_id: number;
+      full_name: string;
+      role_label: string;
+      branch_name?: string | null;
+      code?: string | null;
+    }>
+  >([]);
+
+  const anyCustomerHasReport = customerItems.some((c) => Boolean(c.has_report));
+
+  // Fetch all Employees, Managers, and HR (excluding Admin) for Reference dropdown
+  useEffect(() => {
+    if (!isOpen) return;
+    const staffEndpoint = apiBaseUrl.includes('/employee')
+      ? '/employee/reference-staff'
+      : '/customers/reference-staff';
+    api
+      .get(staffEndpoint)
+      .then((res) => {
+        if (Array.isArray(res.data)) {
+          setReferenceStaff(res.data);
+        }
+      })
+      .catch(() => {
+        // Ignore silent fetch errors; fallback options still render
+      });
+  }, [isOpen, apiBaseUrl]);
 
   // Animated typewriter/erasing example placeholder for Report Description Box
   useEffect(() => {
-    if (!isOpen || !hasReport) return;
+    if (!isOpen || !anyCustomerHasReport) return;
     const examples = [
       'What type of design are they looking for?',
       'Any negotiations.',
@@ -314,9 +339,9 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
 
     timerId = setTimeout(tick, 200);
     return () => clearTimeout(timerId);
-  }, [isOpen, hasReport]);
+  }, [isOpen, anyCustomerHasReport]);
 
-  const handleReportImageUpload = async (files: FileList | null) => {
+  const handleReportImageUpload = async (idx: number, files: FileList | null) => {
     if (!files || files.length === 0) return;
     const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
     const selectedFiles = Array.from(files);
@@ -332,7 +357,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
     }
 
     try {
-      setIsUploadingReportImg(true);
+      setUploadingReportImgIdx(idx);
       const uploadedUrls: string[] = [];
       for (const file of selectedFiles) {
         const formData = new FormData();
@@ -344,14 +369,23 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         if (url) uploadedUrls.push(url);
       }
       if (uploadedUrls.length > 0) {
-        setReportImages((prev) => [...prev, ...uploadedUrls]);
+        setCustomerItems((prev) =>
+          prev.map((row, rIdx) =>
+            rIdx === idx
+              ? {
+                  ...row,
+                  report_images: [...(Array.isArray(row.report_images) ? row.report_images : []), ...uploadedUrls],
+                }
+              : row
+          )
+        );
         success(`${uploadedUrls.length} report image${uploadedUrls.length > 1 ? 's' : ''} uploaded.`);
       }
     } catch (err: any) {
       console.error('Failed to upload report image:', err);
       toastError(err.response?.data?.detail || 'Failed to upload report image.');
     } finally {
-      setIsUploadingReportImg(false);
+      setUploadingReportImgIdx(null);
     }
   };
 
@@ -444,10 +478,6 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       setReferredToOtherCounter(Boolean((initialData as any).referred_to_other_counter));
       setReferredCounterNote((initialData as any).referred_counter_note || '');
       setIsRandomVisit(Boolean((initialData as any).is_random_visit));
-      setHasReport(Boolean(initialData.has_report));
-      setReportDescription(initialData.report_description || '');
-      setReportImages(Array.isArray(initialData.report_images) ? initialData.report_images : []);
-      setReportFollowupDate(initialData.report_followup_date ? initialData.report_followup_date.split('T')[0] : '');
 
       const parsedItems = parseCustomerBreakdown(
         initialData.breakdown,
@@ -462,6 +492,15 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         initialData.visit_source,
         initialData.visit_source_note
       );
+      if (parsedItems.length > 0 && !parsedItems.some((c) => Boolean(c.has_report)) && initialData.has_report) {
+        parsedItems[0] = {
+          ...parsedItems[0],
+          has_report: true,
+          report_description: initialData.report_description || '',
+          report_images: Array.isArray(initialData.report_images) ? initialData.report_images : [],
+          report_followup_date: initialData.report_followup_date ? initialData.report_followup_date.split('T')[0] : '',
+        };
+      }
       setCustomerItems(parsedItems);
       parsedItems.forEach((item, itemIdx) => {
         if (item.product_id?.trim() && !item.product_name?.trim()) {
@@ -496,10 +535,6 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       setReferredToOtherCounter(false);
       setReferredCounterNote('');
       setIsRandomVisit(false);
-      setHasReport(false);
-      setReportDescription('');
-      setReportImages([]);
-      setReportFollowupDate('');
       if (startCount > 0) {
         setCustomerItems(
           Array.from({ length: startCount }, (_, i) => ({
@@ -815,6 +850,27 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         ? firstCustomer.anniversary.trim().split('T')[0]
         : null;
 
+    const reportItems = itemsToUse.filter((c) => Boolean(c.has_report));
+    const aggregatedReportDesc =
+      reportItems.length === 1
+        ? (reportItems[0].report_description || '').trim() || null
+        : reportItems.length > 1
+        ? reportItems
+            .map((c, idx) => {
+              const label = c.name?.trim() ? `Customer (${c.name.trim()})` : `Customer #${idx + 1}`;
+              return `[${label}]: ${(c.report_description || '').trim()}`;
+            })
+            .filter(Boolean)
+            .join('\n') || null
+        : null;
+    const aggregatedReportImages = reportItems.flatMap((c) =>
+      Array.isArray(c.report_images) ? c.report_images : []
+    );
+    const followupDates = reportItems
+      .map((c) => (c.report_followup_date || '').trim())
+      .filter(Boolean)
+      .sort();
+
     return {
       employee_id: empId,
       customers_count: itemsToUse.length,
@@ -840,10 +896,10 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
           .filter(Boolean)
           .join(' | ') || null,
       is_random_visit: false,
-      has_report: hasReport,
-      report_description: hasReport ? (reportDescription.trim() || null) : null,
-      report_images: hasReport ? reportImages : [],
-      report_followup_date: hasReport && reportFollowupDate ? reportFollowupDate : null,
+      has_report: reportItems.length > 0,
+      report_description: aggregatedReportDesc,
+      report_images: aggregatedReportImages,
+      report_followup_date: followupDates[0] || null,
     };
   };
 
@@ -879,11 +935,10 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         toastError(`Photo proof is required for customer ${item.name ? `"${item.name}"` : `#${i + 1}`} when status is Sold.`);
         return;
       }
-    }
-
-    if (hasReport && !reportDescription.trim()) {
-      toastError('Please write a description or query in the Report section.');
-      return;
+      if (item.has_report && !(item.report_description || '').trim()) {
+        toastError(`Please write a description or query in the Report section for customer ${item.name ? `"${item.name}"` : `#${i + 1}`}.`);
+        return;
+      }
     }
 
     const hasValidPhone = customerItems.some(
@@ -1411,22 +1466,109 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Reference Note (shown when Reference is selected) */}
+                  {/* Reference Staff Dropdown (shown when Reference is selected) */}
                   {item.visit_source === 'Reference' && (
                     <div>
-                      <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-[#7E22CE]" />
-                        <span>Who Referred? (Reference Note)</span>
+                      <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center justify-between gap-1">
+                        <span className="flex items-center gap-1">
+                          <Sparkles className="w-3 h-3 text-[#7E22CE]" />
+                          <span>Who Referred? (Employee / Manager / HR)</span>
+                        </span>
+                        <span className="text-[10px] font-semibold text-[#15803D]">
+                          +2 Pts for Employee / Manager
+                        </span>
                       </label>
-                      <input
-                        type="text"
-                        value={item.visit_source_note || ''}
-                        onChange={(e) =>
-                          handleCustomerFieldChange(idx, 'visit_source_note', e.target.value)
-                        }
-                        placeholder="Enter who referred this customer"
-                        className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
-                      />
+                      {(() => {
+                        const selectedStaffKey =
+                          item.visit_source_ref_type && item.visit_source_ref_id
+                            ? `${item.visit_source_ref_type}:${item.visit_source_ref_id}`
+                            : referenceStaff.find(
+                                (s) =>
+                                  s.full_name.trim().toLowerCase() ===
+                                  (item.visit_source_note || '').trim().toLowerCase()
+                              )?.staff_key || '';
+                        const empOptions = referenceStaff.filter((s) => s.ref_type === 'EMPLOYEE');
+                        const mgrOptions = referenceStaff.filter((s) => s.ref_type === 'MANAGER');
+                        const hrOptions = referenceStaff.filter((s) => s.ref_type === 'HR');
+                        const hasLegacyNote =
+                          Boolean(item.visit_source_note) && !selectedStaffKey;
+
+                        return (
+                          <select
+                            value={selectedStaffKey || (hasLegacyNote ? `__LEGACY__:${item.visit_source_note}` : '')}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (!val) {
+                                setCustomerItems((prev) =>
+                                  prev.map((c, i) =>
+                                    i === idx
+                                      ? {
+                                          ...c,
+                                          visit_source_note: '',
+                                          visit_source_ref_type: undefined,
+                                          visit_source_ref_id: null,
+                                        }
+                                      : c
+                                  )
+                                );
+                                return;
+                              }
+                              const matched = referenceStaff.find((s) => s.staff_key === val);
+                              if (matched) {
+                                setCustomerItems((prev) =>
+                                  prev.map((c, i) =>
+                                    i === idx
+                                      ? {
+                                          ...c,
+                                          visit_source_note: matched.full_name,
+                                          visit_source_ref_type: matched.ref_type,
+                                          visit_source_ref_id: matched.ref_id,
+                                        }
+                                      : c
+                                  )
+                                );
+                              }
+                            }}
+                            className="w-full text-xs font-semibold select-luxury-slate rounded-xl px-2.5 py-2 cursor-pointer"
+                          >
+                            <option value="">-- Select Employee / Manager / HR --</option>
+                            {hasLegacyNote && (
+                              <option value={`__LEGACY__:${item.visit_source_note}`}>
+                                {item.visit_source_note} (Previous Entry)
+                              </option>
+                            )}
+                            {empOptions.length > 0 && (
+                              <optgroup label="Employees (+2 Pts)">
+                                {empOptions.map((s) => (
+                                  <option key={s.staff_key} value={s.staff_key}>
+                                    {s.full_name}
+                                    {s.branch_name ? ` — ${s.branch_name}` : ''}
+                                    {s.code ? ` (${s.code})` : ''}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                            {mgrOptions.length > 0 && (
+                              <optgroup label="Managers (+2 Pts)">
+                                {mgrOptions.map((s) => (
+                                  <option key={s.staff_key} value={s.staff_key}>
+                                    {s.full_name} (Manager{s.branch_name ? ` — ${s.branch_name}` : ''})
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                            {hrOptions.length > 0 && (
+                              <optgroup label="HR (No Points)">
+                                {hrOptions.map((s) => (
+                                  <option key={s.staff_key} value={s.staff_key}>
+                                    {s.full_name} (HR)
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                          </select>
+                        );
+                      })()}
                     </div>
                   )}
 
@@ -1837,212 +1979,220 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                     )}
                   </div>
 
+                  {/* Per-Customer Report Section at the End of Each Customer Card */}
+                  <div className="p-3.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="flex items-start gap-2">
+                        <div className="w-7 h-7 rounded-lg bg-[#7E22CE]/10 border border-[#D8B4FE] text-[#7E22CE] flex items-center justify-center shrink-0 mt-0.5">
+                          <FileText className="w-3.5 h-3.5" />
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-extrabold text-[#1D1D1B]">
+                            Report Section (Customer #{idx + 1})
+                          </h4>
+                          <p className="text-[10px] text-[#6B6559]">
+                            Add a report, customisation query, image, or follow-up reminder?
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Yes / No Toggle */}
+                      <div className="inline-flex items-center gap-1 bg-white p-1 rounded-xl border border-[#E4DFD4] shrink-0 self-start sm:self-auto">
+                        <button
+                          type="button"
+                          onClick={() => handleCustomerFieldChange(idx, 'has_report', false)}
+                          className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                            !item.has_report
+                              ? 'bg-[#1D1D1B] text-white shadow-xs'
+                              : 'text-[#6B6559] hover:text-[#1D1D1B] hover:bg-[#FAF8F3]'
+                          }`}
+                        >
+                          No
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleCustomerFieldChange(idx, 'has_report', true)}
+                          className={`px-3 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                            item.has_report
+                              ? 'bg-[#7E22CE] text-white shadow-xs'
+                              : 'text-[#6B6559] hover:text-[#1D1D1B] hover:bg-[#FAF8F3]'
+                          }`}
+                        >
+                          Yes
+                        </button>
+                      </div>
+                    </div>
+
+                    {!item.has_report ? (
+                      <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0] text-[10px] font-semibold text-[#065F46]">
+                        <CheckCircle2 className="w-3 h-3 text-[#10B981] shrink-0" />
+                        <span>No report selected — good to submit.</span>
+                      </div>
+                    ) : (
+                      <div className="space-y-3 pt-2 border-t border-[#E4DFD4]">
+                        {/* Description Box with animated typing/erasing examples */}
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-[11px] font-bold text-[#1D1D1B] flex items-center gap-1">
+                              <Sparkles className="w-3 h-3 text-[#7E22CE]" />
+                              <span>Report Description / Query *</span>
+                            </label>
+                            <span className="text-[10px] font-medium text-[#8A8479]">
+                              Design, negotiations, customisation
+                            </span>
+                          </div>
+                          <textarea
+                            rows={3}
+                            value={item.report_description || ''}
+                            onChange={(e) =>
+                              handleCustomerFieldChange(idx, 'report_description', e.target.value)
+                            }
+                            placeholder={animatedPlaceholder || 'What type of design are they looking for?'}
+                            className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2 resize-y min-h-[76px]"
+                          />
+                        </div>
+
+                        {/* Image Upload */}
+                        <div>
+                          <label className="text-[11px] font-bold text-[#1D1D1B] mb-1 flex items-center gap-1">
+                            <ImagePlus className="w-3 h-3 text-[#7E22CE]" />
+                            <span>Upload Images (Optional)</span>
+                          </label>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-[#F5F3FF] border border-dashed border-[#A855F7]/60 text-[11px] font-bold text-[#7E22CE] cursor-pointer transition-colors">
+                              {uploadingReportImgIdx === idx ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <UploadCloud className="w-3.5 h-3.5" />
+                              )}
+                              <span>{uploadingReportImgIdx === idx ? 'Uploading...' : '+ Upload Images'}</span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                multiple
+                                disabled={uploadingReportImgIdx === idx}
+                                onChange={(e) => {
+                                  handleReportImageUpload(idx, e.target.files);
+                                  e.target.value = '';
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                            <span className="text-[10px] text-[#8A8479]">
+                              PNG, JPG or WebP (max 10MB)
+                            </span>
+                          </div>
+
+                          {Array.isArray(item.report_images) && item.report_images.length > 0 && (
+                            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 mt-2">
+                              {item.report_images.map((imgUrl, imgI) => (
+                                <div
+                                  key={`${imgUrl}-${imgI}`}
+                                  className="relative group rounded-xl overflow-hidden border border-[#E4DFD4] bg-white aspect-square"
+                                >
+                                  <img
+                                    src={getMediaUrl(imgUrl)}
+                                    alt={`Customer ${idx + 1} report attachment ${imgI + 1}`}
+                                    className="w-full h-full object-cover cursor-pointer"
+                                    onClick={() => setPreviewProofUrl(imgUrl)}
+                                  />
+                                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => setPreviewProofUrl(imgUrl)}
+                                      className="p-1 rounded-lg bg-white/90 text-[#1D1D1B] hover:bg-white cursor-pointer"
+                                      title="Preview Image"
+                                    >
+                                      <Eye className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleCustomerFieldChange(
+                                          idx,
+                                          'report_images',
+                                          (item.report_images || []).filter((_, rImgIdx) => rImgIdx !== imgI)
+                                        )
+                                      }
+                                      className="p-1 rounded-lg bg-[#FEE2E2] text-[#DC2626] hover:bg-[#FECACA] cursor-pointer"
+                                      title="Remove Image"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Follow-up Reminder */}
+                        <div className="p-2.5 rounded-xl bg-white border border-[#E4DFD4] space-y-2">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                            <label className="text-[11px] font-bold text-[#1D1D1B] flex items-center gap-1">
+                              <Bell className="w-3 h-3 text-[#D97706]" />
+                              <span>Follow-up Reminder Date (Optional)</span>
+                            </label>
+                            <div className="flex items-center gap-1 flex-wrap">
+                              {[
+                                { label: 'Tomorrow', days: 1 },
+                                { label: 'In 3 Days', days: 3 },
+                                { label: 'Next Week', days: 7 },
+                              ].map((preset) => {
+                                const d = new Date();
+                                d.setDate(d.getDate() + preset.days);
+                                const iso = d.toISOString().split('T')[0];
+                                return (
+                                  <button
+                                    key={preset.label}
+                                    type="button"
+                                    onClick={() => handleCustomerFieldChange(idx, 'report_followup_date', iso)}
+                                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
+                                      item.report_followup_date === iso
+                                        ? 'bg-[#FEF3C7] border-[#F59E0B] text-[#92400E]'
+                                        : 'bg-[#FAF8F3] border-[#E4DFD4] text-[#5E5A52] hover:bg-[#F2EDE4]'
+                                    }`}
+                                  >
+                                    {preset.label}
+                                  </button>
+                                );
+                              })}
+                              {item.report_followup_date && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCustomerFieldChange(idx, 'report_followup_date', '')}
+                                  className="px-2 py-0.5 rounded-lg text-[10px] font-bold text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
+                                >
+                                  Clear
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <input
+                            type="date"
+                            value={item.report_followup_date || ''}
+                            onChange={(e) =>
+                              handleCustomerFieldChange(idx, 'report_followup_date', e.target.value)
+                            }
+                            className="w-full sm:w-56 text-xs font-semibold input-luxury-beige rounded-xl px-3 py-1.5"
+                          />
+                          <p className="text-[10px] text-[#8A8479] flex items-center gap-1">
+                            <Clock className="w-3 h-3 text-[#D97706] shrink-0" />
+                            <span>
+                              Managers &amp; Admin will receive a notification and can follow up in Reports.
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
                 </div>
               ))}
             </div>
           </div>
         )}
-
-        {/* Report Section at the End */}
-        <div className="p-4 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4] space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex items-start gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-[#7E22CE]/10 border border-[#D8B4FE] text-[#7E22CE] flex items-center justify-center shrink-0 mt-0.5">
-                <FileText className="w-4 h-4" />
-              </div>
-              <div>
-                <h4 className="text-xs font-extrabold text-[#1D1D1B]">
-                  Report Section
-                </h4>
-                <p className="text-[11px] text-[#6B6559]">
-                  Do you want to add a report, customisation query, image, or follow-up reminder?
-                </p>
-              </div>
-            </div>
-
-            {/* Yes / No Toggle */}
-            <div className="inline-flex items-center gap-1.5 bg-white p-1 rounded-xl border border-[#E4DFD4] shrink-0 self-start sm:self-auto">
-              <button
-                type="button"
-                onClick={() => setHasReport(false)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  !hasReport
-                    ? 'bg-[#1D1D1B] text-white shadow-xs'
-                    : 'text-[#6B6559] hover:text-[#1D1D1B] hover:bg-[#FAF8F3]'
-                }`}
-              >
-                No
-              </button>
-              <button
-                type="button"
-                onClick={() => setHasReport(true)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  hasReport
-                    ? 'bg-[#7E22CE] text-white shadow-xs'
-                    : 'text-[#6B6559] hover:text-[#1D1D1B] hover:bg-[#FAF8F3]'
-                }`}
-              >
-                Yes
-              </button>
-            </div>
-          </div>
-
-          {!hasReport ? (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[11px] font-semibold text-[#065F46]">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
-              <span>No report selected — you are good to submit.</span>
-            </div>
-          ) : (
-            <div className="space-y-3.5 pt-2 border-t border-[#E4DFD4]">
-              {/* 3. Description Box with animated typing/erasing examples */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] font-bold text-[#1D1D1B] flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-[#7E22CE]" />
-                    <span>Report Description / Query *</span>
-                  </label>
-                  <span className="text-[10px] font-medium text-[#8A8479]">
-                    Design, negotiations, or customisation details
-                  </span>
-                </div>
-                <textarea
-                  rows={3}
-                  value={reportDescription}
-                  onChange={(e) => setReportDescription(e.target.value)}
-                  placeholder={animatedPlaceholder || 'What type of design are they looking for?'}
-                  className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2.5 resize-y min-h-[84px]"
-                />
-              </div>
-
-              {/* 4. Image Upload */}
-              <div>
-                <label className="text-[11px] font-bold text-[#1D1D1B] mb-1.5 flex items-center gap-1.5">
-                  <ImagePlus className="w-3.5 h-3.5 text-[#7E22CE]" />
-                  <span>Upload Images (Optional)</span>
-                </label>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F3FF] border border-dashed border-[#A855F7]/60 text-xs font-bold text-[#7E22CE] cursor-pointer transition-colors">
-                    {isUploadingReportImg ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <UploadCloud className="w-3.5 h-3.5" />
-                    )}
-                    <span>{isUploadingReportImg ? 'Uploading...' : '+ Upload Images'}</span>
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      multiple
-                      disabled={isUploadingReportImg}
-                      onChange={(e) => {
-                        handleReportImageUpload(e.target.files);
-                        e.target.value = '';
-                      }}
-                      className="hidden"
-                    />
-                  </label>
-                  <span className="text-[10px] text-[#8A8479]">
-                    PNG, JPG or WebP (max 10MB each)
-                  </span>
-                </div>
-
-                {reportImages.length > 0 && (
-                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 mt-2.5">
-                    {reportImages.map((imgUrl, i) => (
-                      <div
-                        key={`${imgUrl}-${i}`}
-                        className="relative group rounded-xl overflow-hidden border border-[#E4DFD4] bg-white aspect-square"
-                      >
-                        <img
-                          src={getMediaUrl(imgUrl)}
-                          alt={`Report attachment ${i + 1}`}
-                          className="w-full h-full object-cover cursor-pointer"
-                          onClick={() => setPreviewProofUrl(imgUrl)}
-                        />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setPreviewProofUrl(imgUrl)}
-                            className="p-1.5 rounded-lg bg-white/90 text-[#1D1D1B] hover:bg-white cursor-pointer"
-                            title="Preview Image"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setReportImages((prev) => prev.filter((_, idx) => idx !== i))
-                            }
-                            className="p-1.5 rounded-lg bg-[#FEE2E2] text-[#DC2626] hover:bg-[#FECACA] cursor-pointer"
-                            title="Remove Image"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* 5. Follow-up Reminder */}
-              <div className="p-3 rounded-xl bg-white border border-[#E4DFD4] space-y-2">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <label className="text-[11px] font-bold text-[#1D1D1B] flex items-center gap-1.5">
-                    <Bell className="w-3.5 h-3.5 text-[#D97706]" />
-                    <span>Follow-up Reminder Date (Optional)</span>
-                  </label>
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {[
-                      { label: 'Tomorrow', days: 1 },
-                      { label: 'In 3 Days', days: 3 },
-                      { label: 'Next Week', days: 7 },
-                    ].map((preset) => {
-                      const d = new Date();
-                      d.setDate(d.getDate() + preset.days);
-                      const iso = d.toISOString().split('T')[0];
-                      return (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          onClick={() => setReportFollowupDate(iso)}
-                          className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
-                            reportFollowupDate === iso
-                              ? 'bg-[#FEF3C7] border-[#F59E0B] text-[#92400E]'
-                              : 'bg-[#FAF8F3] border-[#E4DFD4] text-[#5E5A52] hover:bg-[#F2EDE4]'
-                          }`}
-                        >
-                          {preset.label}
-                        </button>
-                      );
-                    })}
-                    {reportFollowupDate && (
-                      <button
-                        type="button"
-                        onClick={() => setReportFollowupDate('')}
-                        className="px-2 py-1 rounded-lg text-[10px] font-bold text-[#DC2626] hover:bg-[#FEE2E2] cursor-pointer"
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <input
-                  type="date"
-                  value={reportFollowupDate}
-                  onChange={(e) => setReportFollowupDate(e.target.value)}
-                  className="w-full sm:w-60 text-xs font-semibold input-luxury-beige rounded-xl px-3 py-2"
-                />
-                <p className="text-[10px] text-[#8A8479] flex items-center gap-1">
-                  <Clock className="w-3 h-3 text-[#D97706] shrink-0" />
-                  <span>
-                    Managers and Admin will receive a notification &amp; can access this follow-up reminder in their Reports section.
-                  </span>
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
 
       </form>
     </Modal>

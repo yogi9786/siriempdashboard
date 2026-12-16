@@ -1,5 +1,5 @@
 import json
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Optional, Set
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 

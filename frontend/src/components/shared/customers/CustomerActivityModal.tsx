@@ -282,12 +282,12 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
 
   const anyCustomerHasReport = customerItems.some((c) => Boolean(c.has_report));
 
-  // Fetch all Employees, Managers, and HR (excluding Admin) for Reference dropdown
+  // Fetch branch Employees and Managers (excluding HR & Admin) for Reference dropdown
   useEffect(() => {
     if (!isOpen) return;
     const staffEndpoint = apiBaseUrl.includes('/employee')
-      ? '/employee/reference-staff'
-      : '/customers/reference-staff';
+      ? '/api/v1/employee/reference-staff'
+      : '/api/v1/customers/reference-staff';
     api
       .get(staffEndpoint)
       .then((res) => {
@@ -296,9 +296,22 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         }
       })
       .catch(() => {
-        // Ignore silent fetch errors; fallback options still render
+        // Fallback to employeesList prop if endpoint unavailable
+        if (employeesList.length > 0) {
+          setReferenceStaff(
+            employeesList.map((emp) => ({
+              staff_key: `EMPLOYEE:${emp.id}`,
+              ref_type: 'EMPLOYEE',
+              ref_id: emp.id,
+              full_name: emp.full_name,
+              role_label: 'Employee',
+              branch_name: null,
+              code: emp.employee_code || null,
+            }))
+          );
+        }
       });
-  }, [isOpen, apiBaseUrl]);
+  }, [isOpen, apiBaseUrl, employeesList]);
 
   // Animated typewriter/erasing example placeholder for Report Description Box
   useEffect(() => {
@@ -1472,10 +1485,10 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                       <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center justify-between gap-1">
                         <span className="flex items-center gap-1">
                           <Sparkles className="w-3 h-3 text-[#7E22CE]" />
-                          <span>Who Referred? (Employee / Manager / HR)</span>
+                          <span>Who Referred? (Branch Employee / Manager)</span>
                         </span>
                         <span className="text-[10px] font-semibold text-[#15803D]">
-                          +2 Pts for Employee / Manager
+                          +2 Pts on Approval
                         </span>
                       </label>
                       {(() => {
@@ -1489,7 +1502,6 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                               )?.staff_key || '';
                         const empOptions = referenceStaff.filter((s) => s.ref_type === 'EMPLOYEE');
                         const mgrOptions = referenceStaff.filter((s) => s.ref_type === 'MANAGER');
-                        const hrOptions = referenceStaff.filter((s) => s.ref_type === 'HR');
                         const hasLegacyNote =
                           Boolean(item.visit_source_note) && !selectedStaffKey;
 
@@ -1531,37 +1543,27 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                             }}
                             className="w-full text-xs font-semibold select-luxury-slate rounded-xl px-2.5 py-2 cursor-pointer"
                           >
-                            <option value="">-- Select Employee / Manager / HR --</option>
+                            <option value="">-- Select Branch Employee / Manager --</option>
                             {hasLegacyNote && (
                               <option value={`__LEGACY__:${item.visit_source_note}`}>
                                 {item.visit_source_note} (Previous Entry)
                               </option>
                             )}
                             {empOptions.length > 0 && (
-                              <optgroup label="Employees (+2 Pts)">
+                              <optgroup label="Branch Employees (+2 Pts)">
                                 {empOptions.map((s) => (
                                   <option key={s.staff_key} value={s.staff_key}>
                                     {s.full_name}
-                                    {s.branch_name ? ` — ${s.branch_name}` : ''}
                                     {s.code ? ` (${s.code})` : ''}
                                   </option>
                                 ))}
                               </optgroup>
                             )}
                             {mgrOptions.length > 0 && (
-                              <optgroup label="Managers (+2 Pts)">
+                              <optgroup label="Branch Managers (+2 Pts)">
                                 {mgrOptions.map((s) => (
                                   <option key={s.staff_key} value={s.staff_key}>
-                                    {s.full_name} (Manager{s.branch_name ? ` — ${s.branch_name}` : ''})
-                                  </option>
-                                ))}
-                              </optgroup>
-                            )}
-                            {hrOptions.length > 0 && (
-                              <optgroup label="HR (No Points)">
-                                {hrOptions.map((s) => (
-                                  <option key={s.staff_key} value={s.staff_key}>
-                                    {s.full_name} (HR)
+                                    {s.full_name} (Manager)
                                   </option>
                                 ))}
                               </optgroup>

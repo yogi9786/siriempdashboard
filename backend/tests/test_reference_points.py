@@ -1,8 +1,12 @@
 import json
 
 
-def test_reference_staff_dropdown_excludes_admin(client, employee_auth_headers, manager_auth_headers):
-    """Both employee and manager reference-staff endpoints return Employees, Managers, HR — never Admin."""
+def test_reference_staff_dropdown_branch_only_no_hr_or_admin(
+    client,
+    employee_auth_headers,
+    manager_auth_headers,
+):
+    """Reference-staff endpoints return only the current branch's Employees and Managers — never HR or Admin."""
     emp_res = client.get("/api/v1/employee/reference-staff", headers=employee_auth_headers)
     assert emp_res.status_code == 200, emp_res.text
     mgr_res = client.get("/api/v1/customers/reference-staff", headers=manager_auth_headers)
@@ -11,11 +15,10 @@ def test_reference_staff_dropdown_excludes_admin(client, employee_auth_headers, 
     staff = emp_res.json()
     assert len(staff) > 0
     ref_types = {s["ref_type"] for s in staff}
-    assert "EMPLOYEE" in ref_types
-    assert "MANAGER" in ref_types
-    assert "HR" in ref_types
-    assert "SUPER_ADMIN" not in ref_types
-    assert "ADMIN" not in ref_types
+    branch_ids = {s["branch_id"] for s in staff}
+    assert ref_types == {"EMPLOYEE", "MANAGER"}
+    assert branch_ids == {1}
+    assert mgr_res.json() == staff
 
 
 def test_reference_visit_source_awards_two_points_only_to_employee_and_manager(
@@ -26,14 +29,13 @@ def test_reference_visit_source_awards_two_points_only_to_employee_and_manager(
     """Approved customer log with Reference awards +2 points to Employee/Manager, and 0 to HR."""
     staff = client.get("/api/v1/employee/reference-staff", headers=employee_auth_headers).json()
     emp_target = next(s for s in staff if s["ref_type"] == "EMPLOYEE")
-    hr_target = next(s for s in staff if s["ref_type"] == "HR")
 
     # Baseline points for emp_target
     base_pts_res = client.get(f"/api/v1/employees/{emp_target['ref_id']}", headers=manager_auth_headers)
     assert base_pts_res.status_code == 200, base_pts_res.text
     base_pts = base_pts_res.json()["total_points"]
 
-    # 1. Manager logs customer referred by emp_target (auto-approved) -> +2 pts for emp_target
+    # 1. Manager logs customer referred by emp_target -> approved -> +2 pts for emp_target
     breakdown_emp = json.dumps([
         {
             "name": "Ref Customer 1",
@@ -70,16 +72,16 @@ def test_reference_visit_source_awards_two_points_only_to_employee_and_manager(
     after_emp_pts = client.get(f"/api/v1/employees/{emp_target['ref_id']}", headers=manager_auth_headers).json()["total_points"]
     assert after_emp_pts == base_pts + 2
 
-    # 2. Manager logs customer referred by HR -> 0 pts added
+    # 2. Legacy HR reference entry -> 0 pts added
     breakdown_hr = json.dumps([
         {
             "name": "Ref Customer HR",
             "phone": "9900112244",
             "status": "Window Shopping",
             "visit_source": "Reference",
-            "visit_source_note": hr_target["full_name"],
+            "visit_source_note": "HR Manager",
             "visit_source_ref_type": "HR",
-            "visit_source_ref_id": hr_target["ref_id"],
+            "visit_source_ref_id": 999,
         }
     ])
     c2 = client.post(
@@ -92,7 +94,7 @@ def test_reference_visit_source_awards_two_points_only_to_employee_and_manager(
             "phone_number": "9900112244",
             "status": "Window Shopping",
             "visit_source": "Reference",
-            "visit_source_note": hr_target["full_name"],
+            "visit_source_note": "HR Manager",
             "breakdown": breakdown_hr,
         },
     )

@@ -44,13 +44,13 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/customers", tags=["Customer Activity"])
 
 
-@router.get("/reference-staff", summary="List employees, managers, and HR for Reference dropdown (excludes Admin)")
+@router.get("/reference-staff", summary="List branch employees and managers for Reference dropdown (excludes HR and Admin)")
 def list_manager_reference_staff(
     current_user: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
     from backend.app.services.points_service import list_reference_staff
-    return list_reference_staff(db)
+    return list_reference_staff(db, branch_id=current_user.branch_id)
 
 
 @router.get("", response_model=List[CustomerActivityResponse], summary="List customer activity logs for current manager's branch")

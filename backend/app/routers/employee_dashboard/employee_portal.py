@@ -53,13 +53,13 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/employee", tags=["Employee Portal"])
 
 
-@router.get("/reference-staff", summary="List employees, managers, and HR for Reference dropdown (excludes Admin)")
+@router.get("/reference-staff", summary="List branch employees and managers for Reference dropdown (excludes HR and Admin)")
 def list_employee_reference_staff(
     current_emp: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
     from backend.app.services.points_service import list_reference_staff
-    return list_reference_staff(db)
+    return list_reference_staff(db, branch_id=current_emp.branch_id)
 
 ALLOWED_IMAGE_MIMES = {
     "image/jpeg": ".jpg",

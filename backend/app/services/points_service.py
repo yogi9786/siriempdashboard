@@ -174,20 +174,19 @@ def calculate_employee_points(db: Session, employee_id: int) -> Dict[str, int]:
     }
 
 
-def list_reference_staff(db: Session) -> List[Dict[str, Any]]:
+def list_reference_staff(db: Session, branch_id: Optional[int] = None) -> List[Dict[str, Any]]:
     """
-    Return all active Employees, Managers, and HR for the Customer Log 'Reference' dropdown.
-    Admins (SUPER_ADMIN / ADMIN) are intentionally excluded.
+    Return active Employees and Managers for the specified branch for the Customer Log 'Reference' dropdown.
+    HR and Admins (SUPER_ADMIN / ADMIN) are intentionally excluded.
     """
     branches = {b.id: b.name for b in db.query(Branch).all()}
     staff: List[Dict[str, Any]] = []
 
-    employees = (
-        db.query(Employee)
-        .filter(Employee.status == "active")
-        .order_by(Employee.full_name.asc())
-        .all()
-    )
+    emp_q = db.query(Employee).filter(func.lower(func.coalesce(Employee.status, "active")) == "active")
+    if branch_id is not None:
+        emp_q = emp_q.filter(Employee.branch_id == branch_id)
+    employees = emp_q.order_by(Employee.full_name.asc()).all()
+
     for emp in employees:
         staff.append({
             "staff_key": f"EMPLOYEE:{emp.id}",
@@ -200,26 +199,21 @@ def list_reference_staff(db: Session) -> List[Dict[str, Any]]:
             "code": emp.employee_code,
         })
 
-    users = (
-        db.query(User)
-        .filter(
-            User.is_active == True,
-            func.upper(User.role).in_(["MANAGER", "HR"]),
-        )
-        .order_by(User.full_name.asc())
-        .all()
+    mgr_q = db.query(User).filter(
+        User.is_active == True,
+        func.upper(User.role) == "MANAGER",
     )
+    if branch_id is not None:
+        mgr_q = mgr_q.filter(User.branch_id == branch_id)
+    users = mgr_q.order_by(User.full_name.asc()).all()
+
     for u in users:
-        role_u = (u.role or "").strip().upper()
-        if role_u in ("SUPER_ADMIN", "ADMIN"):
-            continue
-        role_label = "HR" if role_u == "HR" else "Manager"
         staff.append({
-            "staff_key": f"{role_u}:{u.id}",
-            "ref_type": role_u,
+            "staff_key": f"MANAGER:{u.id}",
+            "ref_type": "MANAGER",
             "ref_id": u.id,
             "full_name": u.full_name,
-            "role_label": role_label,
+            "role_label": "Manager",
             "branch_id": u.branch_id,
             "branch_name": branches.get(u.branch_id) if u.branch_id else None,
             "code": getattr(u, "manager_code", None) or u.username,

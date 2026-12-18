@@ -1230,6 +1230,7 @@ def get_employee_notifications(
                 date=act.activity_date.strftime("%d %b %Y") if act.activity_date and hasattr(act.activity_date, "strftime") else str(act.activity_date),
                 created_at=act.created_at.isoformat() if act.created_at else None,
                 badge_color=color,
+                activity_id=act.id,
             )
         )
         if getattr(act, "manager_note", None) and str(act.manager_note).strip():
@@ -1245,6 +1246,7 @@ def get_employee_notifications(
                     date=act.activity_date.strftime("%d %b %Y") if act.activity_date and hasattr(act.activity_date, "strftime") else str(act.activity_date),
                     created_at=note_at.isoformat() if note_at and hasattr(note_at, "isoformat") else None,
                     badge_color="amber",
+                    activity_id=act.id,
                 )
             )
 
@@ -1367,6 +1369,7 @@ def get_employee_notifications(
                 date=due_str,
                 created_at=notif_created,
                 badge_color=b_color,
+                activity_id=sr.customer_activity_id,
             )
         )
 

@@ -366,7 +366,11 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle, onOpenMobileMenu }
                       notifications?.scheme_reminders.slice(0, 4).map((sch) => (
                         <div
                           key={sch.id}
-                          className="p-2.5 rounded-xl bg-[#27272A]/70 hover:bg-[#2E2E33] transition-colors space-y-1 text-left border border-amber-900/40"
+                          onClick={() => {
+                            setShowNotificationsPopover(false);
+                            navigate('/customers');
+                          }}
+                          className="p-2.5 rounded-xl bg-[#27272A]/70 hover:bg-[#2E2E33] hover:border-[#F59E0B]/60 transition-colors space-y-1 text-left border border-amber-900/40 cursor-pointer"
                         >
                           <div className="flex items-center justify-between text-xs font-bold text-white">
                             <div className="flex items-center gap-1.5 truncate">

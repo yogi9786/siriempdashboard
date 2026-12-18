@@ -45,6 +45,7 @@ class EmployeeNotificationItem(BaseModel):
     date: str
     created_at: Optional[str] = None
     badge_color: str  # green, amber, red, blue
+    activity_id: Optional[int] = None
 
 
 class EmployeeNotificationResponse(BaseModel):

@@ -590,7 +590,6 @@ def test_admin_03_branch_management(client, admin_auth_headers):
     assert len(branches) == 3
     first_branch_id = branches[0]["id"]
 
-    # Detail
     detail_res = client.get(f"/api/v1/admin/branches/{first_branch_id}", headers=admin_auth_headers)
     assert detail_res.status_code == 200
     assert detail_res.json()["branch"]["id"] == first_branch_id

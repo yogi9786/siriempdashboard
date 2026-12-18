@@ -4155,8 +4155,8 @@ export const EmployeePortalPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Simple Category Tabs */}
-            <div className="px-4 sm:px-5 py-2.5 bg-white border-b border-[#F0ECE1] flex items-center gap-1.5 overflow-x-auto">
+            {/* Simple Category Tabs — wrapped cleanly so no horizontal scrollbar clips labels */}
+            <div className="px-4 sm:px-5 py-2.5 bg-white border-b border-[#F0ECE1] flex flex-wrap items-center gap-1.5">
               {[
                 { id: 'all', label: 'All Updates', count: notifications.length },
                 {
@@ -4183,7 +4183,7 @@ export const EmployeePortalPage: React.FC = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setNotificationTab(tab.id as any)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
                       isActive
                         ? 'bg-[#1D1D1B] text-white shadow-xs'
                         : 'bg-[#FAF8F5] text-[#5E5A52] hover:bg-[#F4EEDC] hover:text-[#1D1D1B]'
@@ -4239,15 +4239,59 @@ export const EmployeePortalPage: React.FC = () => {
                       item.status === 'REJECTED' ||
                       item.badge_color === 'red';
 
+                    const handleNotifClick = () => {
+                      setShowNotificationsModal(false);
+
+                      if (item.category === 'attire') {
+                        navigate('/employee/profile');
+                        return;
+                      }
+                      if (item.category === 'google_review' || item.category === 'video_review') {
+                        setActiveTab('REVIEWS');
+                        return;
+                      }
+                      if (item.category === 'outdoor_followup') {
+                        setActiveTab('OUTDOOR');
+                        return;
+                      }
+                      if (item.category === 'leave') {
+                        setActiveTab('LEAVES');
+                        return;
+                      }
+
+                      // Customer Activity or Scheme Reminder: jump straight to the exact entry
+                      setActiveTab('CUSTOMERS');
+                      let targetActivityId: number | null =
+                        typeof (item as any).activity_id === 'number' ? (item as any).activity_id : null;
+                      if (!targetActivityId && item.id) {
+                        const match = item.id.match(/^(?:activity_note_|activity_)(\d+)$/);
+                        if (match) targetActivityId = Number(match[1]);
+                      }
+                      if (targetActivityId) {
+                        const found = customerActivities.find((a) => a.id === targetActivityId);
+                        if (found) {
+                          setViewingActivity(found);
+                          return;
+                        }
+                      }
+                      // Fallback: pre-filter customer search by customer name from title
+                      const nameMatch = item.title.replace(/^(?:Scheme Reminder|Customer Log|Manager Note):\s*/i, '').split('(')[0].trim();
+                      if (nameMatch && !/^(Approved|Rejected|Pending)$/i.test(nameMatch)) {
+                        setCustomerSearch(nameMatch);
+                      }
+                    };
+
                     return (
-                      <div
+                      <button
                         key={item.id}
-                        className={`p-3.5 sm:p-4 rounded-2xl border transition-all ${
+                        type="button"
+                        onClick={handleNotifClick}
+                        className={`w-full text-left p-3.5 sm:p-4 rounded-2xl border transition-all cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:scale-[0.995] ${
                           isApproved
-                            ? 'bg-[#F0FDF4] border-[#BBF7D0]'
+                            ? 'bg-[#F0FDF4] border-[#BBF7D0] hover:border-[#21845F]'
                             : isRejected
-                              ? 'bg-[#FEF2F2] border-[#FECACA]'
-                              : 'bg-[#FFFBEB] border-[#FDE68A]'
+                              ? 'bg-[#FEF2F2] border-[#FECACA] hover:border-[#DC2626]'
+                              : 'bg-[#FFFBEB] border-[#FDE68A] hover:border-[#C6A45C]'
                         }`}
                       >
                         <div className="flex items-start gap-3">
@@ -4308,12 +4352,19 @@ export const EmployeePortalPage: React.FC = () => {
                                       ? '⭐ Google Review'
                                       : item.category === 'video_review'
                                         ? '🎥 Video Review'
-                                        : '📋 Customer Log'}
+                                        : item.category === 'outdoor_followup'
+                                          ? '📍 Outdoor Follow-up'
+                                          : item.category === 'leave'
+                                            ? '🗓️ Leave Request'
+                                            : '📋 Customer Log'}
+                              </span>
+                              <span className="ml-auto text-[10px] font-bold text-[#7E22CE]">
+                                Open Entry →
                               </span>
                             </div>
                           </div>
                         </div>
-                      </div>
+                      </button>
                     );
                   })
               )}

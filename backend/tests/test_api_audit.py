@@ -37,6 +37,7 @@ def test_all_role_get_endpoints_return_200(
 
     public_endpoints = [
         "/api/health",
+        "/api/v1/health",
         "/api/v1/auth/branches",
         "/api/v1/auth/branches/YELAHANKA/employees",
         "/api/v1/products/sold/catalog",
@@ -58,6 +59,10 @@ def test_all_role_get_endpoints_return_200(
         "/api/v1/employee/outdoor/duty",
         "/api/v1/employee/outdoor/history",
         "/api/v1/employee/outdoor/customers",
+        "/api/v1/employee/reference-staff",
+        "/api/v1/employee/performance",
+        "/api/v1/employee/attire",
+        "/api/v1/employee/forms",
     ]
     for path in employee_endpoints:
         r = client.get(path, headers=employee_auth_headers)
@@ -65,9 +70,13 @@ def test_all_role_get_endpoints_return_200(
 
     manager_endpoints = [
         "/api/v1/dashboard/overview",
+        "/api/v1/dashboard/notifications",
         "/api/v1/employees",
+        "/api/v1/employees/points-ranking",
         "/api/v1/customers",
         "/api/v1/customers/pending",
+        "/api/v1/customers/reference-staff",
+        "/api/v1/customers/reports",
         "/api/v1/google-reviews",
         "/api/v1/video-reviews",
         "/api/v1/outdoor-marketing/customers",
@@ -92,6 +101,7 @@ def test_all_role_get_endpoints_return_200(
 
     admin_endpoints = [
         "/api/v1/admin/dashboard/overview",
+        "/api/v1/admin/notifications",
         "/api/v1/admin/branches",
         "/api/v1/admin/managers",
         "/api/v1/admin/employees",
@@ -100,11 +110,22 @@ def test_all_role_get_endpoints_return_200(
         "/api/v1/admin/performance/leaderboard",
         "/api/v1/admin/customers",
         "/api/v1/admin/customer-activities",
+        "/api/v1/admin/reports",
         "/api/v1/admin/gold-schemes",
         "/api/v1/admin/outdoor-marketing/customers",
         "/api/v1/admin/google-reviews",
         "/api/v1/admin/video-reviews",
+        "/api/v1/admin/cache/status",
     ]
     for path in admin_endpoints:
         r = client.get(path, headers=admin_auth_headers)
         assert r.status_code == 200, f"GET {path} failed: {r.status_code} {r.text}"
+
+    # Verify sensitive password hashes never leak in employee/manager API payloads
+    for path, hdrs in [
+        ("/api/v1/employees", manager_auth_headers),
+        ("/api/v1/admin/employees", admin_auth_headers),
+        ("/api/v1/admin/managers", admin_auth_headers),
+    ]:
+        body_text = client.get(path, headers=hdrs).text
+        assert "hashed_password" not in body_text, f"{path} leaked hashed_password!"

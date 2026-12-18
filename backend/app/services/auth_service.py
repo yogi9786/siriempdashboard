@@ -721,69 +721,20 @@ class AuthService:
                 detail="Showroom Managers cannot log in via the Employee portal. Please use the Showroom Manager login tab.",
             )
 
-        # 4. Verify Password against employee's designated credentials (ZERO DEFAULT PASSWORD ALLOWED)
-        valid_passwords = set()
-
-        # A. Direct password from .env (e.g. EMP_SHYLAJA_PASSWORD, EMP_GAGAN_PASSWORD, etc.)
-        env_pwd = get_env_employee_password(username_cleaned, emp)
-        if env_pwd:
-            valid_passwords.add(env_pwd)
-
-        # B. Standard showroom employee pattern: {FirstName}@siri1234 for each name token
-        if emp and emp.full_name:
-            name_parts = [p.strip().lower() for p in emp.full_name.split() if p.strip()]
-            significant_parts = [p for p in name_parts if len(p) >= 3]
-            if not significant_parts and name_parts:
-                significant_parts = name_parts
-
-            for part in significant_parts:
-                valid_passwords.add(f"{part.capitalize()}@siri1234")
-                valid_passwords.add(f"{part.lower()}@siri1234")
-                valid_passwords.add(f"{part.upper()}@siri1234")
-                valid_passwords.add(f"{part.capitalize()}@siri1234!")
-                valid_passwords.add(f"{part.lower()}@siri1234!")
-                valid_passwords.add(f"{part.upper()}@siri1234!")
-                valid_passwords.add(f"{part.capitalize()}@1234")
-                valid_passwords.add(f"{part.lower()}@1234")
-                valid_passwords.add(f"{part.capitalize()}1234")
-                valid_passwords.add(f"{part.lower()}1234")
-                valid_passwords.add(f"{part.capitalize()}@siri2026")
-                valid_passwords.add(f"{part.lower()}@siri2026")
-
-            # Handle spelling variations (e.g. Maheswhari vs Maheshwari)
-            if "maheswhari" in emp.full_name.lower() or "maheshwari" in emp.full_name.lower():
-                valid_passwords.add("Maheshwari@siri1234")
-                valid_passwords.add("Maheswhari@siri1234")
-
-        # C. Manager password if employee is also configured as manager (e.g. GAGAN)
-        if emp and emp.full_name:
-            emp_clean = emp.full_name.strip().lower()
-            env_map = load_live_env_dict()
-            for k, v in env_map.items():
-                if ("_MANAGER_" in k or k.startswith("MANAGER_")) and k.endswith("_NAME"):
-                    if v.strip().lower() == emp_clean:
-                        pwd_k = k.replace("_NAME", "_PASSWORD")
-                        if pwd_k in env_map and env_map[pwd_k].strip():
-                            valid_passwords.add(env_map[pwd_k].strip())
-
-        # D. Support username tokens (e.g. GAGAN214 -> Gagan@siri1234)
-        clean_alpha = "".join(c for c in username_cleaned if c.isalpha()).lower()
-        if len(clean_alpha) >= 3:
-            valid_passwords.add(f"{clean_alpha.capitalize()}@siri1234")
-            valid_passwords.add(f"{clean_alpha.lower()}@siri1234")
-            valid_passwords.add(f"{clean_alpha.upper()}@siri1234")
-            valid_passwords.add(f"{clean_alpha.capitalize()}@siri1234!")
-            valid_passwords.add(f"{clean_alpha.lower()}@siri1234!")
-
-        # STRICT VERIFICATION: ONLY designated employee passwords allowed, Siri@Emp2026! is explicitly rejected
+        # 4. Verify Password for this specific employee
         logger.info(f"[AUTH_EMP] Login attempt for username='{username_cleaned}' (emp: {emp.full_name if emp else 'None'}, id: {emp.id if emp else 'None'})")
 
         pwd_match = False
         if password_cleaned.lower() != "siri@emp2026!":
-            for valid_p in valid_passwords:
-                if hmac.compare_digest(password_cleaned, valid_p) or hmac.compare_digest(password_cleaned.lower(), valid_p.lower()):
-                    pwd_match = True
-                    break
+            if getattr(emp, "hashed_password", None):
+                # Once an employee resets their password, strictly verify their personal hashed password
+                pwd_match = verify_password(password_cleaned, emp.hashed_password)
+            else:
+                valid_passwords = self._get_designated_employee_passwords(username_cleaned, emp)
+                for valid_p in valid_passwords:
+                    if hmac.compare_digest(password_cleaned, valid_p) or hmac.compare_digest(password_cleaned.lower(), valid_p.lower()):
+                        pwd_match = True
+                        break
 
         if not pwd_match:
             logger.warning(f"[AUTH_EMP] Password mismatch for '{username_cleaned}' (emp: {emp.full_name if emp else 'None'}).")
@@ -1171,6 +1122,131 @@ class AuthService:
             )
 
         return {"message": "Password changed successfully.", "success": True}
+
+    def _get_designated_employee_passwords(self, username_cleaned: str, emp: Employee) -> set:
+        """Build the set of designated initial passwords for an employee who has not set a custom password."""
+        valid_passwords = set()
+
+        env_pwd = get_env_employee_password(username_cleaned, emp)
+        if env_pwd:
+            valid_passwords.add(env_pwd)
+
+        if emp and emp.full_name:
+            name_parts = [p.strip().lower() for p in emp.full_name.split() if p.strip()]
+            significant_parts = [p for p in name_parts if len(p) >= 3]
+            if not significant_parts and name_parts:
+                significant_parts = name_parts
+
+            for part in significant_parts:
+                valid_passwords.add(f"{part.capitalize()}@siri1234")
+                valid_passwords.add(f"{part.lower()}@siri1234")
+                valid_passwords.add(f"{part.upper()}@siri1234")
+                valid_passwords.add(f"{part.capitalize()}@siri1234!")
+                valid_passwords.add(f"{part.lower()}@siri1234!")
+                valid_passwords.add(f"{part.upper()}@siri1234!")
+                valid_passwords.add(f"{part.capitalize()}@1234")
+                valid_passwords.add(f"{part.lower()}@1234")
+                valid_passwords.add(f"{part.capitalize()}1234")
+                valid_passwords.add(f"{part.lower()}1234")
+                valid_passwords.add(f"{part.capitalize()}@siri2026")
+                valid_passwords.add(f"{part.lower()}@siri2026")
+
+            if "maheswhari" in emp.full_name.lower() or "maheshwari" in emp.full_name.lower():
+                valid_passwords.add("Maheshwari@siri1234")
+                valid_passwords.add("Maheswhari@siri1234")
+
+        if emp and emp.full_name:
+            emp_clean = emp.full_name.strip().lower()
+            env_map = load_live_env_dict()
+            for k, v in env_map.items():
+                if ("_MANAGER_" in k or k.startswith("MANAGER_")) and k.endswith("_NAME"):
+                    if v.strip().lower() == emp_clean:
+                        pwd_k = k.replace("_NAME", "_PASSWORD")
+                        if pwd_k in env_map and env_map[pwd_k].strip():
+                            valid_passwords.add(env_map[pwd_k].strip())
+
+        clean_alpha = "".join(c for c in (username_cleaned or "") if c.isalpha()).lower()
+        if len(clean_alpha) >= 3:
+            valid_passwords.add(f"{clean_alpha.capitalize()}@siri1234")
+            valid_passwords.add(f"{clean_alpha.lower()}@siri1234")
+            valid_passwords.add(f"{clean_alpha.upper()}@siri1234")
+            valid_passwords.add(f"{clean_alpha.capitalize()}@siri1234!")
+            valid_passwords.add(f"{clean_alpha.lower()}@siri1234!")
+
+        return valid_passwords
+
+    def change_employee_password(
+        self,
+        employee_id: int,
+        current_password: str,
+        new_password: str,
+        ip_address: Optional[str] = None,
+    ) -> dict:
+        """Allow an authenticated employee to reset only their own password."""
+        emp = self.db.query(Employee).filter(Employee.id == employee_id).first()
+        if not emp:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Employee account not found.")
+
+        cur_clean = (current_password or "").strip()
+        if not cur_clean:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is required.")
+
+        is_current_valid = False
+        if getattr(emp, "hashed_password", None):
+            is_current_valid = verify_password(cur_clean, emp.hashed_password)
+        else:
+            valid_passwords = self._get_designated_employee_passwords(emp.employee_code or "", emp)
+            if cur_clean.lower() != "siri@emp2026!":
+                for valid_p in valid_passwords:
+                    if hmac.compare_digest(cur_clean, valid_p) or hmac.compare_digest(cur_clean.lower(), valid_p.lower()):
+                        is_current_valid = True
+                        break
+
+        if not is_current_valid:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Current password is incorrect. Please verify and try again.",
+            )
+
+        cleaned_new_pwd = (new_password or "").strip()
+        if len(cleaned_new_pwd) < 6:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="New password must be at least 6 characters long.",
+            )
+        if cleaned_new_pwd.lower() == "siri@emp2026!":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Please choose a stronger personal password.",
+            )
+        if cleaned_new_pwd == cur_clean:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="New password must be different from your current password.",
+            )
+
+        try:
+            emp.hashed_password = get_password_hash(cleaned_new_pwd)
+            emp.updated_at = datetime.now(timezone.utc)
+            audit = AuditLog(
+                branch_id=emp.branch_id,
+                admin_id=None,
+                admin_username=emp.employee_code,
+                action="Employee Password Reset",
+                entity="Employee Account",
+                ip_address=ip_address,
+                details=f"Employee {emp.full_name} ({emp.employee_code}) reset their personal password.",
+            )
+            self.db.add(audit)
+            self.db.commit()
+        except Exception as exc:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to update password: {str(exc)}",
+            )
+
+        return {"message": f"Password updated successfully for {emp.full_name}.", "success": True}
 
     def update_manager_profile(
         self,

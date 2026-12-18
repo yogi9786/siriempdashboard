@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, RefreshCw } from 'lucide-react';
+import { ArrowLeft, KeyRound, RefreshCw } from 'lucide-react';
 import api from '../../api/client';
 import { AttireRecord, FormMedia } from '../../types';
 import { useAuth } from '../../context/AuthContext';
@@ -8,6 +8,7 @@ import {
   EmployeeProfileTab,
   EmployeePerformanceData,
 } from './components/EmployeeProfileTab';
+import { EmployeeResetPasswordModal } from './components/EmployeeResetPasswordModal';
 import logoImg from '../../assets/siri samruddhi logo.png';
 
 export const EmployeeProfilePage: React.FC = () => {
@@ -18,6 +19,7 @@ export const EmployeeProfilePage: React.FC = () => {
   const [attireRecords, setAttireRecords] = useState<AttireRecord[]>([]);
   const [uploadedForms, setUploadedForms] = useState<FormMedia[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isResetPwdOpen, setIsResetPwdOpen] = useState<boolean>(false);
 
   const fetchProfileData = async () => {
     try {
@@ -74,16 +76,28 @@ export const EmployeeProfilePage: React.FC = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={fetchProfileData}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-[#27272A] hover:bg-[#3F3F46] border border-[#3F3F46] text-xs font-bold text-[#E5C378] transition-all cursor-pointer shrink-0 disabled:opacity-60"
-            title="Refresh profile data"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isLoading ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsResetPwdOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-[#27272A] hover:bg-[#3F3F46] border border-[#C6A45C]/50 text-xs font-bold text-white transition-all cursor-pointer shrink-0"
+              title="Reset your login password"
+            >
+              <KeyRound className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E5C378]" />
+              <span>Reset Password</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={fetchProfileData}
+              disabled={isLoading}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-[#27272A] hover:bg-[#3F3F46] border border-[#3F3F46] text-xs font-bold text-[#E5C378] transition-all cursor-pointer shrink-0 disabled:opacity-60"
+              title="Refresh profile data"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isLoading ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -97,6 +111,13 @@ export const EmployeeProfilePage: React.FC = () => {
           onRefresh={fetchProfileData}
         />
       </main>
+
+      <EmployeeResetPasswordModal
+        isOpen={isResetPwdOpen}
+        employeeName={performance?.employee.full_name || user?.full_name}
+        employeeCode={performance?.employee.employee_code || user?.employee_code}
+        onClose={() => setIsResetPwdOpen(false)}
+      />
     </div>
   );
 };

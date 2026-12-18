@@ -17,6 +17,7 @@ class Employee(Base):
     full_name = Column(String(150), nullable=False)
     phone = Column(String(20), nullable=True, default="")
     email = Column(String(100), nullable=True)
+    hashed_password = Column(String(255), nullable=True)
     designation = Column(String(100), nullable=True, default="Sales Executive")
     department = Column(String(100), nullable=True, default="Sales & Showroom Operations")
     date_of_joining = Column(Date, default=date.today, nullable=True)

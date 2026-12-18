@@ -5,7 +5,7 @@ import logging
 from typing import List, Optional
 from datetime import date, datetime, timezone, timedelta
 from pydantic import BaseModel
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status, Body
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status, Body, Request
 from sqlalchemy.orm import Session
 import json
 from sqlalchemy import or_, func, case
@@ -60,6 +60,26 @@ def list_employee_reference_staff(
 ):
     from backend.app.services.points_service import list_reference_staff
     return list_reference_staff(db, branch_id=current_emp.branch_id)
+
+
+@router.post("/reset-password", summary="Self-service password reset for the logged-in employee only")
+def reset_own_employee_password(
+    request: Request,
+    payload: dict = Body(...),
+    current_emp: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    from backend.app.services.auth_service import AuthService
+
+    current_password = str(payload.get("current_password") or "")
+    new_password = str(payload.get("new_password") or "")
+    ip_addr = request.client.host if request.client else None
+    return AuthService(db).change_employee_password(
+        employee_id=current_emp.id,
+        current_password=current_password,
+        new_password=new_password,
+        ip_address=ip_addr,
+    )
 
 ALLOWED_IMAGE_MIMES = {
     "image/jpeg": ".jpg",

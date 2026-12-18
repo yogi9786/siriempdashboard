@@ -12,6 +12,10 @@ for _p in [str(_root_dir), str(_backend_dir)]:
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+# On Windows, Smart App Control can block SQLAlchemy Cython .pyd extensions (_row_cy)
+if sys.platform == "win32":
+    os.environ.setdefault("DISABLE_SQLALCHEMY_CEXT", "1")
+
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware

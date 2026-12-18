@@ -282,22 +282,23 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
 
   const anyCustomerHasReport = customerItems.some((c) => Boolean(c.has_report));
 
-  // Fetch branch Employees and Managers (excluding HR & Admin) for Reference dropdown
+  // Fetch branch Employees and Managers (excluding HR & Admin) once per modal open
   useEffect(() => {
     if (!isOpen) return;
+    let cancelled = false;
     const staffEndpoint = apiBaseUrl.includes('/employee')
       ? '/api/v1/employee/reference-staff'
       : '/api/v1/customers/reference-staff';
     api
       .get(staffEndpoint)
       .then((res) => {
-        if (Array.isArray(res.data)) {
+        if (!cancelled && Array.isArray(res.data)) {
           setReferenceStaff(res.data);
         }
       })
       .catch(() => {
         // Fallback to employeesList prop if endpoint unavailable
-        if (employeesList.length > 0) {
+        if (!cancelled && employeesList.length > 0) {
           setReferenceStaff(
             employeesList.map((emp) => ({
               staff_key: `EMPLOYEE:${emp.id}`,
@@ -311,7 +312,10 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
           );
         }
       });
-  }, [isOpen, apiBaseUrl, employeesList]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, apiBaseUrl]);
 
   // Animated typewriter/erasing example placeholder for Report Description Box
   useEffect(() => {

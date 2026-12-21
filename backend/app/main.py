@@ -52,9 +52,7 @@ setup_logging()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(f"Starting {settings.APP_NAME} in {settings.ENVIRONMENT} mode...")
-    # Ensure media directory exists
     os.makedirs(settings.MEDIA_DIR, exist_ok=True)
-    # Initialize database tables & auto-migrate any missing columns
     try:
         auto_migrate_db_schema()
     except Exception as e:

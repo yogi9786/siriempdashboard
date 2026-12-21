@@ -256,6 +256,19 @@ def review_customer_activity(
     current_user: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
+    from backend.app.core.concurrency import acquire_key_lock
+    from backend.app.services.leave_service import ensure_can_review_activity
+
+    with acquire_key_lock(f"review_activity:{record_id}", ttl_seconds=15):
+        return _review_customer_activity_impl(record_id, action_data, current_user, db)
+
+
+def _review_customer_activity_impl(
+    record_id: int,
+    action_data: CustomerApprovalAction,
+    current_user: User,
+    db: Session,
+):
     from backend.app.services.leave_service import ensure_can_review_activity
     record = (
         db.query(CustomerActivity)
@@ -279,6 +292,12 @@ def review_customer_activity(
     act = action_data.action.strip().upper()
     if act not in ["APPROVE", "REJECT"]:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Action must be APPROVE or REJECT.")
+
+    # Idempotency guard: if already in the target state, return cleanly without re-sending WhatsApp
+    target_status = "APPROVED" if act == "APPROVE" else "REJECTED"
+    if (record.approval_status or "").strip().upper() == target_status:
+        mgr_map = {current_user.id: current_user.full_name}
+        return _build_activity_response(record, mgr_map)
 
     if act == "APPROVE":
         record.approval_status = "APPROVED"
@@ -949,40 +968,52 @@ def review_branch_leave(
     current_manager: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
+    from backend.app.core.concurrency import acquire_key_lock
     from backend.app.services.leave_service import ensure_can_review_leave
-    req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()
-    if not req:
-        raise HTTPException(status_code=404, detail="Leave request not found.")
-    if not req.assigned_to_role and req.branch_id != current_manager.branch_id:
-        raise HTTPException(status_code=404, detail="Leave request not found for this branch.")
 
-    ensure_can_review_leave(req, "MANAGER", current_manager.id)
+    with acquire_key_lock(f"review_leave:{leave_id}", ttl_seconds=15):
+        req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()
+        if not req:
+            raise HTTPException(status_code=404, detail="Leave request not found.")
+        if not req.assigned_to_role and req.branch_id != current_manager.branch_id:
+            raise HTTPException(status_code=404, detail="Leave request not found for this branch.")
 
-    raw_decision = (payload.get("status") or payload.get("action") or "").strip().upper()
-    if raw_decision in ("APPROVE", "APPROVED"):
-        decision = "APPROVED"
-    elif raw_decision in ("REJECT", "REJECTED"):
-        decision = "REJECTED"
-    else:
-        raise HTTPException(status_code=400, detail="Status must be either 'APPROVED' or 'REJECTED'.")
+        ensure_can_review_leave(req, "MANAGER", current_manager.id)
 
-    req.status = decision
-    req.reviewed_by_id = current_manager.id
-    req.reviewed_by_name = f"Manager ({current_manager.full_name})"
-    if decision == "REJECTED":
-        req.rejection_reason = (payload.get("rejection_reason") or payload.get("notes") or "").strip() or "Leave request declined by branch manager."
-    else:
-        req.rejection_reason = None
-    req.updated_at = datetime.now(timezone.utc)
+        raw_decision = (payload.get("status") or payload.get("action") or "").strip().upper()
+        if raw_decision in ("APPROVE", "APPROVED"):
+            decision = "APPROVED"
+        elif raw_decision in ("REJECT", "REJECTED"):
+            decision = "REJECTED"
+        else:
+            raise HTTPException(status_code=400, detail="Status must be either 'APPROVED' or 'REJECTED'.")
 
-    commit_or_rollback(db, "Failed to update leave request.")
-    db.refresh(req)
+        if (req.status or "").strip().upper() == decision:
+            return {
+                "id": req.id,
+                "status": req.status,
+                "reviewed_by_name": req.reviewed_by_name,
+                "rejection_reason": req.rejection_reason,
+                "message": f"Leave request #{req.id} already {decision.lower()}.",
+            }
 
-    return {
-        "id": req.id,
-        "status": req.status,
-        "reviewed_by_name": req.reviewed_by_name,
-        "rejection_reason": req.rejection_reason,
-        "message": f"Leave request #{req.id} {decision.lower()} successfully.",
-    }
+        req.status = decision
+        req.reviewed_by_id = current_manager.id
+        req.reviewed_by_name = f"Manager ({current_manager.full_name})"
+        if decision == "REJECTED":
+            req.rejection_reason = (payload.get("rejection_reason") or payload.get("notes") or "").strip() or "Leave request declined by branch manager."
+        else:
+            req.rejection_reason = None
+        req.updated_at = datetime.now(timezone.utc)
+
+        commit_or_rollback(db, "Failed to update leave request.")
+        db.refresh(req)
+
+        return {
+            "id": req.id,
+            "status": req.status,
+            "reviewed_by_name": req.reviewed_by_name,
+            "rejection_reason": req.rejection_reason,
+            "message": f"Leave request #{req.id} {decision.lower()} successfully.",
+        }
 

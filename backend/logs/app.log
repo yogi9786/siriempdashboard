@@ -1,0 +1,847 @@
+2026-12-21 17:19:47,025 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:47,027 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:47,035 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (197.1ms)
+2026-12-21 17:19:47,036 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:47,543 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (505.6ms)
+2026-12-21 17:19:47,569 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:47,585 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/dashboard/overview -> 401 (9.6ms)
+2026-12-21 17:19:47,586 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/dashboard/overview "HTTP/1.1 401 Unauthorized"
+2026-12-21 17:19:47,589 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/employees -> 401 (2.2ms)
+2026-12-21 17:19:47,590 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/employees "HTTP/1.1 401 Unauthorized"
+2026-12-21 17:19:47,743 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/stats -> 401 (151.5ms)
+2026-12-21 17:19:47,744 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/stats "HTTP/1.1 401 Unauthorized"
+2026-12-21 17:19:47,748 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/employees -> 401 (2.2ms)
+2026-12-21 17:19:47,749 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/employees "HTTP/1.1 401 Unauthorized"
+2026-12-21 17:19:47,752 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 401 (2.2ms)
+2026-12-21 17:19:47,753 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 401 Unauthorized"
+2026-12-21 17:19:47,757 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/customers -> 401 (2.6ms)
+2026-12-21 17:19:47,758 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/customers "HTTP/1.1 401 Unauthorized"
+2026-12-21 17:19:47,762 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/dashboard -> 401 (3.4ms)
+2026-12-21 17:19:47,763 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/dashboard "HTTP/1.1 401 Unauthorized"
+2026-12-21 17:19:47,766 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/dashboard/overview -> 403 (1.3ms)
+2026-12-21 17:19:47,766 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/dashboard/overview "HTTP/1.1 403 Forbidden"
+2026-12-21 17:19:47,770 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/stats -> 403 (1.8ms)
+2026-12-21 17:19:47,770 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/stats "HTTP/1.1 403 Forbidden"
+2026-12-21 17:19:47,777 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 403 (5.2ms)
+2026-12-21 17:19:47,778 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 403 Forbidden"
+2026-12-21 17:19:47,780 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/dashboard/overview -> 403 (1.2ms)
+2026-12-21 17:19:47,781 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/dashboard/overview "HTTP/1.1 403 Forbidden"
+2026-12-21 17:19:47,784 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/stats -> 403 (1.8ms)
+2026-12-21 17:19:47,785 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/stats "HTTP/1.1 403 Forbidden"
+2026-12-21 17:19:47,909 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:47,911 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:47,913 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (125.6ms)
+2026-12-21 17:19:47,914 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:48,416 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (500.3ms)
+2026-12-21 17:19:48,417 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:48,729 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (310.3ms)
+2026-12-21 17:19:48,730 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:48,974 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (241.7ms)
+2026-12-21 17:19:48,975 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,091 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/employees -> 200 (114.1ms)
+2026-12-21 17:19:49,092 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/employees "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,095 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/health -> 200 (1.1ms)
+2026-12-21 17:19:49,096 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/health "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,222 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/auth/branches -> 200 (125.0ms)
+2026-12-21 17:19:49,224 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/auth/branches "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,353 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/auth/branches/YELAHANKA/employees -> 200 (128.0ms)
+2026-12-21 17:19:49,354 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/auth/branches/YELAHANKA/employees "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,374 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/products/sold/catalog -> 200 (17.9ms)
+2026-12-21 17:19:49,375 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/products/sold/catalog "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,381 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/products/lookup -> 200 (4.3ms)
+2026-12-21 17:19:49,382 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/products/lookup?q=723 "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,408 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/dashboard -> 200 (24.4ms)
+2026-12-21 17:19:49,409 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/dashboard "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,415 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/customers -> 200 (4.5ms)
+2026-12-21 17:19:49,416 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/customers "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,422 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/calls -> 200 (4.5ms)
+2026-12-21 17:19:49,423 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/calls "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,438 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/reviews/points -> 200 (13.4ms)
+2026-12-21 17:19:49,439 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/reviews/points "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,444 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/reviews/google -> 200 (4.0ms)
+2026-12-21 17:19:49,445 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/reviews/google "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,450 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/reviews/video -> 200 (3.7ms)
+2026-12-21 17:19:49,451 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/reviews/video "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,458 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/payslips -> 200 (4.9ms)
+2026-12-21 17:19:49,459 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/payslips "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,464 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/leaves -> 200 (4.3ms)
+2026-12-21 17:19:49,466 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/leaves "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,471 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/outdoor/duty -> 200 (4.5ms)
+2026-12-21 17:19:49,472 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/outdoor/duty "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,478 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/outdoor/history -> 200 (3.9ms)
+2026-12-21 17:19:49,479 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/outdoor/history "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,485 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/outdoor/customers -> 200 (4.4ms)
+2026-12-21 17:19:49,486 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/outdoor/customers "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,496 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/dashboard/overview -> 200 (8.8ms)
+2026-12-21 17:19:49,497 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/dashboard/overview "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,583 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (84.4ms)
+2026-12-21 17:19:49,584 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,590 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/customers -> 200 (4.4ms)
+2026-12-21 17:19:49,591 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/customers "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,597 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/customers/pending -> 200 (5.0ms)
+2026-12-21 17:19:49,599 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/customers/pending "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,604 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/google-reviews -> 200 (4.1ms)
+2026-12-21 17:19:49,605 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/google-reviews "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,610 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/video-reviews -> 200 (3.8ms)
+2026-12-21 17:19:49,611 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/video-reviews "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,618 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/outdoor-marketing/customers -> 200 (5.1ms)
+2026-12-21 17:19:49,619 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/outdoor-marketing/customers "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,625 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/outdoor-marketing/employees -> 200 (4.3ms)
+2026-12-21 17:19:49,626 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/outdoor-marketing/employees "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,643 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/stats -> 200 (15.4ms)
+2026-12-21 17:19:49,644 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/stats "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,651 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/employees -> 200 (5.7ms)
+2026-12-21 17:19:49,653 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/employees "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,659 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/payslips -> 200 (5.2ms)
+2026-12-21 17:19:49,660 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/payslips "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,666 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/leaves -> 200 (4.8ms)
+2026-12-21 17:19:49,667 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/leaves "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,675 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/customers -> 200 (6.5ms)
+2026-12-21 17:19:49,676 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/customers "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,683 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/revenue -> 200 (5.4ms)
+2026-12-21 17:19:49,684 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/revenue "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,843 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/review-points -> 200 (157.6ms)
+2026-12-21 17:19:49,844 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/review-points "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,895 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/dashboard/overview -> 200 (49.5ms)
+2026-12-21 17:19:49,896 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/dashboard/overview "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,909 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/branches -> 200 (11.8ms)
+2026-12-21 17:19:49,911 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/branches "HTTP/1.1 200 OK"
+2026-12-21 17:19:49,918 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/managers -> 200 (6.0ms)
+2026-12-21 17:19:49,919 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/managers "HTTP/1.1 200 OK"
+2026-12-21 17:19:50,028 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/employees -> 200 (108.0ms)
+2026-12-21 17:19:50,039 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/employees "HTTP/1.1 200 OK"
+2026-12-21 17:19:50,061 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/employees/1 -> 200 (19.7ms)
+2026-12-21 17:19:50,062 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/employees/1 "HTTP/1.1 200 OK"
+2026-12-21 17:19:50,245 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/points-leaderboard -> 200 (181.1ms)
+2026-12-21 17:19:50,246 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/points-leaderboard "HTTP/1.1 200 OK"
+2026-12-21 17:19:50,402 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/performance/leaderboard -> 200 (154.2ms)
+2026-12-21 17:19:50,403 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/performance/leaderboard "HTTP/1.1 200 OK"
+2026-12-21 17:19:50,409 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/customers -> 200 (4.0ms)
+2026-12-21 17:19:50,410 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/customers "HTTP/1.1 200 OK"
+2026-12-21 17:19:50,415 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/customer-activities -> 200 (3.8ms)
+2026-12-21 17:19:50,416 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/customer-activities "HTTP/1.1 200 OK"
+2026-12-21 17:19:50,422 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/gold-schemes -> 200 (5.4ms)
+2026-12-21 17:19:50,424 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/gold-schemes "HTTP/1.1 200 OK"
+2026-12-21 17:19:50,428 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/outdoor-marketing/customers -> 200 (3.1ms)
+2026-12-21 17:19:50,429 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/outdoor-marketing/customers "HTTP/1.1 200 OK"
+2026-12-21 17:19:50,434 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/google-reviews -> 200 (3.5ms)
+2026-12-21 17:19:50,435 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/google-reviews "HTTP/1.1 200 OK"
+2026-12-21 17:19:50,439 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/video-reviews -> 200 (2.9ms)
+2026-12-21 17:19:50,440 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/video-reviews "HTTP/1.1 200 OK"
+2026-12-21 17:19:50,565 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:50,567 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:50,569 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (125.9ms)
+2026-12-21 17:19:50,570 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:51,074 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (502.9ms)
+2026-12-21 17:19:51,076 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:51,121 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (43.0ms)
+2026-12-21 17:19:51,122 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:19:51,131 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers -> 201 (7.5ms)
+2026-12-21 17:19:51,132 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers "HTTP/1.1 201 Created"
+2026-12-21 17:19:51,141 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers -> 201 (6.9ms)
+2026-12-21 17:19:51,142 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers "HTTP/1.1 201 Created"
+2026-12-21 17:19:51,144 | INFO     | aisensy_service:send_whatsapp_message:322 - [AiSensy DISPATCH] Sending WhatsApp campaign 'Thankyouforvisiting' to +919876500001 | Media URL: None
+2026-12-21 17:19:51,144 | INFO     | aisensy_service:send_whatsapp_message:322 - [AiSensy DISPATCH] Sending WhatsApp campaign 'sold-camp' to +919876500002 | Media URL: None
+2026-12-21 17:19:51,144 | INFO     | aisensy_service:send_whatsapp_message:338 - [AiSensy SUCCESS] Sent WhatsApp to 919876500001 with campaign 'Thankyouforvisiting'
+2026-12-21 17:19:51,145 | INFO     | aisensy_service:send_whatsapp_message:338 - [AiSensy SUCCESS] Sent WhatsApp to 919876500002 with campaign 'sold-camp'
+2026-12-21 17:19:51,145 | WARNING  | aisensy_service:send_whatsapp_message:286 - [AiSensy DEDUP] Skipping duplicate WhatsApp to 919876500001 (campaign 'Thankyouforvisiting'). Cooldown: 60s.
+2026-12-21 17:19:51,391 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (242.9ms)
+2026-12-21 17:19:51,392 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:51,905 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (510.6ms)
+2026-12-21 17:19:51,906 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:51,936 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/dashboard/notifications -> 200 (28.2ms)
+2026-12-21 17:19:51,938 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/dashboard/notifications "HTTP/1.1 200 OK"
+2026-12-21 17:19:51,943 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/cache/status -> 200 (2.2ms)
+2026-12-21 17:19:51,944 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/cache/status "HTTP/1.1 200 OK"
+2026-12-21 17:19:51,947 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/cache/clear -> 200 (1.7ms)
+2026-12-21 17:19:51,948 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/cache/clear "HTTP/1.1 200 OK"
+2026-12-21 17:19:52,073 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:52,075 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:52,077 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (125.4ms)
+2026-12-21 17:19:52,078 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:52,084 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers -> 201 (4.0ms)
+2026-12-21 17:19:52,085 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers "HTTP/1.1 201 Created"
+2026-12-21 17:19:52,209 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:52,211 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:52,213 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (125.7ms)
+2026-12-21 17:19:52,214 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:52,723 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (507.5ms)
+2026-12-21 17:19:52,724 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:52,729 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers/upload-report-image -> 401 (2.5ms)
+2026-12-21 17:19:52,730 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers/upload-report-image "HTTP/1.1 401 Unauthorized"
+2026-12-21 17:19:52,734 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers/upload-report-image -> 400 (3.3ms)
+2026-12-21 17:19:52,735 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers/upload-report-image "HTTP/1.1 400 Bad Request"
+2026-12-21 17:19:52,761 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers/upload-report-image -> 201 (25.0ms)
+2026-12-21 17:19:52,765 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers/upload-report-image "HTTP/1.1 201 Created"
+2026-12-21 17:19:52,769 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers/upload-report-image -> 201 (3.3ms)
+2026-12-21 17:19:52,771 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers/upload-report-image "HTTP/1.1 201 Created"
+2026-12-21 17:19:52,895 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:52,897 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:52,899 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (125.4ms)
+2026-12-21 17:19:52,900 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,408 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (506.7ms)
+2026-12-21 17:19:53,409 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,654 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (243.2ms)
+2026-12-21 17:19:53,655 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,662 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers -> 201 (4.3ms)
+2026-12-21 17:19:53,663 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers "HTTP/1.1 201 Created"
+2026-12-21 17:19:53,667 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/customers -> 200 (3.1ms)
+2026-12-21 17:19:53,668 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/customers "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,673 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/customers -> 200 (3.3ms)
+2026-12-21 17:19:53,674 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/customers "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,681 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/customer-activities -> 200 (5.8ms)
+2026-12-21 17:19:53,682 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/customer-activities "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,690 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/customers/reports -> 200 (6.0ms)
+2026-12-21 17:19:53,691 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/customers/reports "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,698 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/reports -> 200 (5.6ms)
+2026-12-21 17:19:53,700 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/reports "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,707 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/dashboard/notifications -> 200 (6.2ms)
+2026-12-21 17:19:53,709 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/dashboard/notifications "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,732 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/notifications -> 200 (21.6ms)
+2026-12-21 17:19:53,733 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/notifications "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,741 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers/4/report-followup -> 200 (6.8ms)
+2026-12-21 17:19:53,742 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers/4/report-followup "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,837 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/dashboard/notifications -> 200 (93.3ms)
+2026-12-21 17:19:53,838 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/dashboard/notifications "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,846 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/notifications -> 200 (5.8ms)
+2026-12-21 17:19:53,847 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/notifications "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,853 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/reports -> 200 (4.3ms)
+2026-12-21 17:19:53,854 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/reports "HTTP/1.1 200 OK"
+2026-12-21 17:19:53,987 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:53,989 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:53,991 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (131.6ms)
+2026-12-21 17:19:53,992 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:54,502 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (508.6ms)
+2026-12-21 17:19:54,503 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:54,508 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/reset-password -> 401 (2.3ms)
+2026-12-21 17:19:54,509 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/reset-password "HTTP/1.1 401 Unauthorized"
+2026-12-21 17:19:54,515 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/reset-password -> 400 (5.0ms)
+2026-12-21 17:19:54,517 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/reset-password "HTTP/1.1 400 Bad Request"
+2026-12-21 17:19:54,523 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/reset-password -> 400 (5.3ms)
+2026-12-21 17:19:54,524 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/reset-password "HTTP/1.1 400 Bad Request"
+2026-12-21 17:19:54,723 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/reset-password -> 200 (196.9ms)
+2026-12-21 17:19:54,724 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/reset-password "HTTP/1.1 200 OK"
+2026-12-21 17:19:54,846 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:55,036 | WARNING  | auth_service:authenticate_employee:740 - [AUTH_EMP] Password mismatch for 'EMP-YEL-008' (emp: SHYLAJA B N).
+2026-12-21 17:19:55,036 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 401 (310.8ms)
+2026-12-21 17:19:55,038 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 401 Unauthorized"
+2026-12-21 17:19:55,163 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:55,354 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:55,356 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (316.5ms)
+2026-12-21 17:19:55,357 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:55,745 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/reset-password -> 200 (386.5ms)
+2026-12-21 17:19:55,747 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/reset-password "HTTP/1.1 200 OK"
+2026-12-21 17:19:55,835 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (87.1ms)
+2026-12-21 17:19:55,836 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:19:55,960 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-022' (emp: SATISH ARKSALI, id: 7)
+2026-12-21 17:19:55,961 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SATISH ARKSALI' (EMP-YEL-022)
+2026-12-21 17:19:55,963 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (125.2ms)
+2026-12-21 17:19:55,964 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:56,091 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:56,283 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:56,285 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (317.9ms)
+2026-12-21 17:19:56,286 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:56,290 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/auth/employee/me -> 200 (2.6ms)
+2026-12-21 17:19:56,291 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/auth/employee/me "HTTP/1.1 200 OK"
+2026-12-21 17:19:56,419 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:56,609 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:56,612 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (317.6ms)
+2026-12-21 17:19:56,613 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:56,624 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/dashboard -> 200 (9.7ms)
+2026-12-21 17:19:56,626 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/dashboard "HTTP/1.1 200 OK"
+2026-12-21 17:19:56,765 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:56,956 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:56,958 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (329.8ms)
+2026-12-21 17:19:56,959 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:56,971 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers -> 201 (10.0ms)
+2026-12-21 17:19:56,972 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers "HTTP/1.1 201 Created"
+2026-12-21 17:19:56,977 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/customers -> 200 (3.3ms)
+2026-12-21 17:19:56,978 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/customers "HTTP/1.1 200 OK"
+2026-12-21 17:19:56,988 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] PUT /api/v1/employee/customers/5 -> 200 (8.3ms)
+2026-12-21 17:19:56,989 | INFO     | httpx:_send_single_request:1025 - HTTP Request: PUT http://testserver/api/v1/employee/customers/5 "HTTP/1.1 200 OK"
+2026-12-21 17:19:57,116 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:57,307 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:57,309 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (318.2ms)
+2026-12-21 17:19:57,311 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:57,318 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/calls -> 201 (5.6ms)
+2026-12-21 17:19:57,320 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/calls "HTTP/1.1 201 Created"
+2026-12-21 17:19:57,325 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] PATCH /api/v1/employee/calls/1/toggle -> 200 (4.5ms)
+2026-12-21 17:19:57,327 | INFO     | httpx:_send_single_request:1025 - HTTP Request: PATCH http://testserver/api/v1/employee/calls/1/toggle "HTTP/1.1 200 OK"
+2026-12-21 17:19:57,331 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] DELETE /api/v1/employee/calls/1 -> 200 (3.4ms)
+2026-12-21 17:19:57,332 | INFO     | httpx:_send_single_request:1025 - HTTP Request: DELETE http://testserver/api/v1/employee/calls/1 "HTTP/1.1 200 OK"
+2026-12-21 17:19:57,458 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:57,649 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:57,651 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (316.3ms)
+2026-12-21 17:19:57,652 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:57,660 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/reviews/google -> 201 (5.3ms)
+2026-12-21 17:19:57,661 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/reviews/google "HTTP/1.1 201 Created"
+2026-12-21 17:19:57,668 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/reviews/video -> 201 (5.6ms)
+2026-12-21 17:19:57,669 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/reviews/video "HTTP/1.1 201 Created"
+2026-12-21 17:19:57,678 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/reviews/points -> 200 (7.6ms)
+2026-12-21 17:19:57,679 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/reviews/points "HTTP/1.1 200 OK"
+2026-12-21 17:19:57,806 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:57,998 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:58,000 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (319.1ms)
+2026-12-21 17:19:58,002 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:58,029 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/outdoor/customer -> 200 (25.5ms)
+2026-12-21 17:19:58,031 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/outdoor/customer "HTTP/1.1 200 OK"
+2026-12-21 17:19:58,035 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/outdoor/customers -> 200 (3.4ms)
+2026-12-21 17:19:58,036 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/outdoor/customers "HTTP/1.1 200 OK"
+2026-12-21 17:19:58,161 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:58,351 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:58,354 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (315.2ms)
+2026-12-21 17:19:58,355 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:58,371 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/leaves -> 201 (13.8ms)
+2026-12-21 17:19:58,373 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/leaves "HTTP/1.1 201 Created"
+2026-12-21 17:19:58,377 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/leaves -> 200 (3.0ms)
+2026-12-21 17:19:58,378 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/leaves "HTTP/1.1 200 OK"
+2026-12-21 17:19:58,503 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:58,694 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:58,696 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (315.3ms)
+2026-12-21 17:19:58,698 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:58,702 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/dashboard/overview -> 403 (2.2ms)
+2026-12-21 17:19:58,703 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/dashboard/overview "HTTP/1.1 403 Forbidden"
+2026-12-21 17:19:58,705 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/stats -> 403 (1.8ms)
+2026-12-21 17:19:58,706 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/stats "HTTP/1.1 403 Forbidden"
+2026-12-21 17:19:58,709 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/dashboard/overview -> 403 (1.2ms)
+2026-12-21 17:19:58,710 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/dashboard/overview "HTTP/1.1 403 Forbidden"
+2026-12-21 17:19:59,221 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (508.4ms)
+2026-12-21 17:19:59,222 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:19:59,226 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/auth/me -> 200 (3.0ms)
+2026-12-21 17:19:59,228 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/auth/me "HTTP/1.1 200 OK"
+2026-12-21 17:19:59,233 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/dashboard/overview -> 200 (3.7ms)
+2026-12-21 17:19:59,234 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/dashboard/overview "HTTP/1.1 200 OK"
+2026-12-21 17:19:59,241 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/dashboard/notifications -> 200 (6.1ms)
+2026-12-21 17:19:59,242 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/dashboard/notifications "HTTP/1.1 200 OK"
+2026-12-21 17:19:59,370 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:19:59,561 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:19:59,563 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (317.6ms)
+2026-12-21 17:19:59,564 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:00,071 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (505.6ms)
+2026-12-21 17:20:00,072 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:00,078 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers -> 201 (4.1ms)
+2026-12-21 17:20:00,079 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:00,084 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/customers/pending -> 200 (3.7ms)
+2026-12-21 17:20:00,086 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/customers/pending "HTTP/1.1 200 OK"
+2026-12-21 17:20:00,094 | INFO     | aisensy_service:send_whatsapp_message:322 - [AiSensy DISPATCH] Sending WhatsApp campaign 'sold-camp' to +919845012345 | Media URL: https://d3jt6ku4g6z5l8.cloudfront.net/IMAGE/694e6eaf5782001bc725098b/148ca827-fc11-4b78-9c4f-b224dc3a4e09_purchase.png
+2026-12-21 17:20:00,248 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST https://backend.aisensy.com/campaign/t1/api/v2 "HTTP/1.1 200 OK"
+2026-12-21 17:20:00,248 | INFO     | aisensy_service:send_whatsapp_message:338 - [AiSensy SUCCESS] Sent WhatsApp to 919845012345 with campaign 'sold-camp'
+2026-12-21 17:20:00,257 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers/7/review -> 200 (170.0ms)
+2026-12-21 17:20:00,259 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers/7/review "HTTP/1.1 200 OK"
+2026-12-21 17:20:00,264 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/customers/pending -> 200 (3.7ms)
+2026-12-21 17:20:00,265 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/customers/pending "HTTP/1.1 200 OK"
+2026-12-21 17:20:00,771 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (503.1ms)
+2026-12-21 17:20:00,772 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:00,858 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (84.4ms)
+2026-12-21 17:20:00,860 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:00,867 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employees -> 201 (6.1ms)
+2026-12-21 17:20:00,869 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employees "HTTP/1.1 201 Created"
+2026-12-21 17:20:00,874 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] PUT /api/v1/employees/68 -> 200 (4.2ms)
+2026-12-21 17:20:00,875 | INFO     | httpx:_send_single_request:1025 - HTTP Request: PUT http://testserver/api/v1/employees/68 "HTTP/1.1 200 OK"
+2026-12-21 17:20:00,880 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] PUT /api/v1/employees/68 -> 200 (3.7ms)
+2026-12-21 17:20:00,881 | INFO     | httpx:_send_single_request:1025 - HTTP Request: PUT http://testserver/api/v1/employees/68 "HTTP/1.1 200 OK"
+2026-12-21 17:20:01,405 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (521.4ms)
+2026-12-21 17:20:01,406 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:01,412 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/outdoor-marketing/areas -> 200 (4.2ms)
+2026-12-21 17:20:01,413 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/outdoor-marketing/areas "HTTP/1.1 200 OK"
+2026-12-21 17:20:01,420 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/outdoor-marketing/duties -> 200 (5.4ms)
+2026-12-21 17:20:01,421 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/outdoor-marketing/duties "HTTP/1.1 200 OK"
+2026-12-21 17:20:01,929 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (505.1ms)
+2026-12-21 17:20:01,930 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:01,938 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/customers -> 200 (6.6ms)
+2026-12-21 17:20:01,940 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/customers?date_filter=this_month "HTTP/1.1 200 OK"
+2026-12-21 17:20:01,948 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/customers/pending-counts -> 200 (6.9ms)
+2026-12-21 17:20:01,949 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/customers/pending-counts "HTTP/1.1 200 OK"
+2026-12-21 17:20:02,077 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:20:02,268 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:20:02,270 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (318.3ms)
+2026-12-21 17:20:02,271 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:02,777 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (504.8ms)
+2026-12-21 17:20:02,778 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:02,785 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers -> 201 (4.2ms)
+2026-12-21 17:20:02,786 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:02,791 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/customers/pending -> 200 (3.5ms)
+2026-12-21 17:20:02,792 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/customers/pending "HTTP/1.1 200 OK"
+2026-12-21 17:20:02,795 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers/8/review -> 404 (2.8ms)
+2026-12-21 17:20:02,796 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers/8/review "HTTP/1.1 404 Not Found"
+2026-12-21 17:20:03,112 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (313.6ms)
+2026-12-21 17:20:03,114 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:03,118 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/auth/me -> 200 (2.6ms)
+2026-12-21 17:20:03,120 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/auth/me "HTTP/1.1 200 OK"
+2026-12-21 17:20:03,433 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (311.2ms)
+2026-12-21 17:20:03,435 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:03,443 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/stats -> 200 (6.4ms)
+2026-12-21 17:20:03,444 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/stats "HTTP/1.1 200 OK"
+2026-12-21 17:20:03,451 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/branches -> 200 (5.4ms)
+2026-12-21 17:20:03,452 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/branches "HTTP/1.1 200 OK"
+2026-12-21 17:20:03,771 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (316.3ms)
+2026-12-21 17:20:03,772 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:03,780 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/employees -> 200 (5.8ms)
+2026-12-21 17:20:03,781 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:03,788 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/employees -> 200 (5.9ms)
+2026-12-21 17:20:03,790 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/employees?branch_code=YELAHANKA "HTTP/1.1 200 OK"
+2026-12-21 17:20:03,795 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/employees -> 200 (3.6ms)
+2026-12-21 17:20:03,796 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/employees?branch_code=KOLAR "HTTP/1.1 200 OK"
+2026-12-21 17:20:03,801 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/employees -> 200 (3.8ms)
+2026-12-21 17:20:03,802 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/employees?branch_code=UDUPI "HTTP/1.1 200 OK"
+2026-12-21 17:20:04,117 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (312.5ms)
+2026-12-21 17:20:04,118 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:04,126 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/hr/employees -> 201 (6.0ms)
+2026-12-21 17:20:04,127 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/hr/employees "HTTP/1.1 201 Created"
+2026-12-21 17:20:04,138 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/employees/69 -> 200 (9.6ms)
+2026-12-21 17:20:04,139 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/employees/69 "HTTP/1.1 200 OK"
+2026-12-21 17:20:04,146 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] PUT /api/v1/hr/employees/69 -> 200 (5.3ms)
+2026-12-21 17:20:04,147 | INFO     | httpx:_send_single_request:1025 - HTTP Request: PUT http://testserver/api/v1/hr/employees/69 "HTTP/1.1 200 OK"
+2026-12-21 17:20:04,166 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] DELETE /api/v1/hr/employees/69 -> 200 (17.9ms)
+2026-12-21 17:20:04,168 | INFO     | httpx:_send_single_request:1025 - HTTP Request: DELETE http://testserver/api/v1/hr/employees/69 "HTTP/1.1 200 OK"
+2026-12-21 17:20:04,488 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (317.5ms)
+2026-12-21 17:20:04,490 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:04,631 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:20:04,839 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:20:04,843 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (351.6ms)
+2026-12-21 17:20:04,846 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:04,858 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/employees -> 200 (8.4ms)
+2026-12-21 17:20:04,859 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/employees?branch_code=YELAHANKA "HTTP/1.1 200 OK"
+2026-12-21 17:20:04,872 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/hr/payslips -> 201 (10.8ms)
+2026-12-21 17:20:04,873 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/hr/payslips "HTTP/1.1 201 Created"
+2026-12-21 17:20:04,880 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/payslips -> 200 (4.8ms)
+2026-12-21 17:20:04,883 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/payslips "HTTP/1.1 200 OK"
+2026-12-21 17:20:04,896 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] PUT /api/v1/hr/payslips/1 -> 200 (9.3ms)
+2026-12-21 17:20:04,898 | INFO     | httpx:_send_single_request:1025 - HTTP Request: PUT http://testserver/api/v1/hr/payslips/1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:04,906 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/payslips -> 200 (6.1ms)
+2026-12-21 17:20:04,908 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/payslips "HTTP/1.1 200 OK"
+2026-12-21 17:20:04,915 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] DELETE /api/v1/hr/payslips/1 -> 200 (5.3ms)
+2026-12-21 17:20:04,918 | INFO     | httpx:_send_single_request:1025 - HTTP Request: DELETE http://testserver/api/v1/hr/payslips/1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:04,925 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/payslips -> 200 (4.0ms)
+2026-12-21 17:20:04,926 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/payslips "HTTP/1.1 200 OK"
+2026-12-21 17:20:05,273 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (343.1ms)
+2026-12-21 17:20:05,274 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:05,281 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/customers -> 200 (5.2ms)
+2026-12-21 17:20:05,283 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/customers "HTTP/1.1 200 OK"
+2026-12-21 17:20:05,290 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/revenue -> 200 (6.1ms)
+2026-12-21 17:20:05,292 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/revenue "HTTP/1.1 200 OK"
+2026-12-21 17:20:05,611 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (315.6ms)
+2026-12-21 17:20:05,612 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:05,739 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:20:05,931 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:20:05,933 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (318.8ms)
+2026-12-21 17:20:05,934 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:05,941 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/leaves -> 201 (4.9ms)
+2026-12-21 17:20:05,942 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/leaves "HTTP/1.1 201 Created"
+2026-12-21 17:20:05,947 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/leaves -> 200 (3.8ms)
+2026-12-21 17:20:05,948 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/leaves "HTTP/1.1 200 OK"
+2026-12-21 17:20:05,954 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/hr/leaves/2/review -> 200 (4.8ms)
+2026-12-21 17:20:05,955 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/hr/leaves/2/review "HTTP/1.1 200 OK"
+2026-12-21 17:20:05,959 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/leaves -> 200 (2.7ms)
+2026-12-21 17:20:05,960 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/leaves "HTTP/1.1 200 OK"
+2026-12-21 17:20:06,206 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (243.1ms)
+2026-12-21 17:20:06,207 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:06,335 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/auth/me -> 200 (125.8ms)
+2026-12-21 17:20:06,336 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/auth/me "HTTP/1.1 200 OK"
+2026-12-21 17:20:06,585 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (245.8ms)
+2026-12-21 17:20:06,586 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:06,617 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/dashboard/overview -> 200 (28.7ms)
+2026-12-21 17:20:06,618 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/dashboard/overview "HTTP/1.1 200 OK"
+2026-12-21 17:20:06,864 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (242.6ms)
+2026-12-21 17:20:06,865 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:06,878 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/branches -> 200 (11.1ms)
+2026-12-21 17:20:06,879 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/branches "HTTP/1.1 200 OK"
+2026-12-21 17:20:06,892 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/branches/1 -> 200 (10.9ms)
+2026-12-21 17:20:06,893 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/branches/1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:07,136 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (241.1ms)
+2026-12-21 17:20:07,138 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:07,145 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/managers -> 200 (5.8ms)
+2026-12-21 17:20:07,146 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/managers "HTTP/1.1 200 OK"
+2026-12-21 17:20:07,392 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (243.3ms)
+2026-12-21 17:20:07,393 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:07,506 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/employees -> 200 (111.2ms)
+2026-12-21 17:20:07,508 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:07,693 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/points-leaderboard -> 200 (183.7ms)
+2026-12-21 17:20:07,695 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/points-leaderboard "HTTP/1.1 200 OK"
+2026-12-21 17:20:07,941 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (244.1ms)
+2026-12-21 17:20:07,942 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:07,952 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/customer-activities -> 200 (8.2ms)
+2026-12-21 17:20:07,953 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/customer-activities "HTTP/1.1 200 OK"
+2026-12-21 17:20:07,958 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/gold-schemes -> 200 (3.3ms)
+2026-12-21 17:20:07,959 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/gold-schemes "HTTP/1.1 200 OK"
+2026-12-21 17:20:08,207 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (245.9ms)
+2026-12-21 17:20:08,209 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:08,215 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/outdoor/overview -> 200 (4.4ms)
+2026-12-21 17:20:08,216 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/outdoor/overview "HTTP/1.1 200 OK"
+2026-12-21 17:20:08,224 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/outdoor/customers -> 200 (6.6ms)
+2026-12-21 17:20:08,225 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/outdoor/customers "HTTP/1.1 200 OK"
+2026-12-21 17:20:08,470 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (241.6ms)
+2026-12-21 17:20:08,471 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:08,488 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/audit-logs -> 200 (15.1ms)
+2026-12-21 17:20:08,489 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/audit-logs "HTTP/1.1 200 OK"
+2026-12-21 17:20:08,495 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/settings -> 200 (4.5ms)
+2026-12-21 17:20:08,496 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/settings "HTTP/1.1 200 OK"
+2026-12-21 17:20:08,622 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:20:08,814 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:20:08,816 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (317.7ms)
+2026-12-21 17:20:08,818 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:09,325 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (505.7ms)
+2026-12-21 17:20:09,326 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:09,642 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (314.2ms)
+2026-12-21 17:20:09,643 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:09,887 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (242.5ms)
+2026-12-21 17:20:09,888 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:09,895 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers -> 201 (4.6ms)
+2026-12-21 17:20:09,896 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:09,901 | INFO     | aisensy_service:send_whatsapp_message:322 - [AiSensy DISPATCH] Sending WhatsApp campaign 'sold-camp' to +919448123456 | Media URL: https://d3jt6ku4g6z5l8.cloudfront.net/IMAGE/694e6eaf5782001bc725098b/148ca827-fc11-4b78-9c4f-b224dc3a4e09_purchase.png
+2026-12-21 17:20:10,052 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST https://backend.aisensy.com/campaign/t1/api/v2 "HTTP/1.1 200 OK"
+2026-12-21 17:20:10,052 | INFO     | aisensy_service:send_whatsapp_message:338 - [AiSensy SUCCESS] Sent WhatsApp to 919448123456 with campaign 'sold-camp'
+2026-12-21 17:20:10,056 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers/9/review -> 200 (158.8ms)
+2026-12-21 17:20:10,057 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers/9/review "HTTP/1.1 200 OK"
+2026-12-21 17:20:10,070 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/dashboard -> 200 (11.0ms)
+2026-12-21 17:20:10,071 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/dashboard "HTTP/1.1 200 OK"
+2026-12-21 17:20:10,078 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/customers -> 200 (5.9ms)
+2026-12-21 17:20:10,079 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/customers?approval_status=APPROVED "HTTP/1.1 200 OK"
+2026-12-21 17:20:10,086 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/customers -> 200 (5.5ms)
+2026-12-21 17:20:10,087 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/customers "HTTP/1.1 200 OK"
+2026-12-21 17:20:10,094 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/revenue -> 200 (5.2ms)
+2026-12-21 17:20:10,095 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/revenue "HTTP/1.1 200 OK"
+2026-12-21 17:20:10,105 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/customer-activities -> 200 (8.8ms)
+2026-12-21 17:20:10,107 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/customer-activities "HTTP/1.1 200 OK"
+2026-12-21 17:20:10,615 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (505.3ms)
+2026-12-21 17:20:10,617 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:11,051 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 401 (430.8ms)
+2026-12-21 17:20:11,052 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 401 Unauthorized"
+2026-12-21 17:20:11,057 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/dashboard/overview -> 403 (1.8ms)
+2026-12-21 17:20:11,058 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/dashboard/overview "HTTP/1.1 403 Forbidden"
+2026-12-21 17:20:11,565 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (504.1ms)
+2026-12-21 17:20:11,566 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:12,075 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (506.0ms)
+2026-12-21 17:20:12,077 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:12,587 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (507.0ms)
+2026-12-21 17:20:12,588 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:13,101 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (510.8ms)
+2026-12-21 17:20:13,103 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:13,614 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (508.1ms)
+2026-12-21 17:20:13,615 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:14,124 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (506.0ms)
+2026-12-21 17:20:14,125 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:14,638 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (510.0ms)
+2026-12-21 17:20:14,639 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:15,145 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (502.7ms)
+2026-12-21 17:20:15,146 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:15,678 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (529.3ms)
+2026-12-21 17:20:15,680 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:16,189 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (506.7ms)
+2026-12-21 17:20:16,191 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:16,283 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (90.3ms)
+2026-12-21 17:20:16,284 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:16,794 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (506.8ms)
+2026-12-21 17:20:16,795 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:16,801 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employees -> 201 (4.3ms)
+2026-12-21 17:20:16,802 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employees "HTTP/1.1 201 Created"
+2026-12-21 17:20:17,308 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (503.9ms)
+2026-12-21 17:20:17,310 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:17,402 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (90.5ms)
+2026-12-21 17:20:17,403 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:17,409 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] PUT /api/v1/employees/1 -> 200 (3.9ms)
+2026-12-21 17:20:17,410 | INFO     | httpx:_send_single_request:1025 - HTTP Request: PUT http://testserver/api/v1/employees/1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:17,913 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (500.5ms)
+2026-12-21 17:20:17,914 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:17,920 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employees -> 201 (4.2ms)
+2026-12-21 17:20:17,921 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employees "HTTP/1.1 201 Created"
+2026-12-21 17:20:17,930 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] DELETE /api/v1/employees/70 -> 200 (7.5ms)
+2026-12-21 17:20:17,931 | INFO     | httpx:_send_single_request:1025 - HTTP Request: DELETE http://testserver/api/v1/employees/70 "HTTP/1.1 200 OK"
+2026-12-21 17:20:17,936 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees/70 -> 404 (3.4ms)
+2026-12-21 17:20:17,937 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees/70 "HTTP/1.1 404 Not Found"
+2026-12-21 17:20:18,441 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (501.3ms)
+2026-12-21 17:20:18,442 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:18,448 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employees -> 201 (4.6ms)
+2026-12-21 17:20:18,450 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employees "HTTP/1.1 201 Created"
+2026-12-21 17:20:18,455 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers -> 201 (4.1ms)
+2026-12-21 17:20:18,456 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:18,461 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers -> 201 (4.0ms)
+2026-12-21 17:20:18,462 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:18,477 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees/70 -> 200 (13.5ms)
+2026-12-21 17:20:18,478 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees/70 "HTTP/1.1 200 OK"
+2026-12-21 17:20:18,983 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (502.0ms)
+2026-12-21 17:20:18,984 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:18,990 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employees -> 201 (4.0ms)
+2026-12-21 17:20:18,991 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employees "HTTP/1.1 201 Created"
+2026-12-21 17:20:18,996 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers -> 201 (4.0ms)
+2026-12-21 17:20:18,997 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:19,004 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers -> 201 (5.1ms)
+2026-12-21 17:20:19,005 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:19,014 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees/71 -> 200 (7.6ms)
+2026-12-21 17:20:19,015 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees/71 "HTTP/1.1 200 OK"
+2026-12-21 17:20:19,524 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (507.5ms)
+2026-12-21 17:20:19,526 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:19,532 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employees -> 201 (4.1ms)
+2026-12-21 17:20:19,533 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employees "HTTP/1.1 201 Created"
+2026-12-21 17:20:19,540 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/schemes -> 201 (5.7ms)
+2026-12-21 17:20:19,541 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/schemes "HTTP/1.1 201 Created"
+2026-12-21 17:20:19,546 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/schemes -> 201 (3.6ms)
+2026-12-21 17:20:19,547 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/schemes "HTTP/1.1 201 Created"
+2026-12-21 17:20:19,556 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees/72 -> 200 (7.8ms)
+2026-12-21 17:20:19,557 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees/72 "HTTP/1.1 200 OK"
+2026-12-21 17:20:20,065 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (505.8ms)
+2026-12-21 17:20:20,067 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:20,167 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (98.1ms)
+2026-12-21 17:20:20,168 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:20,177 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/forms/upload -> 201 (7.1ms)
+2026-12-21 17:20:20,178 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/forms/upload "HTTP/1.1 201 Created"
+2026-12-21 17:20:20,688 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (507.5ms)
+2026-12-21 17:20:20,689 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:20,794 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (103.4ms)
+2026-12-21 17:20:20,796 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:20,801 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/forms/upload -> 400 (3.3ms)
+2026-12-21 17:20:20,802 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/forms/upload "HTTP/1.1 400 Bad Request"
+2026-12-21 17:20:21,316 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (511.0ms)
+2026-12-21 17:20:21,318 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:21,425 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (105.5ms)
+2026-12-21 17:20:21,427 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:21,482 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/forms/upload -> 413 (52.4ms)
+2026-12-21 17:20:21,485 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/forms/upload "HTTP/1.1 413 Request Entity Too Large"
+2026-12-21 17:20:21,999 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (509.1ms)
+2026-12-21 17:20:22,000 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:22,105 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (102.5ms)
+2026-12-21 17:20:22,106 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:22,112 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/google-reviews -> 201 (4.6ms)
+2026-12-21 17:20:22,114 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/google-reviews "HTTP/1.1 201 Created"
+2026-12-21 17:20:22,620 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (504.4ms)
+2026-12-21 17:20:22,622 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:22,722 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (98.6ms)
+2026-12-21 17:20:22,743 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:22,753 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/attire -> 201 (5.5ms)
+2026-12-21 17:20:22,754 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/attire "HTTP/1.1 201 Created"
+2026-12-21 17:20:22,880 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/auth/branches -> 200 (123.9ms)
+2026-12-21 17:20:22,882 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/auth/branches "HTTP/1.1 200 OK"
+2026-12-21 17:20:23,389 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (504.5ms)
+2026-12-21 17:20:23,390 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:23,901 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (508.4ms)
+2026-12-21 17:20:23,903 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:24,407 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (501.3ms)
+2026-12-21 17:20:24,408 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:24,913 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (503.5ms)
+2026-12-21 17:20:24,914 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:25,418 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (501.9ms)
+2026-12-21 17:20:25,419 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:25,424 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employees -> 201 (3.9ms)
+2026-12-21 17:20:25,426 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employees "HTTP/1.1 201 Created"
+2026-12-21 17:20:25,528 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (100.9ms)
+2026-12-21 17:20:25,529 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:25,570 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (39.7ms)
+2026-12-21 17:20:25,572 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:25,575 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees/73 -> 404 (2.5ms)
+2026-12-21 17:20:25,576 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees/73 "HTTP/1.1 404 Not Found"
+2026-12-21 17:20:25,580 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] PUT /api/v1/employees/73 -> 404 (2.6ms)
+2026-12-21 17:20:25,581 | INFO     | httpx:_send_single_request:1025 - HTTP Request: PUT http://testserver/api/v1/employees/73 "HTTP/1.1 404 Not Found"
+2026-12-21 17:20:25,584 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] DELETE /api/v1/employees/73 -> 404 (2.3ms)
+2026-12-21 17:20:25,585 | INFO     | httpx:_send_single_request:1025 - HTTP Request: DELETE http://testserver/api/v1/employees/73 "HTTP/1.1 404 Not Found"
+2026-12-21 17:20:25,710 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:20:25,899 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:20:25,901 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (312.8ms)
+2026-12-21 17:20:25,902 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:26,404 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (500.3ms)
+2026-12-21 17:20:26,405 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:26,413 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/reference-staff -> 200 (6.6ms)
+2026-12-21 17:20:26,414 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/reference-staff "HTTP/1.1 200 OK"
+2026-12-21 17:20:26,420 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/customers/reference-staff -> 200 (4.1ms)
+2026-12-21 17:20:26,421 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/customers/reference-staff "HTTP/1.1 200 OK"
+2026-12-21 17:20:26,546 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:20:26,735 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:20:26,737 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (313.5ms)
+2026-12-21 17:20:26,738 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,240 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (500.3ms)
+2026-12-21 17:20:27,241 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,248 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/reference-staff -> 200 (4.3ms)
+2026-12-21 17:20:27,249 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/reference-staff "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,257 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees/1 -> 200 (7.3ms)
+2026-12-21 17:20:27,258 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees/1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,266 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers -> 201 (6.5ms)
+2026-12-21 17:20:27,267 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:27,275 | INFO     | aisensy_service:send_whatsapp_message:322 - [AiSensy DISPATCH] Sending WhatsApp campaign 'Thankyouforvisiting' to +919900112233 | Media URL: https://d3jt6ku4g6z5l8.cloudfront.net/IMAGE/694e6eaf5782001bc725098b/3fed3ccc-ace0-4842-819d-f6bc7955a9be_Thank you for visiting.png
+2026-12-21 17:20:27,432 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST https://backend.aisensy.com/campaign/t1/api/v2 "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,433 | INFO     | aisensy_service:send_whatsapp_message:338 - [AiSensy SUCCESS] Sent WhatsApp to 919900112233 with campaign 'Thankyouforvisiting'
+2026-12-21 17:20:27,438 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers/14/review -> 200 (169.1ms)
+2026-12-21 17:20:27,439 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers/14/review "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,449 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees/1 -> 200 (8.4ms)
+2026-12-21 17:20:27,450 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees/1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,457 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers -> 201 (6.3ms)
+2026-12-21 17:20:27,458 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:27,466 | INFO     | aisensy_service:send_whatsapp_message:322 - [AiSensy DISPATCH] Sending WhatsApp campaign 'Thankyouforvisiting' to +919900112244 | Media URL: https://d3jt6ku4g6z5l8.cloudfront.net/IMAGE/694e6eaf5782001bc725098b/3fed3ccc-ace0-4842-819d-f6bc7955a9be_Thank you for visiting.png
+2026-12-21 17:20:27,510 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST https://backend.aisensy.com/campaign/t1/api/v2 "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,511 | INFO     | aisensy_service:send_whatsapp_message:338 - [AiSensy SUCCESS] Sent WhatsApp to 919900112244 with campaign 'Thankyouforvisiting'
+2026-12-21 17:20:27,515 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers/15/review -> 200 (55.4ms)
+2026-12-21 17:20:27,516 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers/15/review "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,525 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees/1 -> 200 (7.5ms)
+2026-12-21 17:20:27,526 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees/1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,842 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (313.1ms)
+2026-12-21 17:20:27,844 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,932 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/uploads/payslip_sample.pdf "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,934 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/uploads/payslip_sample.pdf -> 200 (1.1ms)
+2026-12-21 17:20:27,936 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/uploads/payslip_sample.pdf "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,938 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/media/payslip_sample.pdf -> 200 (1.0ms)
+2026-12-21 17:20:27,939 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/media/payslip_sample.pdf "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,941 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/uploads/outdoor/photos/field_proof.png -> 200 (0.8ms)
+2026-12-21 17:20:27,943 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/uploads/outdoor/photos/field_proof.png "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,961 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/backend/app/main.py -> 404 (17.3ms)
+2026-12-21 17:20:27,962 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/backend/app/main.py "HTTP/1.1 404 Not Found"
+2026-12-21 17:20:27,969 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/employees -> 200 (5.5ms)
+2026-12-21 17:20:27,970 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,975 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/hr/payslips -> 201 (3.8ms)
+2026-12-21 17:20:27,976 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/hr/payslips "HTTP/1.1 201 Created"
+2026-12-21 17:20:27,981 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/payslips/1/file -> 200 (3.5ms)
+2026-12-21 17:20:27,983 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/payslips/1/file "HTTP/1.1 200 OK"
+2026-12-21 17:20:27,987 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] DELETE /api/v1/hr/payslips/1 -> 200 (2.9ms)
+2026-12-21 17:20:27,988 | INFO     | httpx:_send_single_request:1025 - HTTP Request: DELETE http://testserver/api/v1/hr/payslips/1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:28,492 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (502.0ms)
+2026-12-21 17:20:28,493 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:28,810 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/auth/branches/YELAHANKA/employees -> 200 (123.8ms)
+2026-12-21 17:20:28,812 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/auth/branches/YELAHANKA/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:28,918 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (104.3ms)
+2026-12-21 17:20:28,919 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:29,013 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees/points-ranking -> 200 (92.9ms)
+2026-12-21 17:20:29,015 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees/points-ranking "HTTP/1.1 200 OK"
+2026-12-21 17:20:29,331 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (312.7ms)
+2026-12-21 17:20:29,332 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:29,834 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (500.8ms)
+2026-12-21 17:20:29,835 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:29,865 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] DELETE /api/v1/hr/employees/74 -> 200 (10.6ms)
+2026-12-21 17:20:29,866 | INFO     | httpx:_send_single_request:1025 - HTTP Request: DELETE http://testserver/api/v1/hr/employees/74 "HTTP/1.1 200 OK"
+2026-12-21 17:20:29,876 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] DELETE /api/v1/employees/75 -> 200 (8.1ms)
+2026-12-21 17:20:29,877 | INFO     | httpx:_send_single_request:1025 - HTTP Request: DELETE http://testserver/api/v1/employees/75 "HTTP/1.1 200 OK"
+2026-12-21 17:20:30,384 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (500.9ms)
+2026-12-21 17:20:30,385 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:30,508 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:20:30,696 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:20:30,698 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (311.5ms)
+2026-12-21 17:20:30,700 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:30,707 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/products/lookup -> 200 (2.2ms)
+2026-12-21 17:20:30,708 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/products/lookup?q=7231 "HTTP/1.1 200 OK"
+2026-12-21 17:20:30,712 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/products/sold/catalog -> 200 (2.9ms)
+2026-12-21 17:20:30,713 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/products/sold/catalog "HTTP/1.1 200 OK"
+2026-12-21 17:20:30,717 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/products/by-tag -> 200 (2.2ms)
+2026-12-21 17:20:30,718 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/products/by-tag?tag_no=TAG%2F99%2F1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:30,721 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/products/TAG/99/1 -> 200 (2.0ms)
+2026-12-21 17:20:30,722 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/products/TAG/99/1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:30,730 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers -> 201 (6.8ms)
+2026-12-21 17:20:30,732 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:31,235 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (501.1ms)
+2026-12-21 17:20:31,237 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:31,359 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:20:31,547 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:20:31,549 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (311.5ms)
+2026-12-21 17:20:31,551 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:31,560 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers -> 201 (6.6ms)
+2026-12-21 17:20:31,562 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:31,571 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/products/sold/catalog -> 200 (7.8ms)
+2026-12-21 17:20:31,572 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/products/sold/catalog?search=APR-TAG-1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:31,581 | INFO     | aisensy_service:send_whatsapp_message:322 - [AiSensy DISPATCH] Sending WhatsApp campaign 'sold-camp' to +919900112233 | Media URL: https://d3jt6ku4g6z5l8.cloudfront.net/IMAGE/694e6eaf5782001bc725098b/148ca827-fc11-4b78-9c4f-b224dc3a4e09_purchase.png
+2026-12-21 17:20:31,622 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST https://backend.aisensy.com/campaign/t1/api/v2 "HTTP/1.1 200 OK"
+2026-12-21 17:20:31,624 | INFO     | aisensy_service:send_whatsapp_message:338 - [AiSensy SUCCESS] Sent WhatsApp to 919900112233 with campaign 'sold-camp'
+2026-12-21 17:20:31,640 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers/17/review -> 200 (67.0ms)
+2026-12-21 17:20:31,647 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers/17/review "HTTP/1.1 200 OK"
+2026-12-21 17:20:31,662 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/products/sold/catalog -> 200 (7.5ms)
+2026-12-21 17:20:31,663 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/products/sold/catalog?search=APR-TAG-1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:31,672 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers/17/review -> 200 (7.5ms)
+2026-12-21 17:20:31,673 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers/17/review "HTTP/1.1 200 OK"
+2026-12-21 17:20:31,678 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/products/sold/catalog -> 200 (3.5ms)
+2026-12-21 17:20:31,679 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/products/sold/catalog?search=APR-TAG-1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:32,183 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (501.7ms)
+2026-12-21 17:20:32,184 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:32,307 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:20:32,495 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:20:32,497 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (311.2ms)
+2026-12-21 17:20:32,498 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:32,812 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (312.6ms)
+2026-12-21 17:20:32,813 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:33,054 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (238.5ms)
+2026-12-21 17:20:33,055 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:33,063 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers -> 201 (6.2ms)
+2026-12-21 17:20:33,064 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:33,073 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] PUT /api/v1/employee/customers/18 -> 200 (7.4ms)
+2026-12-21 17:20:33,074 | INFO     | httpx:_send_single_request:1025 - HTTP Request: PUT http://testserver/api/v1/employee/customers/18 "HTTP/1.1 200 OK"
+2026-12-21 17:20:33,081 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers -> 201 (6.1ms)
+2026-12-21 17:20:33,082 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:33,092 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] PATCH /api/v1/customers/19 -> 200 (8.3ms)
+2026-12-21 17:20:33,093 | INFO     | httpx:_send_single_request:1025 - HTTP Request: PATCH http://testserver/api/v1/customers/19 "HTTP/1.1 200 OK"
+2026-12-21 17:20:33,102 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/customers -> 200 (7.3ms)
+2026-12-21 17:20:33,104 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/customers?search=9845007766 "HTTP/1.1 200 OK"
+2026-12-21 17:20:33,111 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/customer-activities -> 200 (5.7ms)
+2026-12-21 17:20:33,112 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/customer-activities?search=9911227788 "HTTP/1.1 200 OK"
+2026-12-21 17:20:33,621 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (506.9ms)
+2026-12-21 17:20:33,623 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:33,746 | INFO     | auth_service:authenticate_employee:725 - [AUTH_EMP] Login attempt for username='EMP-YEL-008' (emp: SHYLAJA B N, id: 6)
+2026-12-21 17:20:33,937 | INFO     | auth_service:authenticate_employee:748 - [AUTH_EMP] Login SUCCESS for employee 'SHYLAJA B N' (EMP-YEL-008)
+2026-12-21 17:20:33,939 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/employee/login -> 200 (315.3ms)
+2026-12-21 17:20:33,941 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/employee/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:34,259 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (316.6ms)
+2026-12-21 17:20:34,260 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:34,503 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (241.2ms)
+2026-12-21 17:20:34,504 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:34,510 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/feedback/upload-screenshot -> 201 (2.3ms)
+2026-12-21 17:20:34,511 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/feedback/upload-screenshot "HTTP/1.1 201 Created"
+2026-12-21 17:20:34,520 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/reviews/points -> 200 (8.4ms)
+2026-12-21 17:20:34,522 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/reviews/points "HTTP/1.1 200 OK"
+2026-12-21 17:20:34,530 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/employee/customers -> 201 (6.9ms)
+2026-12-21 17:20:34,531 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/employee/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:34,540 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/reviews/points -> 200 (7.8ms)
+2026-12-21 17:20:34,541 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/reviews/points "HTTP/1.1 200 OK"
+2026-12-21 17:20:34,549 | INFO     | aisensy_service:send_whatsapp_message:322 - [AiSensy DISPATCH] Sending WhatsApp campaign 'sold-camp' to +919811223344 | Media URL: https://d3jt6ku4g6z5l8.cloudfront.net/IMAGE/694e6eaf5782001bc725098b/148ca827-fc11-4b78-9c4f-b224dc3a4e09_purchase.png
+2026-12-21 17:20:34,595 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST https://backend.aisensy.com/campaign/t1/api/v2 "HTTP/1.1 200 OK"
+2026-12-21 17:20:34,597 | INFO     | aisensy_service:send_whatsapp_message:338 - [AiSensy SUCCESS] Sent WhatsApp to 919811223344 with campaign 'sold-camp'
+2026-12-21 17:20:34,606 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers/20/review -> 200 (63.3ms)
+2026-12-21 17:20:34,607 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers/20/review "HTTP/1.1 200 OK"
+2026-12-21 17:20:34,617 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employee/reviews/points -> 200 (8.8ms)
+2026-12-21 17:20:34,618 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employee/reviews/points "HTTP/1.1 200 OK"
+2026-12-21 17:20:34,712 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees/points-ranking -> 200 (92.0ms)
+2026-12-21 17:20:34,713 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees/points-ranking "HTTP/1.1 200 OK"
+2026-12-21 17:20:34,889 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/hr/review-points -> 200 (174.2ms)
+2026-12-21 17:20:34,890 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/hr/review-points "HTTP/1.1 200 OK"
+2026-12-21 17:20:35,092 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/employees/points-ranking -> 200 (199.4ms)
+2026-12-21 17:20:35,093 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/employees/points-ranking "HTTP/1.1 200 OK"
+2026-12-21 17:20:35,098 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/feedback/admin/all -> 200 (4.0ms)
+2026-12-21 17:20:35,099 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/feedback/admin/all "HTTP/1.1 200 OK"
+2026-12-21 17:20:35,612 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (510.3ms)
+2026-12-21 17:20:35,614 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:35,930 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/auth/login -> 200 (314.9ms)
+2026-12-21 17:20:35,931 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,175 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (242.4ms)
+2026-12-21 17:20:36,176 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,284 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/employees -> 200 (105.7ms)
+2026-12-21 17:20:36,285 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,294 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers -> 201 (7.5ms)
+2026-12-21 17:20:36,296 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers "HTTP/1.1 201 Created"
+2026-12-21 17:20:36,304 | INFO     | aisensy_service:send_whatsapp_message:322 - [AiSensy DISPATCH] Sending WhatsApp campaign 'sold-camp' to +919988776655 | Media URL: https://d3jt6ku4g6z5l8.cloudfront.net/IMAGE/694e6eaf5782001bc725098b/148ca827-fc11-4b78-9c4f-b224dc3a4e09_purchase.png
+2026-12-21 17:20:36,345 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST https://backend.aisensy.com/campaign/t1/api/v2 "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,347 | INFO     | aisensy_service:send_whatsapp_message:338 - [AiSensy SUCCESS] Sent WhatsApp to 919988776655 with campaign 'sold-camp'
+2026-12-21 17:20:36,348 | INFO     | aisensy_service:send_whatsapp_message:322 - [AiSensy DISPATCH] Sending WhatsApp campaign 'Thankyouforvisiting' to +919988776656 | Media URL: https://d3jt6ku4g6z5l8.cloudfront.net/IMAGE/694e6eaf5782001bc725098b/3fed3ccc-ace0-4842-819d-f6bc7955a9be_Thank you for visiting.png
+2026-12-21 17:20:36,389 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST https://backend.aisensy.com/campaign/t1/api/v2 "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,391 | INFO     | aisensy_service:send_whatsapp_message:338 - [AiSensy SUCCESS] Sent WhatsApp to 919988776656 with campaign 'Thankyouforvisiting'
+2026-12-21 17:20:36,401 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/customers/21/review -> 200 (103.6ms)
+2026-12-21 17:20:36,402 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/customers/21/review "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,523 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/employees -> 200 (120.3ms)
+2026-12-21 17:20:36,525 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/employees "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,538 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/employees/1 -> 200 (11.3ms)
+2026-12-21 17:20:36,539 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/employees/1 "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,558 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/customer-activities -> 200 (17.5ms)
+2026-12-21 17:20:36,559 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/customer-activities "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,567 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/feedback-forms/links -> 200 (6.0ms)
+2026-12-21 17:20:36,568 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/feedback-forms/links "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,573 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/feedback-forms/public/V3yG0D-Wxcl8SAb2RdaP6ER3ijvHXkKZ -> 200 (3.4ms)
+2026-12-21 17:20:36,574 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/feedback-forms/public/V3yG0D-Wxcl8SAb2RdaP6ER3ijvHXkKZ "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,583 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/feedback-forms/public/V3yG0D-Wxcl8SAb2RdaP6ER3ijvHXkKZ -> 201 (7.5ms)
+2026-12-21 17:20:36,584 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/feedback-forms/public/V3yG0D-Wxcl8SAb2RdaP6ER3ijvHXkKZ "HTTP/1.1 201 Created"
+2026-12-21 17:20:36,590 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/feedback-forms/responses -> 200 (4.6ms)
+2026-12-21 17:20:36,591 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/feedback-forms/responses "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,594 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/feedback-forms/responses -> 403 (1.9ms)
+2026-12-21 17:20:36,595 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/feedback-forms/responses "HTTP/1.1 403 Forbidden"
+2026-12-21 17:20:36,600 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/feedback-forms/links -> 200 (3.7ms)
+2026-12-21 17:20:36,601 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/feedback-forms/links "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,605 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/feedback-forms/responses -> 403 (1.8ms)
+2026-12-21 17:20:36,605 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/feedback-forms/responses "HTTP/1.1 403 Forbidden"
+2026-12-21 17:20:36,610 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/feedback-forms/links -> 200 (3.6ms)
+2026-12-21 17:20:36,611 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/feedback-forms/links "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,861 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/auth/login -> 200 (246.6ms)
+2026-12-21 17:20:36,862 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/auth/login "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,906 | INFO     | backup_service:run_database_backup:175 - [Backup] SQLite backup saved to C:\Users\Admin\AppData\Local\Temp\pytest-of-Admin\pytest-81\test_admin_database_backup_end0\backups\sqlite_2026-12-21_172036.db.gz (228 bytes), pruned 0 old file(s).
+2026-12-21 17:20:36,906 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] POST /api/v1/admin/backups/run -> 200 (11.2ms)
+2026-12-21 17:20:36,908 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/backups/run "HTTP/1.1 200 OK"
+2026-12-21 17:20:36,911 | INFO     | siri_palace_dashboard:log_and_secure_requests:184 - [HTTP] GET /api/v1/admin/backups -> 200 (2.2ms)
+2026-12-21 17:20:36,912 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/backups "HTTP/1.1 200 OK"

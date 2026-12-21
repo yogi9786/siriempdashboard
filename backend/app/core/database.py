@@ -31,6 +31,15 @@ def create_db_engine():
             echo=(settings.ENVIRONMENT == "development" and settings.LOG_LEVEL == "DEBUG"),
             future=True,
         )
+
+        @event.listens_for(engine, "connect")
+        def _set_pg_statement_timeout(dbapi_conn, _conn_record):
+            try:
+                cur = dbapi_conn.cursor()
+                cur.execute("SET statement_timeout = 30000")
+                cur.close()
+            except Exception:
+                pass
         # Verify connection and ensure dedicated schema & users table exist
         with engine.connect() as conn:
             if "postgresql" in str(engine.url):

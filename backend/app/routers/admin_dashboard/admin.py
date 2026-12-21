@@ -2277,42 +2277,53 @@ def review_admin_customer_activity(
     current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
     db: Session = Depends(get_db),
 ):
+    from backend.app.core.concurrency import acquire_key_lock
     from backend.app.services.leave_service import ensure_can_review_activity
-    act = db.query(CustomerActivity).filter(CustomerActivity.id == activity_id).first()
-    if not act:
-        raise HTTPException(status_code=404, detail="Customer activity not found.")
-    ensure_can_review_activity(act, "ADMIN", None)
 
-    decision = (payload.get("status") or payload.get("action") or "").strip().upper()
-    if decision in ("APPROVE", "APPROVED"):
-        decision = "APPROVED"
-    elif decision in ("REJECT", "REJECTED"):
-        decision = "REJECTED"
-    else:
-        raise HTTPException(status_code=400, detail="Status must be APPROVED or REJECTED.")
+    with acquire_key_lock(f"review_activity:{activity_id}", ttl_seconds=15):
+        act = db.query(CustomerActivity).filter(CustomerActivity.id == activity_id).first()
+        if not act:
+            raise HTTPException(status_code=404, detail="Customer activity not found.")
+        ensure_can_review_activity(act, "ADMIN", None)
 
-    reason = (payload.get("rejection_reason") or payload.get("notes") or "").strip()
-    act.approval_status = decision
-    act.reviewed_by_id = None
-    act.reviewed_at = datetime.now(timezone.utc)
-    act.rejection_reason = reason if decision == "REJECTED" else None
-    act.updated_at = datetime.now(timezone.utc)
+        decision = (payload.get("status") or payload.get("action") or "").strip().upper()
+        if decision in ("APPROVE", "APPROVED"):
+            decision = "APPROVED"
+        elif decision in ("REJECT", "REJECTED"):
+            decision = "REJECTED"
+        else:
+            raise HTTPException(status_code=400, detail="Status must be APPROVED or REJECTED.")
 
-    from backend.app.routers.manager_dashboard.customers import _sync_activity_subrecords, dispatch_approval_whatsapp_and_feedback
-    _sync_activity_subrecords(act, db)
+        if (act.approval_status or "").strip().upper() == decision:
+            return {
+                "id": act.id,
+                "approval_status": act.approval_status,
+                "rejection_reason": act.rejection_reason,
+                "message": f"Customer log #{act.id} already {decision.lower()}.",
+            }
 
-    commit_or_rollback(db, "Failed to update customer activity status.")
-    db.refresh(act)
-    from backend.app.core.cache import cache
-    cache.invalidate_activity_scopes(branch_id=act.branch_id, employee_id=act.employee_id)
-    if decision == "APPROVED":
-        dispatch_approval_whatsapp_and_feedback(db, act, approval_label="Admin Approval")
-    return {
-        "id": act.id,
-        "approval_status": act.approval_status,
-        "rejection_reason": act.rejection_reason,
-        "message": f"Customer log #{act.id} marked as {decision} by Admin.",
-    }
+        reason = (payload.get("rejection_reason") or payload.get("notes") or "").strip()
+        act.approval_status = decision
+        act.reviewed_by_id = None
+        act.reviewed_at = datetime.now(timezone.utc)
+        act.rejection_reason = reason if decision == "REJECTED" else None
+        act.updated_at = datetime.now(timezone.utc)
+
+        from backend.app.routers.manager_dashboard.customers import _sync_activity_subrecords, dispatch_approval_whatsapp_and_feedback
+        _sync_activity_subrecords(act, db)
+
+        commit_or_rollback(db, "Failed to update customer activity status.")
+        db.refresh(act)
+        from backend.app.core.cache import cache
+        cache.invalidate_activity_scopes(branch_id=act.branch_id, employee_id=act.employee_id)
+        if decision == "APPROVED":
+            dispatch_approval_whatsapp_and_feedback(db, act, approval_label="Admin Approval")
+        return {
+            "id": act.id,
+            "approval_status": act.approval_status,
+            "rejection_reason": act.rejection_reason,
+            "message": f"Customer log #{act.id} marked as {decision} by Admin.",
+        }
 
 
 # =========================================================================

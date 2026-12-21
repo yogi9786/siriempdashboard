@@ -945,7 +945,7 @@ def assign_branch_leave(
 @router.post("/leaves/{leave_id}/review", summary="Branch manager approve or reject employee leave")
 def review_branch_leave(
     leave_id: int,
-    action: CustomerApprovalAction,
+    payload: dict = Body(...),
     current_manager: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
@@ -958,15 +958,19 @@ def review_branch_leave(
 
     ensure_can_review_leave(req, "MANAGER", current_manager.id)
 
-    decision = (action.status or "").strip().upper()
-    if decision not in ["APPROVED", "REJECTED"]:
+    raw_decision = (payload.get("status") or payload.get("action") or "").strip().upper()
+    if raw_decision in ("APPROVE", "APPROVED"):
+        decision = "APPROVED"
+    elif raw_decision in ("REJECT", "REJECTED"):
+        decision = "REJECTED"
+    else:
         raise HTTPException(status_code=400, detail="Status must be either 'APPROVED' or 'REJECTED'.")
 
     req.status = decision
     req.reviewed_by_id = current_manager.id
     req.reviewed_by_name = f"Manager ({current_manager.full_name})"
     if decision == "REJECTED":
-        req.rejection_reason = action.rejection_reason or "Leave request declined by branch manager."
+        req.rejection_reason = (payload.get("rejection_reason") or payload.get("notes") or "").strip() or "Leave request declined by branch manager."
     else:
         req.rejection_reason = None
     req.updated_at = datetime.now(timezone.utc)

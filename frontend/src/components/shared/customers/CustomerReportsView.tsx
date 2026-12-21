@@ -301,15 +301,15 @@ export const CustomerReportsView: React.FC<CustomerReportsViewProps> = ({
                   isDue ? 'border-[#F59E0B]/70 ring-1 ring-[#FDE68A]/70' : 'border-[#E4DFD4]'
                 }`}
               >
-                <div className="flex flex-col lg:flex-row lg:items-center gap-3 lg:gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-12 gap-3 2xl:items-center">
                   {/* 1. Ticket # + Branch + Status */}
-                  <div className="flex items-center lg:flex-col lg:items-start gap-1.5 shrink-0 lg:w-32">
-                    <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap sm:flex-col sm:items-start gap-1.5 min-w-0 2xl:col-span-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-md bg-[#18181B] text-[#E5C378]">
                         #{item.id}
                       </span>
                       {isAdmin && item.branch_name && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#FAF8F3] border border-[#E4DFD4] text-[#334155] truncate max-w-[90px]">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#FAF8F3] border border-[#E4DFD4] text-[#334155] truncate max-w-[110px]">
                           <Building2 className="w-2.5 h-2.5 text-[#7E22CE] shrink-0" />
                           <span className="truncate">{item.branch_name}</span>
                         </span>
@@ -334,7 +334,7 @@ export const CustomerReportsView: React.FC<CustomerReportsViewProps> = ({
                   </div>
 
                   {/* 2. Customer & Phone */}
-                  <div className="lg:w-44 shrink-0 lg:border-l lg:border-[#F0ECE1] lg:pl-3.5 min-w-0">
+                  <div className="sm:border-l sm:border-[#F0ECE1] sm:pl-3 min-w-0 2xl:col-span-2">
                     <div className="text-[9px] font-bold uppercase tracking-wider text-[#8A8479] flex items-center gap-1">
                       <User className="w-2.5 h-2.5 text-[#1D1D1B]" />
                       <span>Customer</span>
@@ -349,7 +349,7 @@ export const CustomerReportsView: React.FC<CustomerReportsViewProps> = ({
                   </div>
 
                   {/* 3. Staff & Visit Date */}
-                  <div className="lg:w-36 shrink-0 lg:border-l lg:border-[#F0ECE1] lg:pl-3.5 min-w-0">
+                  <div className="lg:border-l lg:border-[#F0ECE1] lg:pl-3 min-w-0 2xl:col-span-2">
                     <div className="text-[9px] font-bold uppercase tracking-wider text-[#8A8479]">
                       Attended By
                     </div>
@@ -362,57 +362,8 @@ export const CustomerReportsView: React.FC<CustomerReportsViewProps> = ({
                     </div>
                   </div>
 
-                  {/* 4. Report / Query */}
-                  <div className="flex-1 min-w-0 lg:border-l lg:border-[#F0ECE1] lg:pl-3.5">
-                    <div className="text-[9px] font-extrabold uppercase tracking-wider text-[#6D28D9] flex items-center gap-1 mb-0.5">
-                      <Sparkles className="w-2.5 h-2.5" />
-                      <span>Report / Query</span>
-                    </div>
-                    <p
-                      className="text-xs text-[#1D1D1B] line-clamp-2 leading-snug"
-                      title={item.report_description || ''}
-                    >
-                      {item.report_description || 'No description provided.'}
-                    </p>
-                  </div>
-
-                  {/* 5. Attachments */}
-                  {Array.isArray(item.report_images) && item.report_images.length > 0 && (
-                    <div className="shrink-0 lg:border-l lg:border-[#F0ECE1] lg:pl-3.5">
-                      <div className="text-[9px] font-bold uppercase tracking-wider text-[#8A8479] flex items-center gap-1 mb-1">
-                        <FileImage className="w-2.5 h-2.5 text-[#7E22CE]" />
-                        <span>Images ({item.report_images.length})</span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        {item.report_images.slice(0, 3).map((imgUrl, idx) => (
-                          <button
-                            key={`${imgUrl}-${idx}`}
-                            type="button"
-                            onClick={() => setLightboxUrl(getMediaUrl(imgUrl))}
-                            className="w-10 h-10 rounded-lg overflow-hidden border border-[#E4DFD4] shrink-0 hover:scale-105 transition-transform cursor-pointer"
-                          >
-                            <img
-                              src={getMediaUrl(imgUrl)}
-                              alt={`Report ${item.id} attachment ${idx + 1}`}
-                              className="w-full h-full object-cover"
-                            />
-                          </button>
-                        ))}
-                        {item.report_images.length > 3 && (
-                          <button
-                            type="button"
-                            onClick={() => setViewingActivity(item)}
-                            className="w-10 h-10 rounded-lg bg-[#FAF8F3] border border-[#E4DFD4] text-[10px] font-extrabold text-[#5E5A52] flex items-center justify-center cursor-pointer"
-                          >
-                            +{item.report_images.length - 3}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 6. Follow-up Reminder */}
-                  <div className="lg:w-44 shrink-0 lg:border-l lg:border-[#F0ECE1] lg:pl-3.5 min-w-0">
+                  {/* 4. Follow-up Reminder */}
+                  <div className="sm:border-l sm:border-[#F0ECE1] sm:pl-3 min-w-0 2xl:col-span-2 2xl:order-5">
                     <div className="text-[9px] font-extrabold uppercase tracking-wider text-[#92400E] flex items-center gap-1">
                       <Bell className={`w-2.5 h-2.5 ${isDue ? 'text-[#D97706]' : 'text-[#7E22CE]'}`} />
                       <span>Follow-up</span>
@@ -435,25 +386,70 @@ export const CustomerReportsView: React.FC<CustomerReportsViewProps> = ({
                     )}
                   </div>
 
-                  {/* 7. Actions */}
-                  <div className="flex items-center gap-1.5 shrink-0 lg:border-l lg:border-[#F0ECE1] lg:pl-3.5">
-                    <button
-                      type="button"
-                      onClick={() => setViewingActivity(item)}
-                      className="py-1.5 px-2.5 rounded-xl bg-[#FAF8F3] hover:bg-[#F2EDE4] border border-[#E4DFD4] text-[11px] font-bold text-[#1D1D1B] inline-flex items-center gap-1 cursor-pointer transition-colors"
-                    >
-                      <Eye className="w-3.5 h-3.5 text-[#5E5A52]" />
-                      <span>View</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openFollowupModal(item)}
+                  {/* 5. Report / Query + Images + Actions (full-width clean strip below on laptop/tablet, inline on 2xl) */}
+                  <div className="sm:col-span-2 lg:col-span-4 2xl:col-span-4 2xl:order-4 pt-2.5 2xl:pt-0 border-t 2xl:border-t-0 border-[#F0ECE1] 2xl:border-l 2xl:pl-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[9px] font-extrabold uppercase tracking-wider text-[#6D28D9] flex items-center gap-1 mb-0.5">
+                        <Sparkles className="w-2.5 h-2.5 shrink-0" />
+                        <span>Report / Query</span>
+                      </div>
+                      <p
+                        className="text-xs text-[#1D1D1B] line-clamp-2 leading-snug break-words"
+                        title={item.report_description || ''}
+                      >
+                        {item.report_description || 'No description provided.'}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 flex-wrap">
+                      {Array.isArray(item.report_images) && item.report_images.length > 0 && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {item.report_images.slice(0, 3).map((imgUrl, idx) => (
+                            <button
+                              key={`${imgUrl}-${idx}`}
+                              type="button"
+                              onClick={() => setLightboxUrl(getMediaUrl(imgUrl))}
+                              className="w-9 h-9 rounded-lg overflow-hidden border border-[#E4DFD4] shrink-0 hover:scale-105 transition-transform cursor-pointer"
+                            >
+                              <img
+                                src={getMediaUrl(imgUrl)}
+                                alt={`Report ${item.id} attachment ${idx + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                            </button>
+                          ))}
+                          {item.report_images.length > 3 && (
+                            <button
+                              type="button"
+                              onClick={() => setViewingActivity(item)}
+                              className="w-9 h-9 rounded-lg bg-[#FAF8F3] border border-[#E4DFD4] text-[10px] font-extrabold text-[#5E5A52] flex items-center justify-center cursor-pointer"
+                            >
+                              +{item.report_images.length - 3}
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setViewingActivity(item)}
+                          className="py-1.5 px-2.5 rounded-xl bg-[#FAF8F3] hover:bg-[#F2EDE4] border border-[#E4DFD4] text-[11px] font-bold text-[#1D1D1B] inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-[#5E5A52]" />
+                          <span>View</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openFollowupModal(item)}
                       className="py-1.5 px-3 rounded-xl bg-[#7E22CE] hover:bg-[#6B21A8] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shadow-2xs transition-colors"
                     >
                       <MessageSquare className="w-3.5 h-3.5" />
                       <span>Follow Up</span>
                       <ArrowUpRight className="w-3 h-3 opacity-80" />
                     </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>

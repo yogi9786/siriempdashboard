@@ -524,9 +524,9 @@ export const CustomerActivityPage: React.FC = () => {
       </div>
 
       {/* Status Filter Pills (Requirement 6: Lost, Interested, Sold across all employees) */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-[#FAF8F5] border border-[#E6E1D6] p-2.5 sm:p-3 rounded-2xl shadow-2xs">
-        <div className="flex items-center gap-1.5 overflow-x-auto flex-nowrap scrollbar-none pb-1 sm:pb-0 py-0.5">
-          <span className="text-xs font-bold text-[#6B6559] mr-1 uppercase tracking-wider text-[10px] shrink-0">Filter Status:</span>
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-[#FAF8F5] border border-[#E6E1D6] p-3 sm:p-3.5 rounded-2xl shadow-2xs">
+        <div className="flex flex-wrap items-center gap-2 p-0.5">
+          <span className="font-bold text-[#6B6559] mr-1 uppercase tracking-wider text-[10px] shrink-0">Filter Status:</span>
           {[
             { id: 'all', label: 'All Customers', count: activities.length, color: 'text-[#1D1D1B] bg-white border-[#CBD5E1]' },
             { id: 'Sold', label: 'Sold', count: totalSold, color: 'text-[#166534] bg-[#F0FDF4] border-[#BBF7D0]' },
@@ -543,7 +543,7 @@ export const CustomerActivityPage: React.FC = () => {
                 onClick={() => setSelectedStatusFilter(pill.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap ${
                   isSelected
-                    ? 'ring-2 ring-[#7E22CE] shadow-xs scale-102 ' + pill.color
+                    ? 'ring-2 ring-[#7E22CE] ring-offset-1 shadow-xs ' + pill.color
                     : 'bg-white text-[#6B6559] border-[#E6E1D6] hover:bg-[#FAF8F5]'
                 }`}
               >

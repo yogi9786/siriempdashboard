@@ -620,6 +620,7 @@ export const PendingCustomerActivityPage: React.FC = () => {
   const getStatusBadgeStyle = (status: string) => {
     const s = (status || '').toLowerCase();
     if (s === 'sold' || s === 'purchased') return 'bg-[#E8F4EE] text-[#21845F] border-[#C5E3D5]';
+    if (s.includes('advance')) return 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]';
     if (s.includes('exchange')) return 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]';
     if (s.includes('hold') || s.includes('follow')) return 'bg-[#FAF1EC] text-[#B97855] border-[#ECCFC0]';
     if (s.includes('lost')) return 'bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]';

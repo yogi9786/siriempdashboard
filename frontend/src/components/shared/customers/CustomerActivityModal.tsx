@@ -984,6 +984,8 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
     switch (status) {
       case 'Sold':
         return 'bg-[#E8F4EE] text-[#21845F] border-[#C5E3D5]';
+      case 'Advance Paid':
+        return 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]';
       case 'Exchange':
         return 'bg-[#EDF2F7] text-[#536B8A] border-[#C5D5E6]';
       case 'Interested':
@@ -1103,6 +1105,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       dob: dobClean,
       anniversary: annivClean,
       product_value: typeof totalVal === 'number' && !isNaN(totalVal) ? totalVal : 0,
+      product_id: (firstCustomer?.product_id || '').trim() || null,
       activity_date: activityDate && activityDate.trim() ? activityDate.trim() : new Date().toISOString().split('T')[0],
       status: primaryStatus || 'Window Shopping',
       breakdown: JSON.stringify(itemsToUse),
@@ -1185,6 +1188,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         );
         const priority = [
           'Sold',
+          'Advance Paid',
           'Interested',
           'Exchange',
           'In Hold / Follow Up',
@@ -1192,6 +1196,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
           'Follow Up',
           'Lost',
           'Walkin',
+          'Window Shopping',
         ];
         for (const p of priority) {
           if (statusCounts[p]) {
@@ -1314,6 +1319,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         );
         const priority = [
           'Sold',
+          'Advance Paid',
           'Interested',
           'Exchange',
           'In Hold / Follow Up',
@@ -1321,6 +1327,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
           'Follow Up',
           'Lost',
           'Walkin',
+          'Window Shopping',
         ];
         for (const p of priority) {
           if (statusCounts[p]) {

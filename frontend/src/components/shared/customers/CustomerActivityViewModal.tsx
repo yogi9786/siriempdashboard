@@ -278,7 +278,9 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
                           className={`whitespace-nowrap inline-flex items-center shrink-0 leading-normal px-2.5 py-1 rounded-full text-[11px] font-bold border ${
                             outcome === 'Sold'
                               ? 'bg-[#E8F4EE] text-[#21845F] border-[#C5E3D5]'
-                              : outcome === 'Exchange'
+                              : outcome === 'Advance Paid'
+                                ? 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]'
+                                : outcome === 'Exchange'
                                 ? 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
                                 : outcome === 'Window Shopping'
                                   ? 'bg-[#F4F1EA] text-[#5E5A52] border-[#E4DFD4]'
@@ -335,22 +337,39 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
 
                     <div className="p-2.5 rounded-xl bg-[#FAF8F3] border border-[#EFEBE1]">
                       <span className="text-[10px] uppercase font-bold text-[#8A8479] block">Product / Tag</span>
-                      <div className="font-mono font-bold text-[#536B8A] mt-0.5 uppercase truncate">
-                        {cust.product_id || '—'}
-                      </div>
-                      {(() => {
-                        const meta = cust.product_id ? productMetaMap[cust.product_id] : undefined;
-                        const label = formatProductLabel(
-                          cust.product_name || meta?.itemName,
-                          cust.product_category || meta?.category,
-                          cust.product_type || meta?.itemType
-                        );
-                        return label ? (
-                          <div className="text-[10.5px] font-sans font-extrabold text-[#1D1D1B] truncate mt-0.5" title={label}>
-                            {label}
+                      {Array.isArray((cust as any).products) && (cust as any).products.length > 1 ? (
+                        <div className="mt-1 space-y-1">
+                          {(cust as any).products.map((p: any, pIdx: number) => (
+                            <div key={pIdx} className="flex items-center justify-between gap-1 text-[10.5px]">
+                              <span className="font-mono font-bold text-[#536B8A] uppercase truncate">
+                                {p.product_id || `Item #${pIdx + 1}`}
+                              </span>
+                              <span className="font-mono font-bold text-[#21845F] shrink-0">
+                                {p.product_value ? `₹${Number(p.product_value).toLocaleString('en-IN')}` : '—'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <>
+                          <div className="font-mono font-bold text-[#536B8A] mt-0.5 uppercase truncate">
+                            {cust.product_id || '—'}
                           </div>
-                        ) : null;
-                      })()}
+                          {(() => {
+                            const meta = cust.product_id ? productMetaMap[cust.product_id] : undefined;
+                            const label = formatProductLabel(
+                              cust.product_name || meta?.itemName,
+                              cust.product_category || meta?.category,
+                              cust.product_type || meta?.itemType
+                            );
+                            return label ? (
+                              <div className="text-[10.5px] font-sans font-extrabold text-[#1D1D1B] truncate mt-0.5" title={label}>
+                                {label}
+                              </div>
+                            ) : null;
+                          })()}
+                        </>
+                      )}
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-[#FAF8F3] border border-[#EFEBE1]">

@@ -1962,7 +1962,9 @@ export const EmployeePortalPage: React.FC = () => {
                                 className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap inline-flex items-center shrink-0 ${
                                   act.status === 'Sold'
                                     ? 'bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]'
-                                    : act.status === 'Exchange'
+                                    : act.status === 'Advance Paid'
+                                      ? 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]'
+                                      : act.status === 'Exchange'
                                       ? 'bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]'
                                       : act.status === 'In Hold / Follow Up'
                                         ? 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]'
@@ -2264,7 +2266,9 @@ export const EmployeePortalPage: React.FC = () => {
                                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap inline-flex items-center shrink-0 ${
                                       act.status === 'Sold'
                                         ? 'bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]'
-                                        : act.status === 'Exchange'
+                                        : act.status === 'Advance Paid'
+                                          ? 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]'
+                                          : act.status === 'Exchange'
                                           ? 'bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]'
                                           : act.status === 'In Hold / Follow Up'
                                             ? 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]'

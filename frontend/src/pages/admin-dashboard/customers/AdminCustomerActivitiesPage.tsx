@@ -151,6 +151,13 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
             <span>Sold</span>
           </span>
         );
+      case 'Advance Paid':
+        return (
+          <span className="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] shrink-0 leading-normal">
+            <Clock className="w-3 h-3 text-[#B45309]" />
+            <span>Advance Paid</span>
+          </span>
+        );
       case 'Exchange':
         return (
           <span className="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#EFF6FF] text-[#2563EB] border border-[#BFDBFE] shrink-0 leading-normal">

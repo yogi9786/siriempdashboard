@@ -360,6 +360,13 @@ export const CustomerActivityPage: React.FC = () => {
             <span>Sold</span>
           </span>
         );
+      case 'Advance Paid':
+        return (
+          <span style={{ whiteSpace: 'nowrap' }} className="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A] shrink-0 select-none">
+            <Clock className="w-3 h-3 text-[#B45309]" />
+            <span>Advance Paid</span>
+          </span>
+        );
       case 'Exchange':
         return (
           <span style={{ whiteSpace: 'nowrap' }} className="whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] shrink-0 select-none">

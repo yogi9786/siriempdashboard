@@ -554,6 +554,8 @@ export const ShowroomCustomerLogPage: React.FC = () => {
               className="w-full lg:w-36 px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#1D1D1B] focus:outline-none cursor-pointer"
             >
               <option value="all">All Statuses</option>
+              <option value="Sold">Sold</option>
+              <option value="Advance Paid">Advance Paid</option>
               <option value="Window Shopping">Window Shopping</option>
               <option value="Interested">Interested</option>
               <option value="Converted">Converted</option>

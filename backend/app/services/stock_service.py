@@ -318,8 +318,21 @@ class StockService:
             .all()
         )
 
-        return [
-            {
+        out: List[Dict[str, Any]] = []
+        seen_tags = set()
+        for p in results:
+            tag_upper = (p.tag_no or "").strip().upper()
+            seen_tags.add(tag_upper)
+            billing_st = None
+            try:
+                from backend.app.services.developer_stock_service import get_billing_tag_status
+                billing_st = get_billing_tag_status(p.tag_no)
+            except Exception:
+                billing_st = None
+
+            effective_sold = bool(p.is_sold) or (billing_st == "Sold")
+            effective_status = "Sold" if effective_sold else "Unsold"
+            out.append({
                 "id": p.id,
                 "tag_no": p.tag_no,
                 "item_id": p.item_id,
@@ -331,10 +344,20 @@ class StockService:
                 "pcs": p.pcs,
                 "making_charges": p.making_charges,
                 "counter": p.counter,
-                "is_sold": p.is_sold,
-            }
-            for p in results
-        ]
+                "is_sold": effective_sold,
+                "billing_status": billing_st or effective_status,
+                "source": "stock",
+            })
+
+        if len(out) < limit:
+            try:
+                from backend.app.services.developer_stock_service import search_billing_tags
+                extra = search_billing_tags(clean, limit=limit - len(out), exclude_tags=seen_tags)
+                out.extend(extra)
+            except Exception as exc:
+                logger.warning(f"Billing tag fallback search failed: {exc}")
+
+        return out
 
     @classmethod
     def enrich_breakdown_products(cls, db: Session, items: list) -> bool:

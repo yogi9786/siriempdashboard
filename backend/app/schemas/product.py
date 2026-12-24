@@ -15,6 +15,8 @@ class ProductLookupItem(BaseModel):
     making_charges: Optional[float] = 0.0
     counter: Optional[str] = None
     is_sold: bool = False
+    billing_status: Optional[str] = None
+    source: Optional[str] = None
 
     class Config:
         from_attributes = True

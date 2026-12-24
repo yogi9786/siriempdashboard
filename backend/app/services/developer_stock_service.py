@@ -21,6 +21,13 @@ _EXCEL_CACHE: Dict[str, Any] = {"mtime": None, "path": None, "rows": []}
 _BILLING_TOKEN_LOCK = threading.Lock()
 _BILLING_TOKEN_CACHE: Dict[str, Any] = {"token": None, "expires_at": 0.0}
 
+_BILLING_INDEX_LOCK = threading.Lock()
+_BILLING_INDEX_CACHE: Dict[str, Any] = {
+    "expires_at": 0.0,
+    "stock_by_tag": {},
+    "sales_by_tag": {},
+}
+
 _EXCEL_EPOCH = datetime(1899, 12, 30)
 
 
@@ -641,3 +648,135 @@ def compare_full_stock_with_billing(
         "total_pages": max(1, (len(compared_rows) + safe_size - 1) // safe_size),
         "items": compared_rows[start:end],
     }
+
+
+def get_billing_tag_index(force_refresh: bool = False) -> Dict[str, Dict[str, Dict[str, Any]]]:
+    """
+    Returns cached {stock_by_tag, sales_by_tag} from the Billing API (10-min TTL).
+    Read-only; never modifies billing system data.
+    """
+    if os.environ.get("PYTEST_CURRENT_TEST") and not force_refresh:
+        return {"stock_by_tag": {}, "sales_by_tag": {}}
+
+    now = time.monotonic()
+    with _BILLING_INDEX_LOCK:
+        if (
+            not force_refresh
+            and _BILLING_INDEX_CACHE["expires_at"] > now
+            and (_BILLING_INDEX_CACHE["stock_by_tag"] or _BILLING_INDEX_CACHE["sales_by_tag"])
+        ):
+            return {
+                "stock_by_tag": _BILLING_INDEX_CACHE["stock_by_tag"],
+                "sales_by_tag": _BILLING_INDEX_CACHE["sales_by_tag"],
+            }
+
+        today_str = datetime.now().strftime("%Y-%m-%d")
+        stock_by_tag: Dict[str, Dict[str, Any]] = {}
+        sales_by_tag: Dict[str, Dict[str, Any]] = {}
+        try:
+            stock_res = fetch_billing_stock({"tdate": today_str, "grsnet_wt": "NET"})
+            for row in stock_res.get("items", []):
+                tag = str(row.get("TAGNO") or row.get("tagno") or "").strip().upper()
+                if tag:
+                    stock_by_tag[tag] = row
+        except Exception as exc:
+            logger.warning(f"[Billing Index] Stock fetch failed: {exc}")
+            stock_by_tag = _BILLING_INDEX_CACHE.get("stock_by_tag", {})
+
+        try:
+            sales_res = fetch_billing_sales("2026-01-01", today_str)
+            for row in sales_res.get("items", []):
+                tag = str(row.get("TAGNO") or row.get("tagno") or "").strip().upper()
+                if tag:
+                    sales_by_tag[tag] = row
+        except Exception as exc:
+            logger.warning(f"[Billing Index] Sales fetch failed: {exc}")
+            sales_by_tag = _BILLING_INDEX_CACHE.get("sales_by_tag", {})
+
+        _BILLING_INDEX_CACHE["stock_by_tag"] = stock_by_tag
+        _BILLING_INDEX_CACHE["sales_by_tag"] = sales_by_tag
+        _BILLING_INDEX_CACHE["expires_at"] = time.monotonic() + 600
+        return {"stock_by_tag": stock_by_tag, "sales_by_tag": sales_by_tag}
+
+
+def get_billing_tag_status(tag_no: str) -> Optional[str]:
+    """Return 'Sold', 'Unsold', or None for a given tag_no using the cached Billing API index."""
+    clean = (tag_no or "").strip().upper()
+    if not clean:
+        return None
+    idx = get_billing_tag_index(force_refresh=False)
+    in_stock = clean in idx["stock_by_tag"]
+    in_sales = clean in idx["sales_by_tag"]
+    if in_sales and not in_stock:
+        return "Sold"
+    if in_stock:
+        return "Unsold"
+    return None
+
+
+def search_billing_tags(query: str, limit: int = 10, exclude_tags: Optional[set] = None) -> List[Dict[str, Any]]:
+    """Search live Billing API stock (Unsold) and sales (Sold) by TAGNO or item name."""
+    clean_q = (query or "").strip().upper()
+    if not clean_q:
+        return []
+    excl = exclude_tags or set()
+    idx = get_billing_tag_index(force_refresh=False)
+    results: List[Dict[str, Any]] = []
+    seen = set(excl)
+    synth_id = -1
+
+    # 1. Search Unsold Billing Stock first
+    for tag, row in idx["stock_by_tag"].items():
+        if tag in seen:
+            continue
+        item_name = str(row.get("ITEMNAME") or row.get("DETAILS") or row.get("Z_ITEMID") or "Billing Stock Item").strip()
+        if clean_q in tag or clean_q in item_name.upper():
+            seen.add(tag)
+            results.append({
+                "id": synth_id,
+                "tag_no": tag,
+                "item_id": str(row.get("Z_ITEMID") or ""),
+                "item_name": item_name,
+                "sub_item": str(row.get("SUBITEMNAME") or ""),
+                "item_type": str(row.get("ITEMTYPENAME") or ""),
+                "gross_weight": _to_float(row.get("GRSWT")),
+                "net_weight": _to_float(row.get("NETWT")),
+                "pcs": _to_int(row.get("PCS")) or 1,
+                "making_charges": _to_float(row.get("MC")),
+                "counter": str(row.get("ITEMCTRNAME") or "Billing Stock"),
+                "is_sold": False,
+                "billing_status": "Unsold",
+                "source": "billing_stock",
+            })
+            synth_id -= 1
+            if len(results) >= limit:
+                return results
+
+    # 2. Search Sold Billing Sales
+    for tag, row in idx["sales_by_tag"].items():
+        if tag in seen:
+            continue
+        item_name = str(row.get("ITEMNAME") or f"Item #{row.get('Z_ITEMID') or ''}").strip()
+        if clean_q in tag or clean_q in item_name.upper():
+            seen.add(tag)
+            results.append({
+                "id": synth_id,
+                "tag_no": tag,
+                "item_id": str(row.get("Z_ITEMID") or ""),
+                "item_name": item_name,
+                "sub_item": str(row.get("Z_SUBITEMID") or ""),
+                "item_type": str(row.get("TRANTYPE") or "SA"),
+                "gross_weight": _to_float(row.get("GRSWT")),
+                "net_weight": _to_float(row.get("NETWT")),
+                "pcs": _to_int(row.get("PCS")) or 1,
+                "making_charges": 0.0,
+                "counter": str(row.get("PREFIX") or "Billing Sales"),
+                "is_sold": True,
+                "billing_status": "Sold",
+                "source": "billing_sales",
+            })
+            synth_id -= 1
+            if len(results) >= limit:
+                return results
+
+    return results

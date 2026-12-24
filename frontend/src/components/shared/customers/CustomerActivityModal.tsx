@@ -57,6 +57,8 @@ interface ProductLookupItem {
   making_charges?: number;
   counter?: string;
   is_sold?: boolean;
+  billing_status?: string;
+  source?: string;
 }
 
 const ProductTagSelector: React.FC<{
@@ -181,9 +183,13 @@ const ProductTagSelector: React.FC<{
                   </div>
                 )}
               </div>
-              {s.is_sold && (
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200">
+              {s.is_sold || s.billing_status === 'Sold' ? (
+                <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 shrink-0">
                   Sold
+                </span>
+              ) : (
+                <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                  Unsold
                 </span>
               )}
             </div>

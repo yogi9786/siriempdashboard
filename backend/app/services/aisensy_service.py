@@ -83,6 +83,15 @@ class AiSensyService:
             key = (getattr(settings, "AISENSY_API_KEY_SOLD", None) or master_key).strip()
             return camp, key, "Purchased / Sold"
 
+        if status_norm in ["advance paid", "advance", "booking advance", "token advance"]:
+            camp = (
+                getattr(settings, "AISENSY_CAMPAIGN_ADVANCE_PAID", None)
+                or getattr(settings, "AISENSY_TEMPLATE_ADVANCE_PAID", None)
+                or "advancepaid-camp"
+            ).strip()
+            key = (getattr(settings, "AISENSY_API_KEY_ADVANCE_PAID", None) or master_key).strip()
+            return camp, key, "Advance Paid"
+
         if "exchange" in status_norm or status_norm in ["exchange", "gold exchange", "jewellery exchange", "silver exchange"]:
             camp = (
                 getattr(settings, "AISENSY_CAMPAIGN_EXCHANGE", None)
@@ -139,6 +148,8 @@ class AiSensyService:
         url: Optional[str] = None
         if status_norm in ["sold", "purchased", "closed", "sale"]:
             url = getattr(settings, "AISENSY_MEDIA_URL_SOLD", None)
+        elif status_norm in ["advance paid", "advance", "booking advance", "token advance"]:
+            url = getattr(settings, "AISENSY_MEDIA_URL_ADVANCE_PAID", None) or getattr(settings, "AISENSY_MEDIA_URL_SOLD", None)
         elif "exchange" in status_norm or status_norm in ["exchange", "gold exchange", "jewellery exchange", "silver exchange"]:
             url = getattr(settings, "AISENSY_MEDIA_URL_EXCHANGE", None)
         elif status_norm in ["in hold / follow up", "in hold", "hold", "follow up", "follow-up", "callback"]:

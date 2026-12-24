@@ -253,8 +253,8 @@ export const AdminCustomerPage: React.FC = () => {
 
       {/* Filter Bar */}
       <div className="p-4 bg-white border border-[#E4DFD4] rounded-2xl shadow-xs flex flex-col gap-3">
-        <div className="flex flex-col sm:flex-row items-center gap-3 flex-wrap">
-          <div className="relative flex-1 min-w-[220px] w-full">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 items-center">
+          <div className="relative sm:col-span-2 lg:col-span-2 w-full">
             <Search className="w-4 h-4 text-[#8A8479] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -268,7 +268,7 @@ export const AdminCustomerPage: React.FC = () => {
           <select
             value={branchFilter}
             onChange={(e) => setBranchFilter(e.target.value)}
-            className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#1D1D1B] focus:outline-none cursor-pointer w-full sm:w-auto"
+            className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#1D1D1B] focus:outline-none cursor-pointer w-full"
           >
             <option value="all">All Branches</option>
             {branches.map((b) => (
@@ -281,10 +281,11 @@ export const AdminCustomerPage: React.FC = () => {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#1D1D1B] focus:outline-none cursor-pointer w-full sm:w-auto"
+            className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#1D1D1B] focus:outline-none cursor-pointer w-full"
           >
             <option value="all">All Status</option>
             <option value="Sold">Sold</option>
+            <option value="Advance Paid">Advance Paid</option>
             <option value="Exchange">Exchange</option>
             <option value="In Hold / Follow Up">In Hold / Follow Up</option>
             <option value="Walkin">Walkin</option>
@@ -294,7 +295,7 @@ export const AdminCustomerPage: React.FC = () => {
           <select
             value={visitSourceFilter}
             onChange={(e) => setVisitSourceFilter(e.target.value)}
-            className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#7E22CE] focus:outline-none cursor-pointer w-full sm:w-auto"
+            className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#7E22CE] focus:outline-none cursor-pointer w-full"
           >
             <option value="all">All Visit Sources</option>
             <option value="Tele Calling">Tele Calling</option>
@@ -302,6 +303,7 @@ export const AdminCustomerPage: React.FC = () => {
             <option value="Direct Walk-in">Direct Walk-in</option>
             <option value="Outdoor Marketing">Outdoor Marketing</option>
             <option value="Reference">Reference</option>
+            <option value="Existing Customer">Existing Customer</option>
           </select>
 
           <select
@@ -313,7 +315,7 @@ export const AdminCustomerPage: React.FC = () => {
                 setToDate('');
               }
             }}
-            className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#1D1D1B] focus:outline-none cursor-pointer w-full sm:w-auto"
+            className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold text-[#1D1D1B] focus:outline-none cursor-pointer w-full"
           >
             <option value="all">All Dates</option>
             <option value="today">Today</option>
@@ -374,7 +376,7 @@ export const AdminCustomerPage: React.FC = () => {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full min-w-[820px] text-left text-xs border-collapse">
               <thead className="bg-black border-b border-[#27272A] text-white uppercase font-bold text-[11px]">
                 <tr className="divide-x divide-[#27272A]">
                   <th className="px-3 py-3 w-10 text-center">

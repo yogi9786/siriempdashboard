@@ -845,6 +845,23 @@ export const CustomerActivityPage: React.FC = () => {
                       >
                         <Eye className="w-3.5 h-3.5" />
                       </button>
+                      {String(act.status || '').toLowerCase() === 'advance paid' && (
+                        <button
+                          onClick={async () => {
+                            try {
+                              await api.post(`/api/v1/customers/${act.id}/mark-sold`, {});
+                              success('Customer moved to Sold and WhatsApp updated.');
+                              fetchData();
+                            } catch (err: any) {
+                              toastError(err?.response?.data?.detail || 'Failed to mark as Sold.');
+                            }
+                          }}
+                          className="px-2 py-1 rounded-lg bg-[#E8F4EE] border border-[#86EFAC] text-[#15803D] text-[10px] font-bold hover:bg-[#DCFCE7] cursor-pointer"
+                          title="Move Advance Paid to Sold"
+                        >
+                          Mark Sold
+                        </button>
+                      )}
                       {getStatusBadge(act.status)}
                       {act.approval_status === 'PENDING' && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#FEF3C7] text-[#D97706] border border-[#FDE68A]">
@@ -1249,6 +1266,24 @@ export const CustomerActivityPage: React.FC = () => {
                           >
                             <Eye className="w-4 h-4" />
                           </button>
+
+                          {String(act.status || '').toLowerCase() === 'advance paid' && (
+                            <button
+                              onClick={async () => {
+                                try {
+                                  await api.post(`/api/v1/customers/${act.id}/mark-sold`, {});
+                                  success('Customer moved to Sold and WhatsApp updated.');
+                                  fetchData();
+                                } catch (err: any) {
+                                  toastError(err?.response?.data?.detail || 'Failed to mark as Sold.');
+                                }
+                              }}
+                              className="px-2.5 py-1.5 rounded-xl bg-[#E8F4EE] border border-[#86EFAC] text-[#15803D] text-[11px] font-bold hover:bg-[#DCFCE7] cursor-pointer"
+                              title="Move Advance Paid to Sold"
+                            >
+                              Mark Sold
+                            </button>
+                          )}
 
                           <button
                             onClick={() => handleOpenSingleWhatsApp(act)}

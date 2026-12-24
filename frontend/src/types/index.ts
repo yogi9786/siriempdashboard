@@ -140,7 +140,7 @@ export interface CustomerDetailItem {
   visit_source_ref_id?: number | null;
   dob?: string;
   anniversary?: string;
-  status: 'Sold' | 'Exchange' | 'Lost' | 'Walkin' | 'Window Shopping' | 'In Hold / Follow Up' | 'In Hold' | 'Follow Up' | string;
+  status: 'Sold' | 'Advance Paid' | 'Exchange' | 'Lost' | 'Walkin' | 'Window Shopping' | 'In Hold / Follow Up' | 'In Hold' | 'Follow Up' | string;
   exchange_type?: 'Gold' | 'Diamond' | 'Silver' | 'Cashback' | string;
   sold_image_url?: string;
   photo_url?: string;
@@ -150,6 +150,13 @@ export interface CustomerDetailItem {
   product_category?: string;
   product_type?: string;
   product_value?: number | string;
+  products?: Array<{
+    product_id: string;
+    product_name?: string;
+    product_category?: string;
+    product_type?: string;
+    product_value?: number | string;
+  }>;
   notes?: string;
   supported_by_type?: string;
   supported_by_note?: string;

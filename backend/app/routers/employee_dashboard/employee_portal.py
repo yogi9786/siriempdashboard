@@ -62,6 +62,233 @@ def list_employee_reference_staff(
     return list_reference_staff(db, branch_id=current_emp.branch_id)
 
 
+@router.get("/customers/lookup", summary="Search existing customers by name or phone for Existing Customer auto-fill")
+def lookup_employee_existing_customers(
+    q: Optional[str] = Query(None, description="Search by customer name or phone"),
+    current_emp: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    query = db.query(CustomerActivity).filter(CustomerActivity.branch_id == current_emp.branch_id)
+    if q and q.strip():
+        like_q = f"%{q.strip()}%"
+        query = query.filter(
+            or_(
+                CustomerActivity.customer_name.ilike(like_q),
+                CustomerActivity.phone_number.ilike(like_q),
+                CustomerActivity.whatsapp_number.ilike(like_q),
+            )
+        )
+    rows = query.order_by(CustomerActivity.id.desc()).limit(100).all()
+    seen = set()
+    results = []
+    for r in rows:
+        name = (r.customer_name or "").strip()
+        phone = (r.phone_number or "").strip()
+        wa = (r.whatsapp_number or "").strip()
+        if not name or name.lower().startswith("customer interaction"):
+            continue
+        key = (name.lower(), phone)
+        if key in seen:
+            continue
+        seen.add(key)
+        results.append({
+            "activity_id": r.id,
+            "customer_name": name,
+            "phone_number": phone,
+            "whatsapp_number": wa,
+            "last_status": r.status,
+            "last_visit_date": r.activity_date.isoformat() if r.activity_date else None,
+        })
+        if len(results) >= 25:
+            break
+    return results
+
+
+@router.post("/customers/{record_id}/mark-sold", summary="Move an Advance Paid customer log to Sold")
+def mark_employee_customer_sold(
+    record_id: int,
+    payload: Optional[dict] = Body(default=None),
+    current_emp: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    record = (
+        db.query(CustomerActivity)
+        .filter(
+            CustomerActivity.id == record_id,
+            CustomerActivity.employee_id == current_emp.id,
+        )
+        .first()
+    )
+    if not record:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer activity record not found.")
+
+    p = payload or {}
+    new_pid = (p.get("product_id") or "").strip()
+    new_pval = p.get("product_value")
+    extra_notes = (p.get("notes") or "").strip()
+
+    record.status = "Sold"
+    if new_pval is not None and str(new_pval).strip() != "":
+        try:
+            record.product_value = float(new_pval)
+        except Exception:
+            pass
+    if record.breakdown:
+        try:
+            items = json.loads(record.breakdown)
+            if isinstance(items, list):
+                for item in items:
+                    if isinstance(item, dict):
+                        st_u = (item.get("status") or "").strip().lower()
+                        if "advance" in st_u or not st_u:
+                            item["status"] = "Sold"
+                        if new_pid and not item.get("product_id"):
+                            item["product_id"] = new_pid
+                        if new_pval is not None and str(new_pval).strip() != "":
+                            item["product_value"] = new_pval
+                record.breakdown = json.dumps(items)
+        except Exception:
+            pass
+    if extra_notes:
+        record.notes = f"{record.notes or ''}\n[Completed Sale]: {extra_notes}".strip()
+
+    record.approval_status = "PENDING"
+    record.reviewed_by_id = None
+    record.reviewed_at = None
+    record.rejection_reason = None
+
+    try:
+        db.flush()
+        _sync_activity_subrecords(record, db)
+        db.commit()
+        db.refresh(record)
+        cache.invalidate_activity_scopes(branch_id=current_emp.branch_id, employee_id=current_emp.id)
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to mark as Sold: {str(exc)}")
+
+    return _build_emp_activity_response(record, current_emp)
+
+
+@router.get("/schemes", summary="List separate scheme entries for logged-in employee")
+def list_employee_schemes(
+    current_emp: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    activities = (
+        db.query(CustomerActivity)
+        .filter(
+            CustomerActivity.employee_id == current_emp.id,
+            CustomerActivity.visit_source == "Scheme Entry",
+        )
+        .order_by(CustomerActivity.activity_date.desc(), CustomerActivity.id.desc())
+        .limit(150)
+        .all()
+    )
+    out = []
+    for a in activities:
+        scheme_name = None
+        scheme_amount = float(a.product_value or 0)
+        scheme_reminder_date = None
+        if a.breakdown:
+            try:
+                parsed = json.loads(a.breakdown)
+                if isinstance(parsed, list) and parsed:
+                    first = parsed[0]
+                    if isinstance(first, dict):
+                        scheme_name = first.get("scheme_name")
+                        if first.get("scheme_amount"):
+                            try:
+                                scheme_amount = float(first.get("scheme_amount"))
+                            except Exception:
+                                pass
+                        scheme_reminder_date = first.get("scheme_reminder_date") or None
+            except Exception:
+                pass
+        out.append({
+            "id": a.id,
+            "customer_name": a.customer_name,
+            "phone_number": a.phone_number,
+            "whatsapp_number": a.whatsapp_number,
+            "scheme_name": scheme_name or "SIRISAMRUDDHI GOLDEN DREAMS",
+            "scheme_amount": scheme_amount,
+            "scheme_reminder_date": scheme_reminder_date,
+            "activity_date": a.activity_date.isoformat() if a.activity_date else None,
+            "status": a.status or "Sold",
+            "approval_status": a.approval_status or "PENDING",
+            "whatsapp_sent": bool(getattr(a, "whatsapp_sent", False)),
+            "whatsapp_status": getattr(a, "whatsapp_status", None) or "Queued (Sold)",
+            "notes": a.notes,
+        })
+    return out
+
+
+@router.post("/schemes", status_code=status.HTTP_201_CREATED, summary="Create a separate Scheme entry (uses Sold WhatsApp message)")
+def create_employee_scheme_entry(
+    payload: dict = Body(...),
+    current_emp: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    customer_name = (payload.get("customer_name") or "").strip()
+    phone_number = (payload.get("phone_number") or "").strip()
+    whatsapp_number = (payload.get("whatsapp_number") or phone_number).strip()
+    scheme_name = (payload.get("scheme_name") or "SIRISAMRUDDHI GOLDEN DREAMS").strip()
+    notes = (payload.get("notes") or "").strip()
+    rem_date_raw = (payload.get("scheme_reminder_date") or "").strip()
+    try:
+        scheme_amount = float(payload.get("scheme_amount") or 0)
+    except Exception:
+        scheme_amount = 0.0
+
+    if not customer_name:
+        raise HTTPException(status_code=400, detail="Customer name is required.")
+    if not phone_number:
+        raise HTTPException(status_code=400, detail="Phone number is required.")
+
+    breakdown_items = [
+        {
+            "name": customer_name,
+            "phone": phone_number,
+            "whatsapp_number": whatsapp_number,
+            "status": "Sold",
+            "has_scheme": True,
+            "scheme_name": scheme_name,
+            "scheme_amount": str(scheme_amount) if scheme_amount else "",
+            "scheme_reminder_date": rem_date_raw,
+            "notes": notes,
+        }
+    ]
+    record = CustomerActivity(
+        branch_id=current_emp.branch_id,
+        employee_id=current_emp.id,
+        customers_count=1,
+        customer_name=customer_name,
+        phone_number=phone_number,
+        whatsapp_number=whatsapp_number,
+        visit_source="Scheme Entry",
+        product_value=scheme_amount,
+        activity_date=date.today(),
+        status="Sold",
+        notes=notes or f"Scheme Entry: {scheme_name}",
+        breakdown=json.dumps(breakdown_items),
+        approval_status="PENDING",
+        created_by_role="EMPLOYEE",
+        created_by_id=current_emp.id,
+    )
+    try:
+        db.add(record)
+        db.flush()
+        _sync_activity_subrecords(record, db)
+        db.commit()
+        db.refresh(record)
+        cache.invalidate_activity_scopes(branch_id=current_emp.branch_id, employee_id=current_emp.id)
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to save scheme entry: {str(exc)}")
+
+    return _build_emp_activity_response(record, current_emp)
+
+
 @router.post("/reset-password", summary="Self-service password reset for the logged-in employee only")
 def reset_own_employee_password(
     request: Request,

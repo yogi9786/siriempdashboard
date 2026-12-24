@@ -940,6 +940,24 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                           <Eye className="w-3.5 h-3.5 shrink-0" />
                           <span>View</span>
                         </button>
+                        {!isAdmin && String(row.status || row.parentActivity?.status || '').toLowerCase() === 'advance paid' && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await api.post(`/api/v1/customers/${row.activityId}/mark-sold`, {});
+                                success('Customer moved to Sold and WhatsApp updated.');
+                                fetchData();
+                              } catch (err: any) {
+                                toastError(err?.response?.data?.detail || 'Failed to mark as Sold.');
+                              }
+                            }}
+                            className="px-2 py-1 text-[10px] font-bold text-[#15803D] bg-[#E8F4EE] border border-[#86EFAC] hover:bg-[#DCFCE7] rounded-lg transition-colors cursor-pointer"
+                            title="Move Advance Paid to Sold"
+                          >
+                            Mark Sold
+                          </button>
+                        )}
                         {isAdmin ? (
                           (() => {
                             const appStatus = ((row.parentActivity as any)?.approval_status || 'PENDING').toUpperCase();

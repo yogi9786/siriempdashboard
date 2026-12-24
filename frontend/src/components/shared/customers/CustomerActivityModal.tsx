@@ -221,6 +221,120 @@ const ProductTagSelector: React.FC<{
   );
 };
 
+interface ExistingCustomerMatch {
+  activity_id: number;
+  customer_name: string;
+  phone_number: string;
+  whatsapp_number: string;
+  last_status: string;
+  last_visit_date: string | null;
+}
+
+const ExistingCustomerSearchBox: React.FC<{
+  lookupEndpoint: string;
+  selectedNote?: string;
+  currentPhone?: string;
+  onSelectCustomer: (match: ExistingCustomerMatch) => void;
+}> = ({ lookupEndpoint, selectedNote, currentPhone, onSelectCustomer }) => {
+  const [search, setSearch] = useState('');
+  const [results, setResults] = useState<ExistingCustomerMatch[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (trimmed.length < 1) {
+      setResults([]);
+      setIsSearching(false);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        setIsSearching(true);
+        const res = await api.get<ExistingCustomerMatch[]>(lookupEndpoint, {
+          params: { q: trimmed, limit: 15 },
+        });
+        setResults(Array.isArray(res.data) ? res.data : []);
+        setIsOpen(true);
+      } catch (err) {
+        console.error('Existing customer lookup failed:', err);
+        setResults([]);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [search, lookupEndpoint]);
+
+  return (
+    <div className="relative p-2.5 rounded-xl bg-[#F4F8FB] border border-[#BFDBFE]/80 space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <label className="text-[11px] font-bold text-[#1E3A8A] flex items-center gap-1">
+          <Users className="w-3.5 h-3.5 text-[#2563EB]" />
+          <span>Search Existing Customer by Name</span>
+        </label>
+        {selectedNote?.startsWith('Existing Customer') && (
+          <span className="text-[10px] font-bold text-[#15803D] bg-[#DCFCE7] px-2 py-0.5 rounded-full border border-[#86EFAC]">
+            Auto-filled
+          </span>
+        )}
+      </div>
+      <div className="relative">
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setIsOpen(true);
+          }}
+          onFocus={() => {
+            if (results.length > 0) setIsOpen(true);
+          }}
+          onBlur={() => setTimeout(() => setIsOpen(false), 180)}
+          placeholder="Type customer name or phone to auto-fill..."
+          className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2 pr-8 bg-white"
+        />
+        {isSearching && (
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#2563EB] absolute right-2.5 top-2.5" />
+        )}
+      </div>
+      {selectedNote?.startsWith('Existing Customer') && !currentPhone?.trim() && (
+        <p className="text-[10px] font-semibold text-[#B45309]">
+          No phone number found for this customer — please enter their phone number above.
+        </p>
+      )}
+      {isOpen && results.length > 0 && (
+        <div className="absolute left-2.5 right-2.5 top-[72px] z-50 bg-white border border-[#D4CFC5] rounded-xl shadow-lg max-h-52 overflow-y-auto divide-y divide-[#F0ECE1]">
+          {results.map((m) => (
+            <button
+              key={`${m.activity_id}-${m.customer_name}`}
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                setSearch(m.customer_name);
+                setIsOpen(false);
+                onSelectCustomer(m);
+              }}
+              className="w-full text-left px-3 py-2 hover:bg-[#FAF8F3] transition-colors flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[#1D1D1B] truncate">{m.customer_name}</p>
+                <p className="text-[10px] text-[#6B665D]">
+                  {m.phone_number ? m.phone_number : 'No phone on file'}
+                  {m.last_visit_date ? ` • Last visit: ${m.last_visit_date}` : ''}
+                </p>
+              </div>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[#374151] shrink-0">
+                {m.last_status || 'Visited'}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 interface CustomerActivityModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -710,7 +824,91 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
           updated.feedback_screenshot = '';
         }
 
+        // 6. Clear visit source note when switching away from Reference / Existing Customer
+        if (field === 'visit_source' && value !== 'Reference' && value !== 'Existing Customer') {
+          updated.visit_source_note = '';
+          updated.visit_source_ref_type = undefined;
+          updated.visit_source_ref_id = null;
+        }
+
         return updated;
+      })
+    );
+  };
+
+  type ProductRow = NonNullable<CustomerDetailItem['products']>[number];
+
+  const getNormalizedProducts = (item: CustomerDetailItem): ProductRow[] => {
+    if (Array.isArray(item.products) && item.products.length > 0) {
+      return item.products;
+    }
+    return [
+      {
+        product_id: item.product_id || '',
+        product_name: item.product_name || '',
+        product_category: item.product_category || '',
+        product_type: item.product_type || '',
+        product_value: item.product_value ?? '',
+      },
+    ];
+  };
+
+  const syncCustomerProducts = (row: CustomerDetailItem, nextProducts: ProductRow[]): CustomerDetailItem => {
+    const first = nextProducts[0] || { product_id: '', product_name: '', product_category: '', product_type: '', product_value: '' };
+    const joinedIds = nextProducts
+      .map((p) => (p.product_id || '').trim())
+      .filter(Boolean)
+      .join(', ');
+    const hasAnyValue = nextProducts.some((p) => p.product_value !== '' && p.product_value !== null && p.product_value !== undefined);
+    const totalVal = nextProducts.reduce((sum, p) => {
+      const n = parseFloat(String(p.product_value ?? ''));
+      return sum + (Number.isFinite(n) ? n : 0);
+    }, 0);
+    return {
+      ...row,
+      products: nextProducts,
+      product_id: joinedIds,
+      product_name: first.product_name || '',
+      product_category: first.product_category || '',
+      product_type: first.product_type || '',
+      product_value: hasAnyValue ? totalVal : '',
+    };
+  };
+
+  const handleAddProductRow = (custIdx: number) => {
+    setCustomerItems((prev) =>
+      prev.map((row, rIdx) => {
+        if (rIdx !== custIdx) return row;
+        const current = getNormalizedProducts(row);
+        return syncCustomerProducts(row, [
+          ...current,
+          { product_id: '', product_name: '', product_category: '', product_type: '', product_value: '' },
+        ]);
+      })
+    );
+  };
+
+  const handleRemoveProductRow = (custIdx: number, prodIdx: number) => {
+    setCustomerItems((prev) =>
+      prev.map((row, rIdx) => {
+        if (rIdx !== custIdx) return row;
+        const current = getNormalizedProducts(row);
+        if (current.length <= 1) return row;
+        return syncCustomerProducts(
+          row,
+          current.filter((_, pIdx) => pIdx !== prodIdx)
+        );
+      })
+    );
+  };
+
+  const handleUpdateProductRow = (custIdx: number, prodIdx: number, patch: Partial<ProductRow>) => {
+    setCustomerItems((prev) =>
+      prev.map((row, rIdx) => {
+        if (rIdx !== custIdx) return row;
+        const current = getNormalizedProducts(row);
+        const nextProducts = current.map((p, pIdx) => (pIdx === prodIdx ? { ...p, ...patch } : p));
+        return syncCustomerProducts(row, nextProducts);
       })
     );
   };
@@ -1447,6 +1645,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                         <option value="Direct Walkin">Direct Walk-in</option>
                         <option value="Outdoor Marketing">Outdoor Marketing</option>
                         <option value="Reference">Reference</option>
+                        <option value="Existing Customer">Existing Customer</option>
                       </select>
                     </div>
 
@@ -1482,6 +1681,37 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                       />
                     </div>
                   </div>
+
+                  {/* Existing Customer Search Box (only search box, auto-fills name & phone) */}
+                  {item.visit_source === 'Existing Customer' && (
+                    <ExistingCustomerSearchBox
+                      lookupEndpoint={
+                        apiBaseUrl.includes('/employee')
+                          ? '/api/v1/employee/customers/lookup'
+                          : '/api/v1/customers/lookup'
+                      }
+                      selectedNote={item.visit_source_note}
+                      currentPhone={item.phone}
+                      onSelectCustomer={(match) => {
+                        setCustomerItems((prev) =>
+                          prev.map((c, i) =>
+                            i === idx
+                              ? {
+                                  ...c,
+                                  name: match.customer_name || c.name,
+                                  phone: match.phone_number || '',
+                                  whatsapp_number:
+                                    match.whatsapp_number || match.phone_number || '',
+                                  visit_source_note: `Existing Customer #${match.activity_id}`,
+                                  visit_source_ref_type: undefined,
+                                  visit_source_ref_id: null,
+                                }
+                              : c
+                          )
+                        );
+                      }}
+                    />
+                  )}
 
                   {/* Reference Staff Dropdown (shown when Reference is selected) */}
                   {item.visit_source === 'Reference' && (
@@ -1595,6 +1825,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                           className="w-full text-xs font-bold select-luxury-slate rounded-xl px-2.5 py-2 cursor-pointer"
                         >
                           <option value="Sold">Sold (Purchased / Closed)</option>
+                          <option value="Advance Paid">Advance Paid (Booking / Partial Payment)</option>
                           <option value="Interested">Interested (Interested / In Hold / Callback)</option>
                           <option value="Lost">Lost (Not Interested / Left)</option>
                           <option value="Exchange">Exchange (Gold / Diamond / Silver / Cashback)</option>
@@ -1675,82 +1906,161 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                         </div>
                       )}
 
-                      {/* Product ID / Tag with Auto Stock Lookup */}
-                      <ProductTagSelector
-                        productId={item.product_id || ''}
-                        productName={item.product_name || ''}
-                        productCategory={item.product_category || ''}
-                        productType={item.product_type || ''}
-                        onSelect={(prodId, prodName, prodCategory, prodType) => {
-                          setCustomerItems((prev) =>
-                            prev.map((row, rIdx) =>
-                              rIdx === idx
-                                ? {
-                                    ...row,
-                                    product_id: prodId,
-                                    product_name: prodName,
-                                    product_category: prodCategory || '',
-                                    product_type: prodType || '',
-                                  }
-                                : row
-                            )
-                          );
-                        }}
-                        onClear={() => {
-                          setCustomerItems((prev) =>
-                            prev.map((row, rIdx) =>
-                              rIdx === idx
-                                ? {
-                                    ...row,
-                                    product_id: '',
-                                    product_name: '',
-                                    product_category: '',
-                                    product_type: '',
-                                  }
-                                : row
-                            )
-                          );
-                        }}
-                        onChangeText={(txt) => {
-                          setCustomerItems((prev) =>
-                            prev.map((row, rIdx) =>
-                              rIdx === idx
-                                ? {
-                                    ...row,
-                                    product_id: txt,
-                                    ...(row.product_name && txt !== row.product_id
-                                      ? { product_name: '', product_category: '', product_type: '' }
-                                      : {}),
-                                  }
-                                : row
-                            )
-                          );
-                        }}
-                      />
+                      {/* Product ID / Tag with Auto Stock Lookup (Primary Item) */}
+                      {(() => {
+                        const prodRows = getNormalizedProducts(item);
+                        const primary = prodRows[0];
+                        return (
+                          <>
+                            <ProductTagSelector
+                              productId={primary.product_id || ''}
+                              productName={primary.product_name || ''}
+                              productCategory={primary.product_category || ''}
+                              productType={primary.product_type || ''}
+                              onSelect={(prodId, prodName, prodCategory, prodType) => {
+                                handleUpdateProductRow(idx, 0, {
+                                  product_id: prodId,
+                                  product_name: prodName,
+                                  product_category: prodCategory || '',
+                                  product_type: prodType || '',
+                                });
+                              }}
+                              onClear={() => {
+                                handleUpdateProductRow(idx, 0, {
+                                  product_id: '',
+                                  product_name: '',
+                                  product_category: '',
+                                  product_type: '',
+                                });
+                              }}
+                              onChangeText={(txt) => {
+                                handleUpdateProductRow(idx, 0, {
+                                  product_id: txt,
+                                  ...(primary.product_name && txt !== primary.product_id
+                                    ? { product_name: '', product_category: '', product_type: '' }
+                                    : {}),
+                                });
+                              }}
+                            />
 
-                      {/* Product Value (₹) */}
-                      <div>
-                        <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
-                          <IndianRupee className="w-3 h-3 text-[#21845F]" />
-                          <span>Value of Product (₹, Optional)</span>
-                        </label>
-                        <input
-                          type="number"
-                          min="0"
-                          step="any"
-                          value={item.product_value || ''}
-                          onChange={(e) =>
-                            handleCustomerFieldChange(
-                              idx,
-                              'product_value',
-                              e.target.value
-                            )
-                          }
-                          placeholder="Enter amount"
-                          className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2 font-mono"
-                        />
-                      </div>
+                            {/* Product Value (₹) + Add Item (+) */}
+                            <div>
+                              <div className="flex items-center justify-between gap-1 mb-1">
+                                <label className="text-[11px] font-bold text-[#536B8A] flex items-center gap-1">
+                                  <IndianRupee className="w-3 h-3 text-[#21845F]" />
+                                  <span>
+                                    {prodRows.length > 1 ? 'Item #1 Value (₹)' : 'Value of Product (₹, Optional)'}
+                                  </span>
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() => handleAddProductRow(idx)}
+                                  title="Add another Product ID & Value"
+                                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-[#E8F4EE] hover:bg-[#D1FAE5] text-[#15803D] border border-[#86EFAC] text-[10px] font-bold cursor-pointer transition-colors"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                  <span>Add Item</span>
+                                </button>
+                              </div>
+                              <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                value={primary.product_value ?? ''}
+                                onChange={(e) =>
+                                  handleUpdateProductRow(idx, 0, { product_value: e.target.value })
+                                }
+                                placeholder="Enter amount"
+                                className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2 font-mono"
+                              />
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
+
+                    {/* Extra Products (+ Added Items) */}
+                    {getNormalizedProducts(item).length > 1 && (
+                      <div className="space-y-2 pt-1.5 border-t border-dashed border-[#E8E4D9]">
+                        {getNormalizedProducts(item)
+                          .slice(1)
+                          .map((extraProd, sliceIdx) => {
+                            const prodIdx = sliceIdx + 1;
+                            return (
+                              <div
+                                key={prodIdx}
+                                className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 rounded-xl bg-[#FAF8F3] border border-[#E8E4D9] items-start"
+                              >
+                                <ProductTagSelector
+                                  productId={extraProd.product_id || ''}
+                                  productName={extraProd.product_name || ''}
+                                  productCategory={extraProd.product_category || ''}
+                                  productType={extraProd.product_type || ''}
+                                  onSelect={(prodId, prodName, prodCategory, prodType) => {
+                                    handleUpdateProductRow(idx, prodIdx, {
+                                      product_id: prodId,
+                                      product_name: prodName,
+                                      product_category: prodCategory || '',
+                                      product_type: prodType || '',
+                                    });
+                                  }}
+                                  onClear={() => {
+                                    handleUpdateProductRow(idx, prodIdx, {
+                                      product_id: '',
+                                      product_name: '',
+                                      product_category: '',
+                                      product_type: '',
+                                    });
+                                  }}
+                                  onChangeText={(txt) => {
+                                    handleUpdateProductRow(idx, prodIdx, {
+                                      product_id: txt,
+                                      ...(extraProd.product_name && txt !== extraProd.product_id
+                                        ? { product_name: '', product_category: '', product_type: '' }
+                                        : {}),
+                                    });
+                                  }}
+                                />
+                                <div>
+                                  <div className="flex items-center justify-between gap-1 mb-1">
+                                    <label className="text-[11px] font-bold text-[#536B8A] flex items-center gap-1">
+                                      <IndianRupee className="w-3 h-3 text-[#21845F]" />
+                                      <span>Item #{prodIdx + 1} Value (₹)</span>
+                                    </label>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemoveProductRow(idx, prodIdx)}
+                                      className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#DC2626] hover:underline cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                      <span>Remove</span>
+                                    </button>
+                                  </div>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="any"
+                                    value={extraProd.product_value ?? ''}
+                                    onChange={(e) =>
+                                      handleUpdateProductRow(idx, prodIdx, {
+                                        product_value: e.target.value,
+                                      })
+                                    }
+                                    placeholder="Enter amount"
+                                    className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2 font-mono"
+                                  />
+                                </div>
+                              </div>
+                            );
+                          })}
+                        <div className="flex items-center justify-between text-[11px] font-bold text-[#15803D] bg-[#E8F4EE]/60 px-3 py-1.5 rounded-lg border border-[#A7F3D0]">
+                          <span>Total Linked Product Value ({getNormalizedProducts(item).length} items)</span>
+                          <span className="font-mono">
+                            ₹{Number(item.product_value || 0).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Specific Individual Customer Notes */}

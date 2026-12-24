@@ -22,6 +22,7 @@ import {
   ArrowUpRight,
   MessageSquare,
   ClipboardList,
+  IndianRupee,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useAdminBranch } from '../../../context/AdminBranchContext';
@@ -330,6 +331,36 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
             <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#7E22CE]/50 text-[#F3E8FF] border border-[#A855F7]/40 uppercase tracking-wider shrink-0">
               Approvals
             </span>
+          </NavLink>
+
+          <NavLink
+            to="/admin/customers"
+            onClick={onCloseMobile}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                isActive
+                  ? 'bg-[#78350F]/70 text-[#FEF3C7] font-bold border-l-[3px] border-l-[#F59E0B] border border-[#D97706]/40'
+                  : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+              }`
+            }
+          >
+            <UserCheck className="w-4 h-4 text-[#FBBF24] shrink-0" />
+            <span className="truncate">Customer Details</span>
+          </NavLink>
+
+          <NavLink
+            to="/admin/revenue"
+            onClick={onCloseMobile}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                isActive
+                  ? 'bg-[#064E3B]/80 text-[#D1FAE5] font-bold border-l-[3px] border-l-[#10B981] border border-[#059669]/50'
+                  : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+              }`
+            }
+          >
+            <IndianRupee className="w-4 h-4 text-[#34D399] shrink-0" />
+            <span className="truncate">Revenue Analytics</span>
           </NavLink>
 
           <NavLink

@@ -73,6 +73,7 @@ import { CustomerActivityModal } from '../../components/shared/customers/Custome
 import { CustomerActivityViewModal } from '../../components/shared/customers/CustomerActivityViewModal';
 import { EmployeePayslipsTab } from './components/EmployeePayslipsTab';
 import { EmployeeLeavesTab } from './components/EmployeeLeavesTab';
+import { EmployeeSchemesTab, EmployeeSchemeEntry } from './components/EmployeeSchemesTab';
 import { EmployeeOutdoorCustomerModal } from './components/EmployeeOutdoorCustomerModal';
 import { WhatsAppIcon } from './components/WhatsAppIcon';
 import { DetailedReviewItem, CustomerEntryState } from './types';
@@ -84,8 +85,24 @@ export const EmployeePortalPage: React.FC = () => {
   const { user, selectedBranch, logout } = useAuth();
   const { success, error: toastError } = useToast();
 
-  const [activeTab, setActiveTab] = useState<'CUSTOMERS' | 'CALLS' | 'REVIEWS' | 'OUTDOOR' | 'PAYSLIPS' | 'LEAVES'>('CUSTOMERS');
+  const [activeTab, setActiveTab] = useState<'CUSTOMERS' | 'CALLS' | 'REVIEWS' | 'OUTDOOR' | 'PAYSLIPS' | 'LEAVES' | 'SCHEMES'>('CUSTOMERS');
   const [dashboardSummary, setDashboardSummary] = useState<EmployeeDashboardSummary | null>(null);
+
+  // Schemes State
+  const [mySchemes, setMySchemes] = useState<EmployeeSchemeEntry[]>([]);
+  const [isLoadingSchemes, setIsLoadingSchemes] = useState<boolean>(false);
+
+  const fetchMySchemes = async () => {
+    try {
+      setIsLoadingSchemes(true);
+      const res = await api.get('/api/v1/employee/schemes');
+      setMySchemes(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      console.error('Failed to load schemes:', err);
+    } finally {
+      setIsLoadingSchemes(false);
+    }
+  };
 
   // Pay Slips State
   const [myPayslips, setMyPayslips] = useState<EmployeePaySlip[]>([]);
@@ -614,6 +631,24 @@ export const EmployeePortalPage: React.FC = () => {
           fetchSummary();
         } catch (err: any) {
           toastError(err.response?.data?.detail || 'Failed to delete customer activity.');
+        }
+      }
+    );
+  };
+
+  // Mark Advance Paid -> Sold
+  const handleMarkAsSold = (activityId: number) => {
+    requestConfirmation(
+      'Move Advance Paid to Sold',
+      'Mark this Advance Paid customer as Sold and trigger the Sold WhatsApp message?',
+      async () => {
+        try {
+          await api.post(`/api/v1/employee/customers/${activityId}/mark-sold`, {});
+          success('Customer moved to Sold and WhatsApp updated.');
+          fetchCustomerActivities();
+          fetchSummary();
+        } catch (err: any) {
+          toastError(err.response?.data?.detail || 'Failed to mark as Sold.');
         }
       }
     );
@@ -1683,6 +1718,20 @@ export const EmployeePortalPage: React.FC = () => {
                 },
               },
               {
+                id: 'SCHEMES' as const,
+                label: 'Schemes',
+                count: mySchemes.length,
+                icon: Trophy,
+                activeCls: 'bg-[#0F766E] text-white border-[#0F766E] shadow-sm',
+                inactiveCls: 'bg-[#F0FDFA] text-[#115E59] border-[#99F6E4] hover:bg-[#CCFBF1] hover:border-[#5EEAD4]',
+                badgeActiveCls: 'bg-white/20 text-white',
+                badgeInactiveCls: 'bg-white text-[#115E59] border border-[#99F6E4]',
+                onSelect: () => {
+                  setActiveTab('SCHEMES');
+                  fetchMySchemes();
+                },
+              },
+              {
                 id: 'LEAVES' as const,
                 label: 'Leave Update',
                 count: myLeaves.length,
@@ -2072,6 +2121,17 @@ export const EmployeePortalPage: React.FC = () => {
                             </div>
 
                             {/* WhatsApp Button positioned next to status on Tier 1 (hidden once approved) */}
+                            {String(act.status || '').toLowerCase() === 'advance paid' && (
+                              <button
+                                type="button"
+                                onClick={() => handleMarkAsSold(act.id)}
+                                className="px-2.5 py-1 rounded-xl bg-[#E8F4EE] border border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7] shadow-2xs cursor-pointer flex items-center gap-1 text-[11px] font-bold shrink-0"
+                                title="Customer completed purchase — move to Sold"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Mark Sold</span>
+                              </button>
+                            )}
                             {act.approval_status !== 'APPROVED' && act.phone_number && (
                               <a
                                 href={`https://wa.me/91${act.phone_number.replace(/[^0-9]/g, '').slice(-10)}`}
@@ -2390,6 +2450,17 @@ export const EmployeePortalPage: React.FC = () => {
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
 
+                                {String(act.status || '').toLowerCase() === 'advance paid' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleMarkAsSold(act.id)}
+                                    title="Move Advance Paid to Sold"
+                                    className="px-2 py-1 rounded-lg bg-[#E8F4EE] border border-[#86EFAC] hover:bg-[#DCFCE7] text-[#15803D] text-[10px] font-bold transition-all cursor-pointer shadow-2xs"
+                                  >
+                                    Mark Sold
+                                  </button>
+                                )}
+
                                 {/* Update Button (hidden once approved) */}
                                 {act.approval_status !== 'APPROVED' && (
                                   <button
@@ -2403,7 +2474,18 @@ export const EmployeePortalPage: React.FC = () => {
                                 )}
 
                                 {/* WhatsApp Button if phone is present (hidden once approved) */}
-                                {act.approval_status !== 'APPROVED' && act.phone_number && (
+                                {String(act.status || '').toLowerCase() === 'advance paid' && (
+                              <button
+                                type="button"
+                                onClick={() => handleMarkAsSold(act.id)}
+                                className="px-2.5 py-1 rounded-xl bg-[#E8F4EE] border border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7] shadow-2xs cursor-pointer flex items-center gap-1 text-[11px] font-bold shrink-0"
+                                title="Customer completed purchase — move to Sold"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Mark Sold</span>
+                              </button>
+                            )}
+                            {act.approval_status !== 'APPROVED' && act.phone_number && (
                                   <a
                                     href={`https://wa.me/${act.phone_number.replace(/\D/g, '')}?text=${encodeURIComponent(
                                       `Namaste ${act.customer_name || 'Customer'}, thank you for visiting Siri Samruddhi Gold Palace ${selectedBranch?.name || ''} showroom! Explore our premier gold saving schemes and royal jewelry collection.`
@@ -3861,6 +3943,17 @@ export const EmployeePortalPage: React.FC = () => {
             isLoading={isLoadingPayslips}
             onRefresh={fetchMyPayslips}
             employeeCode={user?.employee_code}
+          />
+        )}
+
+        {/* =================================================================== */}
+        {/* TAB 7: SCHEMES ENTRY & TRACKER (MODULAR COMPONENT)                 */}
+        {/* =================================================================== */}
+        {activeTab === 'SCHEMES' && (
+          <EmployeeSchemesTab
+            schemes={mySchemes}
+            isLoading={isLoadingSchemes}
+            onRefresh={fetchMySchemes}
           />
         )}
 

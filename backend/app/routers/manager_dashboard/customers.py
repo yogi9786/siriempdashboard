@@ -53,6 +53,116 @@ def list_manager_reference_staff(
     return list_reference_staff(db, branch_id=current_user.branch_id)
 
 
+@router.get("/lookup", summary="Search existing customers by name or phone for Existing Customer auto-fill")
+def lookup_manager_existing_customers(
+    q: Optional[str] = Query(None, description="Search by customer name or phone"),
+    current_user: User = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+):
+    query = db.query(CustomerActivity).filter(CustomerActivity.branch_id == current_user.branch_id)
+    if q and q.strip():
+        like_q = f"%{q.strip()}%"
+        query = query.filter(
+            or_(
+                CustomerActivity.customer_name.ilike(like_q),
+                CustomerActivity.phone_number.ilike(like_q),
+                CustomerActivity.whatsapp_number.ilike(like_q),
+            )
+        )
+    rows = query.order_by(CustomerActivity.id.desc()).limit(100).all()
+    seen = set()
+    results = []
+    for r in rows:
+        name = (r.customer_name or "").strip()
+        phone = (r.phone_number or "").strip()
+        wa = (r.whatsapp_number or "").strip()
+        if not name or name.lower().startswith("customer interaction"):
+            continue
+        key = (name.lower(), phone)
+        if key in seen:
+            continue
+        seen.add(key)
+        results.append({
+            "activity_id": r.id,
+            "customer_name": name,
+            "phone_number": phone,
+            "whatsapp_number": wa,
+            "last_status": r.status,
+            "last_visit_date": r.activity_date.isoformat() if r.activity_date else None,
+        })
+        if len(results) >= 25:
+            break
+    return results
+
+
+@router.post("/{record_id:int}/mark-sold", response_model=CustomerActivityResponse, summary="Move an Advance Paid customer log to Sold and dispatch Sold WhatsApp")
+def mark_manager_customer_sold(
+    record_id: int,
+    payload: Optional[dict] = Body(default=None),
+    current_user: User = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+):
+    record = (
+        db.query(CustomerActivity)
+        .filter(
+            CustomerActivity.id == record_id,
+            CustomerActivity.branch_id == current_user.branch_id,
+        )
+        .first()
+    )
+    if not record:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Customer activity record not found.")
+
+    p = payload or {}
+    new_pid = (p.get("product_id") or "").strip()
+    new_pval = p.get("product_value")
+    extra_notes = (p.get("notes") or "").strip()
+
+    record.status = "Sold"
+    if new_pval is not None and str(new_pval).strip() != "":
+        try:
+            record.product_value = float(new_pval)
+        except Exception:
+            pass
+    if record.breakdown:
+        try:
+            items = json.loads(record.breakdown)
+            if isinstance(items, list):
+                for item in items:
+                    if isinstance(item, dict):
+                        st_u = (item.get("status") or "").strip().lower()
+                        if "advance" in st_u or not st_u:
+                            item["status"] = "Sold"
+                        if new_pid and not item.get("product_id"):
+                            item["product_id"] = new_pid
+                        if new_pval is not None and str(new_pval).strip() != "":
+                            item["product_value"] = new_pval
+                record.breakdown = json.dumps(items)
+        except Exception:
+            pass
+    if extra_notes:
+        record.notes = f"{record.notes or ''}\n[Completed Sale]: {extra_notes}".strip()
+
+    record.approval_status = "APPROVED"
+    record.reviewed_by_id = current_user.id
+    record.reviewed_at = datetime.now(timezone.utc)
+    record.rejection_reason = None
+
+    try:
+        db.flush()
+        _sync_activity_subrecords(record, db)
+        db.commit()
+        db.refresh(record)
+        cache.invalidate_activity_scopes(branch_id=record.branch_id, employee_id=record.employee_id)
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to mark as Sold: {str(exc)}")
+
+    dispatch_approval_whatsapp_and_feedback(db, record, approval_label="Sale Completed")
+    mgr_map = {current_user.id: current_user.full_name}
+    return _build_activity_response(record, mgr_map)
+
+
 @router.get("", response_model=List[CustomerActivityResponse], summary="List customer activity logs for current manager's branch")
 def list_customer_activities(
     employee_id: Optional[int] = Query(None, description="Filter by employee ID"),

@@ -15,6 +15,7 @@ from backend.app.core.security import (
 from backend.app.dependencies.auth import DeveloperIdentity, get_current_developer
 from backend.app.schemas.auth import LoginRequest, TokenResponse
 from backend.app.services.developer_stock_service import (
+    compare_full_stock_with_billing,
     fetch_billing_sales,
     fetch_billing_stock,
     query_full_stock,
@@ -132,3 +133,19 @@ def get_billing_live_sales(
     fdate = str(p.get("fdate") or date.today().replace(day=1).isoformat())
     tdate = str(p.get("tdate") or today_iso)
     return fetch_billing_sales(fdate=fdate, tdate=tdate)
+
+
+@router.post("/stock-compare", summary="Compare stock full.xlsx against live Billing API ITEMWISE_STOCK")
+def compare_stock_sources(
+    payload: Optional[Dict[str, Any]] = Body(default=None),
+    current_dev: DeveloperIdentity = Depends(get_current_developer),
+):
+    p = payload or {}
+    return compare_full_stock_with_billing(
+        tdate=str(p.get("tdate") or "2026-07-28"),
+        grsnet_wt=str(p.get("grsnet_wt") or "NET"),
+        match_filter=str(p.get("match_filter") or "all"),
+        search=p.get("search"),
+        page=int(p.get("page") or 1),
+        page_size=int(p.get("page_size") or 50),
+    )

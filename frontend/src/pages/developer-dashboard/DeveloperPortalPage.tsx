@@ -19,7 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import logoImg from '../../assets/siri samruddhi logo.png';
 
-type DevTab = 'FULL_STOCK' | 'BILLING_STOCK' | 'BILLING_SALES';
+type DevTab = 'FULL_STOCK' | 'BILLING_STOCK' | 'BILLING_SALES' | 'COMPARE';
 
 interface SegregatedBucket {
   name: string;
@@ -116,6 +116,44 @@ export const DeveloperPortalPage: React.FC = () => {
     numeric_totals: Record<string, number>;
   } | null>(null);
 
+  // --- Stock Comparison (Excel vs Billing API) State ---
+  const [cmpFilter, setCmpFilter] = useState<'all' | 'similar' | 'only_excel' | 'only_billing'>('all');
+  const [cmpSearch, setCmpSearch] = useState('');
+  const [cmpPage, setCmpPage] = useState(1);
+  const [cmpLoading, setCmpLoading] = useState(false);
+  const [cmpError, setCmpError] = useState<string | null>(null);
+  const [cmpData, setCmpData] = useState<{
+    summary: {
+      excel_total_rows: number;
+      excel_unique_tags: number;
+      billing_total_rows: number;
+      billing_unique_tags: number;
+      similar_count: number;
+      exact_wt_match_count: number;
+      only_excel_count: number;
+      only_billing_count: number;
+      similarity_pct_of_billing: number;
+    };
+    filtered_count: number;
+    page: number;
+    total_pages: number;
+    items: Array<{
+      tagno: string;
+      match_status: 'similar' | 'only_excel' | 'only_billing';
+      item_name: string;
+      counter: string;
+      itemtype: string;
+      excel_pcs: number | null;
+      billing_pcs: number | null;
+      excel_grs_wt: number | null;
+      billing_grs_wt: number | null;
+      excel_net_wt: number | null;
+      billing_net_wt: number | null;
+      excel_mc: number | null;
+      billing_mc: number | null;
+    }>;
+  } | null>(null);
+
   const fetchFullStock = async (pageOverride?: number) => {
     try {
       setFsLoading(true);
@@ -178,6 +216,28 @@ export const DeveloperPortalPage: React.FC = () => {
       toastError(msg);
     } finally {
       setSalLoading(false);
+    }
+  };
+
+  const fetchComparison = async (pageOverride?: number, filterOverride?: string) => {
+    try {
+      setCmpLoading(true);
+      setCmpError(null);
+      const res = await api.post('/api/v1/developer/stock-compare', {
+        tdate: bsTdate,
+        grsnet_wt: bsGrsNet,
+        match_filter: filterOverride ?? cmpFilter,
+        search: cmpSearch.trim() || null,
+        page: pageOverride ?? cmpPage,
+        page_size: 50,
+      });
+      setCmpData(res.data);
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail || 'Failed to compare Full Stock with Billing API.';
+      setCmpError(msg);
+      toastError(msg);
+    } finally {
+      setCmpLoading(false);
     }
   };
 
@@ -292,6 +352,22 @@ export const DeveloperPortalPage: React.FC = () => {
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Billing Sales API (SALES_DETAIL)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('COMPARE');
+              if (!cmpData && !cmpLoading) fetchComparison(1);
+            }}
+            className={`px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-2 transition-colors cursor-pointer ${
+              activeTab === 'COMPARE'
+                ? 'bg-[#C6A45C] text-black'
+                : 'bg-[#27272A] text-[#D4D4D8] hover:bg-[#3F3F46]'
+            }`}
+          >
+            <Package className="w-4 h-4" />
+            <span>Compare Full Stock vs Billing API</span>
           </button>
         </div>
 
@@ -782,6 +858,228 @@ export const DeveloperPortalPage: React.FC = () => {
                 </div>
               </>
             )}
+          </div>
+        )}
+
+        {/* ==================== TAB 4: COMPARE FULL STOCK VS BILLING API ==================== */}
+        {activeTab === 'COMPARE' && (
+          <div className="space-y-4">
+            {cmpData && (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                <div className="rounded-2xl bg-[#18181B] border border-[#27272A] p-3.5">
+                  <div className="text-[10px] font-bold uppercase text-[#A1A1AA]">Full Stock (Excel)</div>
+                  <div className="text-lg font-black text-white">
+                    {cmpData.summary.excel_unique_tags.toLocaleString('en-IN')}
+                  </div>
+                  <div className="text-[10px] text-[#71717A]">
+                    {cmpData.summary.excel_total_rows.toLocaleString('en-IN')} rows
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-[#18181B] border border-[#27272A] p-3.5">
+                  <div className="text-[10px] font-bold uppercase text-[#A1A1AA]">Billing API (Live)</div>
+                  <div className="text-lg font-black text-[#E5C378]">
+                    {cmpData.summary.billing_unique_tags.toLocaleString('en-IN')}
+                  </div>
+                  <div className="text-[10px] text-[#71717A]">
+                    {cmpData.summary.billing_total_rows.toLocaleString('en-IN')} rows
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-emerald-950/40 border border-emerald-500/40 p-3.5">
+                  <div className="text-[10px] font-bold uppercase text-emerald-300">Similar (In Both)</div>
+                  <div className="text-lg font-black text-emerald-400">
+                    {cmpData.summary.similar_count.toLocaleString('en-IN')}
+                  </div>
+                  <div className="text-[10px] text-emerald-300/80">
+                    {cmpData.summary.similarity_pct_of_billing}% of Billing • {cmpData.summary.exact_wt_match_count.toLocaleString('en-IN')} exact wt
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-[#18181B] border border-[#27272A] p-3.5">
+                  <div className="text-[10px] font-bold uppercase text-[#A1A1AA]">Only in Excel</div>
+                  <div className="text-lg font-black text-amber-400">
+                    {cmpData.summary.only_excel_count.toLocaleString('en-IN')}
+                  </div>
+                  <div className="text-[10px] text-[#71717A]">Not in Billing API</div>
+                </div>
+
+                <div className="rounded-2xl bg-[#18181B] border border-[#27272A] p-3.5">
+                  <div className="text-[10px] font-bold uppercase text-[#A1A1AA]">Only in Billing API</div>
+                  <div className="text-lg font-black text-sky-400">
+                    {cmpData.summary.only_billing_count.toLocaleString('en-IN')}
+                  </div>
+                  <div className="text-[10px] text-[#71717A]">Not in stock full.xlsx</div>
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-2xl bg-[#18181B] border border-[#27272A] p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'all', label: 'All Tags' },
+                  { id: 'similar', label: 'Similar (Matched)' },
+                  { id: 'only_excel', label: 'Only in Excel' },
+                  { id: 'only_billing', label: 'Only in Billing API' },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => {
+                      const next = f.id as any;
+                      setCmpFilter(next);
+                      setCmpPage(1);
+                      fetchComparison(1, next);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                      cmpFilter === f.id
+                        ? 'bg-[#C6A45C] text-black'
+                        : 'bg-[#27272A] text-[#D4D4D8] hover:bg-[#3F3F46]'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={cmpSearch}
+                  onChange={(e) => setCmpSearch(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && fetchComparison(1)}
+                  placeholder="Search Tag, Item, Counter..."
+                  className="px-3 py-2 rounded-xl bg-[#27272A] border border-[#3F3F46] text-xs text-white placeholder-[#71717A]"
+                />
+                <button
+                  type="button"
+                  onClick={() => fetchComparison(1)}
+                  disabled={cmpLoading}
+                  className="px-4 py-2 rounded-xl bg-[#C6A45C] hover:bg-[#b5934c] text-black text-xs font-black inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${cmpLoading ? 'animate-spin' : ''}`} />
+                  <span>{cmpLoading ? 'Comparing...' : 'Compare Now'}</span>
+                </button>
+              </div>
+            </div>
+
+            {cmpError && (
+              <div className="rounded-2xl bg-rose-500/10 border border-rose-500/40 p-4 text-xs text-rose-300 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{cmpError}</span>
+              </div>
+            )}
+
+            <div className="rounded-2xl bg-[#18181B] border border-[#27272A] overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-black border-b border-[#27272A] text-[10px] uppercase text-[#A1A1AA]">
+                      <th className="py-3 px-3">Tag No</th>
+                      <th className="py-3 px-3">Match Status</th>
+                      <th className="py-3 px-3">Item Name</th>
+                      <th className="py-3 px-3">Counter</th>
+                      <th className="py-3 px-3">Type</th>
+                      <th className="py-3 px-3 text-right">Excel PCS</th>
+                      <th className="py-3 px-3 text-right">Billing PCS</th>
+                      <th className="py-3 px-3 text-right">Excel Net Wt</th>
+                      <th className="py-3 px-3 text-right">Billing Net Wt</th>
+                      <th className="py-3 px-3 text-right">Excel MC</th>
+                      <th className="py-3 px-3 text-right">Billing MC</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#27272A]">
+                    {cmpLoading ? (
+                      <tr>
+                        <td colSpan={11} className="py-10 text-center text-[#A1A1AA]">
+                          Comparing stock full.xlsx with live Billing API...
+                        </td>
+                      </tr>
+                    ) : (cmpData?.items || []).length === 0 ? (
+                      <tr>
+                        <td colSpan={11} className="py-10 text-center text-[#A1A1AA]">
+                          No comparison rows found.
+                        </td>
+                      </tr>
+                    ) : (
+                      (cmpData?.items || []).map((row) => (
+                        <tr key={row.tagno} className="hover:bg-[#27272A]/60">
+                          <td className="py-2.5 px-3 font-mono font-bold text-[#E5C378]">{row.tagno}</td>
+                          <td className="py-2.5 px-3">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                row.match_status === 'similar'
+                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                  : row.match_status === 'only_excel'
+                                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                    : 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                              }`}
+                            >
+                              {row.match_status === 'similar'
+                                ? 'Similar'
+                                : row.match_status === 'only_excel'
+                                  ? 'Only Excel'
+                                  : 'Only Billing'}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3 font-bold text-white">{row.item_name || '—'}</td>
+                          <td className="py-2.5 px-3">{row.counter || '—'}</td>
+                          <td className="py-2.5 px-3">{row.itemtype || '—'}</td>
+                          <td className="py-2.5 px-3 text-right font-mono">{row.excel_pcs ?? '—'}</td>
+                          <td className="py-2.5 px-3 text-right font-mono">{row.billing_pcs ?? '—'}</td>
+                          <td className="py-2.5 px-3 text-right font-mono">
+                            {row.excel_net_wt !== null ? row.excel_net_wt.toFixed(3) : '—'}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono">
+                            {row.billing_net_wt !== null ? row.billing_net_wt.toFixed(3) : '—'}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono">
+                            {row.excel_mc !== null ? `₹${row.excel_mc.toLocaleString('en-IN')}` : '—'}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono">
+                            {row.billing_mc !== null ? `₹${row.billing_mc.toLocaleString('en-IN')}` : '—'}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {cmpData && (
+                <div className="px-4 py-3 bg-black/50 border-t border-[#27272A] flex items-center justify-between text-xs text-[#A1A1AA]">
+                  <span>
+                    Page {cmpData.page} of {cmpData.total_pages} ({cmpData.filtered_count.toLocaleString('en-IN')} tags)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={cmpData.page <= 1 || cmpLoading}
+                      onClick={() => {
+                        const p = Math.max(1, cmpData.page - 1);
+                        setCmpPage(p);
+                        fetchComparison(p);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#27272A] hover:bg-[#3F3F46] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1 text-white"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" /> Prev
+                    </button>
+                    <button
+                      type="button"
+                      disabled={cmpData.page >= cmpData.total_pages || cmpLoading}
+                      onClick={() => {
+                        const p = Math.min(cmpData.total_pages, cmpData.page + 1);
+                        setCmpPage(p);
+                        fetchComparison(p);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#27272A] hover:bg-[#3F3F46] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1 text-white"
+                    >
+                      Next <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>

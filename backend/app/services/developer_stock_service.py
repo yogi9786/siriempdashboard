@@ -380,7 +380,7 @@ def _extract_rows_payload(data: Any) -> List[Dict[str, Any]]:
     if isinstance(data, list):
         return [r for r in data if isinstance(r, dict)]
     if isinstance(data, dict):
-        for k in ("data", "Data", "Table", "table", "result", "Result", "items", "Items", "rows", "Rows"):
+        for k in ("result1", "Result1", "data", "Data", "Table", "table", "result", "Result", "items", "Items", "rows", "Rows"):
             val = data.get(k)
             if isinstance(val, list):
                 return [r for r in val if isinstance(r, dict)]
@@ -529,4 +529,115 @@ def fetch_billing_sales(fdate: str, tdate: str) -> Dict[str, Any]:
         "columns": columns,
         "items": rows,
         "numeric_totals": numeric_totals,
+    }
+
+
+def compare_full_stock_with_billing(
+    tdate: str = "2026-07-28",
+    grsnet_wt: str = "NET",
+    match_filter: str = "all",
+    search: Optional[str] = None,
+    page: int = 1,
+    page_size: int = 50,
+) -> Dict[str, Any]:
+    """Compare stock full.xlsx against live Billing API ITEMWISE_STOCK by TAGNO."""
+    cached = _get_cached_full_stock()
+    excel_rows = cached["rows"]
+    billing_res = fetch_billing_stock({"tdate": tdate, "grsnet_wt": grsnet_wt})
+    billing_rows = billing_res.get("items", [])
+
+    excel_by_tag: Dict[str, Dict[str, Any]] = {}
+    for r in excel_rows:
+        tag = str(r.get("tagno") or "").strip().upper()
+        if tag:
+            excel_by_tag[tag] = r
+
+    billing_by_tag: Dict[str, Dict[str, Any]] = {}
+    for b in billing_rows:
+        tag = str(b.get("TAGNO") or b.get("tagno") or "").strip().upper()
+        if tag:
+            billing_by_tag[tag] = b
+
+    all_tags = sorted(set(excel_by_tag.keys()) | set(billing_by_tag.keys()))
+
+    similar_count = 0
+    exact_wt_match_count = 0
+    only_excel_count = 0
+    only_billing_count = 0
+
+    compared_rows: List[Dict[str, Any]] = []
+    q = (search or "").strip().lower()
+    mf = (match_filter or "all").strip().lower()
+
+    for tag in all_tags:
+        ex = excel_by_tag.get(tag)
+        bl = billing_by_tag.get(tag)
+        if ex and bl:
+            status_key = "similar"
+            similar_count += 1
+            ex_net = _to_float(ex.get("net_wt"))
+            bl_net = _to_float(bl.get("NETWT") or bl.get("net_wt"))
+            if abs(ex_net - bl_net) < 0.01:
+                exact_wt_match_count += 1
+        elif ex:
+            status_key = "only_excel"
+            only_excel_count += 1
+        else:
+            status_key = "only_billing"
+            only_billing_count += 1
+
+        if mf != "all" and mf != status_key:
+            continue
+
+        item_name = (ex.get("item_name") if ex else None) or (bl.get("ITEMNAME") if bl else "") or ""
+        counter = (ex.get("counter") if ex else None) or (bl.get("ITEMCTRNAME") if bl else "") or ""
+        itemtype = (ex.get("itemtype") if ex else None) or (bl.get("ITEMTYPENAME") if bl else "") or ""
+
+        if q:
+            hay = f"{tag} {item_name} {counter} {itemtype}".lower()
+            if q not in hay:
+                continue
+
+        compared_rows.append({
+            "tagno": tag,
+            "match_status": status_key,
+            "item_name": item_name,
+            "counter": counter,
+            "itemtype": itemtype,
+            "excel_pcs": _to_int(ex.get("pcs")) if ex else None,
+            "billing_pcs": _to_int(bl.get("PCS")) if bl else None,
+            "excel_grs_wt": _to_float(ex.get("grs_wt")) if ex else None,
+            "billing_grs_wt": _to_float(bl.get("GRSWT")) if bl else None,
+            "excel_net_wt": _to_float(ex.get("net_wt")) if ex else None,
+            "billing_net_wt": _to_float(bl.get("NETWT")) if bl else None,
+            "excel_mc": _to_float(ex.get("mc")) if ex else None,
+            "billing_mc": _to_float(bl.get("MC")) if bl else None,
+        })
+
+    safe_size = max(10, min(200, page_size))
+    safe_page = max(1, page)
+    start = (safe_page - 1) * safe_size
+    end = start + safe_size
+
+    total_excel_tags = len(excel_by_tag)
+    total_billing_tags = len(billing_by_tag)
+    similarity_pct = round((similar_count / total_billing_tags) * 100, 1) if total_billing_tags > 0 else 0.0
+
+    return {
+        "summary": {
+            "excel_total_rows": len(excel_rows),
+            "excel_unique_tags": total_excel_tags,
+            "billing_total_rows": len(billing_rows),
+            "billing_unique_tags": total_billing_tags,
+            "similar_count": similar_count,
+            "exact_wt_match_count": exact_wt_match_count,
+            "only_excel_count": only_excel_count,
+            "only_billing_count": only_billing_count,
+            "similarity_pct_of_billing": similarity_pct,
+        },
+        "filtered_count": len(compared_rows),
+        "page": safe_page,
+        "page_size": safe_size,
+        "total_pages": max(1, (len(compared_rows) + safe_size - 1) // safe_size),
+        "items": compared_rows[start:end],
     }

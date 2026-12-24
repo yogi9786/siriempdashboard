@@ -57,9 +57,9 @@ def test_developer_login_full_stock_and_billing_apis(client):
         if url.endswith("/Auth/Gettoken"):
             return FakeResp({"token": "fake-billing-jwt"})
         if url.endswith("/ITEMTAG/ITEMWISE_STOCK"):
-            return FakeResp([{"TAGNO": "7231412", "ITEMNAME": "STUDS", "NETWT": 6.34, "PCS": 2}])
+            return FakeResp({"result1": [{"TAGNO": "7231412", "ITEMNAME": "STUDS", "ITEMCTRNAME": "STUDS", "ITEMTYPENAME": "916", "NETWT": 6.34, "GRSWT": 6.34, "PCS": 2, "MC": 6637.16}]})
         if url.endswith("/AGM_POS_BILLING/SALES_DETAIL"):
-            return FakeResp([{"BILLNO": "INV-101", "NETAMT": 85000.0, "NETWT": 12.5}])
+            return FakeResp({"result1": [{"BILLNO": "INV-101", "NETAMT": 85000.0, "NETWT": 12.5}]})
         return FakeResp([])
 
     with patch("backend.app.services.developer_stock_service.httpx.post", side_effect=fake_post):
@@ -76,3 +76,12 @@ def test_developer_login_full_stock_and_billing_apis(client):
         assert sal.status_code == 200, sal.text
         assert sal.json()["count"] == 1
         assert sal.json()["items"][0]["BILLNO"] == "INV-101"
+
+        cmp_res = client.post(
+            "/api/v1/developer/stock-compare",
+            headers=dev_headers,
+            json={"match_filter": "similar"},
+        )
+        assert cmp_res.status_code == 200, cmp_res.text
+        assert cmp_res.json()["summary"]["similar_count"] == 1
+        assert cmp_res.json()["items"][0]["tagno"] == "7231412"

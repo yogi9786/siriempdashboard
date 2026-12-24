@@ -951,24 +951,28 @@ export const OutdoorCustomerLeadsPage: React.FC = () => {
                     >
                       WhatsApp
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openEditModal(c)}
-                      leftIcon={<Edit2 className="w-3.5 h-3.5 text-[#065F46]" />}
-                      className="font-bold text-xs border-[#E4DFD4] text-[#1D1D1B]"
-                    >
-                      Edit Lead
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setDeleteTarget(c)}
-                      leftIcon={<Trash2 className="w-3.5 h-3.5 text-red-600" />}
-                      className="font-bold text-xs border-red-200 text-red-600 hover:bg-red-50"
-                    >
-                      Delete
-                    </Button>
+                    {isAdmin && (
+                      <>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openEditModal(c)}
+                          leftIcon={<Edit2 className="w-3.5 h-3.5 text-[#065F46]" />}
+                          className="font-bold text-xs border-[#E4DFD4] text-[#1D1D1B]"
+                        >
+                          Edit Lead
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setDeleteTarget(c)}
+                          leftIcon={<Trash2 className="w-3.5 h-3.5 text-red-600" />}
+                          className="font-bold text-xs border-red-200 text-red-600 hover:bg-red-50"
+                        >
+                          Delete
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </div>
               ))}
@@ -1264,20 +1268,24 @@ export const OutdoorCustomerLeadsPage: React.FC = () => {
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
                         </button>
-                        <button
-                          onClick={() => openEditModal(c)}
-                          title="Edit Customer Lead"
-                          className="p-1.5 text-[#8A8479] hover:text-[#065F46] hover:bg-[#D1FAE5] rounded-lg transition-colors cursor-pointer"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setDeleteTarget(c)}
-                          title="Delete Lead Record"
-                          className="p-1.5 text-[#8A8479] hover:text-[#C24141] hover:bg-[#FEE2E2] rounded-lg transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {isAdmin && (
+                          <>
+                            <button
+                              onClick={() => openEditModal(c)}
+                              title="Edit Customer Lead"
+                              className="p-1.5 text-[#8A8479] hover:text-[#065F46] hover:bg-[#D1FAE5] rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => setDeleteTarget(c)}
+                              title="Delete Lead Record"
+                              className="p-1.5 text-[#8A8479] hover:text-[#C24141] hover:bg-[#FEE2E2] rounded-lg transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

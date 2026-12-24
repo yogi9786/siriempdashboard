@@ -7,9 +7,12 @@ import {
   IndianRupee,
   Loader2,
   Phone,
+  Plus,
   RefreshCw,
   Send,
+  Trash2,
   User,
+  Users,
   XCircle,
 } from 'lucide-react';
 import api from '../../../api/client';
@@ -34,6 +37,26 @@ export interface EmployeeSchemeEntry {
   activity_date?: string | null;
 }
 
+interface SchemeCustomerRow {
+  customer_name: string;
+  phone_number: string;
+  whatsapp_number: string;
+  scheme_name: string;
+  scheme_amount: string;
+  scheme_reminder_date: string;
+  notes: string;
+}
+
+const createEmptySchemeRow = (): SchemeCustomerRow => ({
+  customer_name: '',
+  phone_number: '',
+  whatsapp_number: '',
+  scheme_name: DEFAULT_SCHEME,
+  scheme_amount: '',
+  scheme_reminder_date: '',
+  notes: '',
+});
+
 interface EmployeeSchemesTabProps {
   schemes: EmployeeSchemeEntry[];
   isLoading: boolean;
@@ -47,49 +70,81 @@ export const EmployeeSchemesTab: React.FC<EmployeeSchemesTabProps> = ({
 }) => {
   const { success, error: toastError } = useToast();
 
-  const [customerName, setCustomerName] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [whatsappNumber, setWhatsappNumber] = useState('');
-  const [schemeName, setSchemeName] = useState<string>(DEFAULT_SCHEME);
-  const [schemeAmount, setSchemeAmount] = useState('');
-  const [reminderDate, setReminderDate] = useState('');
-  const [notes, setNotes] = useState('');
+  const [customerCount, setCustomerCount] = useState<number>(0);
+  const [customerRows, setCustomerRows] = useState<SchemeCustomerRow[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleCountChange = (newCount: number) => {
+    const valid = Math.max(0, Math.min(20, newCount));
+    setCustomerCount(valid);
+    if (valid === 0) {
+      setCustomerRows([]);
+      return;
+    }
+    setCustomerRows((prev) => {
+      const next = [...prev];
+      while (next.length < valid) {
+        next.push(createEmptySchemeRow());
+      }
+      return next.slice(0, valid);
+    });
+  };
+
+  const handleRowChange = (idx: number, field: keyof SchemeCustomerRow, value: string) => {
+    setCustomerRows((prev) =>
+      prev.map((row, rIdx) => (rIdx === idx ? { ...row, [field]: value } : row))
+    );
+  };
+
+  const handleRemoveRow = (idx: number) => {
+    setCustomerRows((prev) => {
+      const next = prev.filter((_, rIdx) => rIdx !== idx);
+      setCustomerCount(next.length);
+      return next;
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName.trim()) {
-      toastError('Please enter customer name.');
+    if (customerRows.length === 0) {
+      toastError('Please select 1 or more customers first.');
       return;
     }
-    if (!schemeName.trim()) {
-      toastError('Please select a scheme.');
-      return;
-    }
-    if (!schemeAmount || Number(schemeAmount) <= 0) {
-      toastError('Please enter a valid scheme amount.');
-      return;
+
+    for (let i = 0; i < customerRows.length; i++) {
+      const r = customerRows[i];
+      if (!r.customer_name.trim()) {
+        toastError(`Customer #${i + 1}: Please enter customer name.`);
+        return;
+      }
+      if (!r.phone_number.trim()) {
+        toastError(`Customer #${i + 1}: Please enter phone number.`);
+        return;
+      }
+      if (!r.scheme_amount || Number(r.scheme_amount) <= 0) {
+        toastError(`Customer #${i + 1}: Please enter a valid scheme amount.`);
+        return;
+      }
     }
 
     try {
       setIsSubmitting(true);
-      await api.post('/api/v1/employee/schemes', {
-        customer_name: customerName.trim(),
-        phone_number: phoneNumber.trim() || null,
-        whatsapp_number: (whatsappNumber.trim() || phoneNumber.trim()) || null,
-        scheme_name: schemeName,
-        scheme_amount: Number(schemeAmount),
-        scheme_reminder_date: reminderDate || null,
-        notes: notes.trim() || null,
-      });
-      success('Scheme entry saved (Sold status) and queued for WhatsApp.');
-      setCustomerName('');
-      setPhoneNumber('');
-      setWhatsappNumber('');
-      setSchemeName(DEFAULT_SCHEME);
-      setSchemeAmount('');
-      setReminderDate('');
-      setNotes('');
+      for (const r of customerRows) {
+        await api.post('/api/v1/employee/schemes', {
+          customer_name: r.customer_name.trim(),
+          phone_number: r.phone_number.trim(),
+          whatsapp_number: (r.whatsapp_number.trim() || r.phone_number.trim()),
+          scheme_name: r.scheme_name,
+          scheme_amount: Number(r.scheme_amount),
+          scheme_reminder_date: r.scheme_reminder_date || null,
+          notes: r.notes.trim() || null,
+        });
+      }
+      success(
+        `${customerRows.length} scheme ${customerRows.length > 1 ? 'entries' : 'entry'} saved (Sold status) and queued for WhatsApp.`
+      );
+      setCustomerCount(0);
+      setCustomerRows([]);
       onRefresh();
     } catch (err: any) {
       toastError(err?.response?.data?.detail || 'Failed to save scheme entry.');
@@ -111,7 +166,7 @@ export const EmployeeSchemesTab: React.FC<EmployeeSchemesTabProps> = ({
             Schemes Entry &amp; Tracker
           </h2>
           <p className="text-xs text-[#B6B1A7] mt-0.5">
-            Quick customer scheme enrollment — logged directly as Sold for WhatsApp dispatch.
+            Select how many customers (1, 2, ...) first, then enter scheme details — logged as Sold for WhatsApp dispatch.
           </p>
         </div>
         <button
@@ -124,130 +179,200 @@ export const EmployeeSchemesTab: React.FC<EmployeeSchemesTabProps> = ({
         </button>
       </div>
 
-      {/* Scheme Entry Form (Customer-only fields) */}
+      {/* Scheme Entry Form: Select Customer 1 / 2 / ... First */}
       <form
         onSubmit={handleSubmit}
         className="bg-white rounded-2xl border border-[#E6E1D6] p-4 sm:p-6 shadow-xs space-y-4"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-[#F0ECE1]">
+          <div className="sm:w-72">
             <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
-              <User className="w-3 h-3" />
-              <span>Customer Name *</span>
-            </label>
-            <input
-              type="text"
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              placeholder="Enter customer name"
-              className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
-              <Phone className="w-3 h-3" />
-              <span>Phone Number</span>
-            </label>
-            <input
-              type="tel"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              placeholder="Enter mobile number"
-              className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2"
-            />
-          </div>
-
-          <div>
-            <label className="text-[11px] font-bold text-[#1E7E34] mb-1 flex items-center gap-1">
-              <WhatsAppIcon className="w-3 h-3 text-[#25D366]" />
-              <span>WhatsApp Number</span>
-            </label>
-            <input
-              type="tel"
-              value={whatsappNumber}
-              onChange={(e) => setWhatsappNumber(e.target.value)}
-              placeholder="Defaults to phone if empty"
-              className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
-              <Award className="w-3 h-3 text-[#B97855]" />
-              <span>Select Scheme *</span>
+              <Users className="w-3.5 h-3.5 text-[#0F766E]" />
+              <span>Customers Attended *</span>
             </label>
             <select
-              value={schemeName}
-              onChange={(e) => setSchemeName(e.target.value)}
-              className="w-full text-xs font-semibold select-luxury-slate rounded-xl px-3 py-2 cursor-pointer"
+              value={customerCount}
+              onChange={(e) => handleCountChange(Number(e.target.value))}
+              className="w-full text-xs font-bold select-luxury-slate rounded-xl px-3 py-2.5 cursor-pointer"
             >
-              {SCHEMES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
+              <option value={0}>-- Select Customers (1, 2, ...) --</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? 'Customer' : 'Customers'}
                 </option>
               ))}
             </select>
           </div>
 
-          <div>
-            <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
-              <IndianRupee className="w-3 h-3 text-[#21845F]" />
-              <span>Scheme Amount (₹) *</span>
-            </label>
-            <input
-              type="number"
-              min="1"
-              step="any"
-              value={schemeAmount}
-              onChange={(e) => setSchemeAmount(e.target.value)}
-              placeholder="e.g. 5000"
-              className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2 font-mono"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
-              <Calendar className="w-3 h-3 text-[#536B8A]" />
-              <span>Next Due / Reminder Date</span>
-            </label>
-            <SchemeReminderDatePicker
-              value={reminderDate}
-              onChange={(val) => setReminderDate(val)}
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
-          <div className="flex-1">
-            <label className="text-[11px] font-bold text-[#536B8A] mb-1 block">
-              Notes (Optional)
-            </label>
-            <input
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Optional scheme notes..."
-              className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2"
-            />
-          </div>
           <button
-            type="submit"
-            disabled={isSubmitting}
-            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50 transition-colors shrink-0"
+            type="button"
+            onClick={() => handleCountChange(customerCount + 1)}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F0FDFA] hover:bg-[#CCFBF1] text-[#0F766E] border border-[#99F6E4] text-xs font-bold cursor-pointer transition-colors self-start sm:self-auto"
           >
-            {isSubmitting ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Send className="w-3.5 h-3.5" />
-            )}
-            <span>{isSubmitting ? 'Saving...' : 'Save Scheme (Sold)'}</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>+ Add Customer</span>
           </button>
         </div>
+
+        {customerRows.length === 0 ? (
+          <div className="py-8 text-center rounded-xl bg-[#FAF8F3] border border-dashed border-[#D6D0C4] text-xs text-[#6B665D]">
+            Select <span className="font-bold text-[#1D1D1B]">1 Customer</span>,{' '}
+            <span className="font-bold text-[#1D1D1B]">2 Customers</span>, or click{' '}
+            <span className="font-bold text-[#0F766E]">+ Add Customer</span> above to enter scheme details.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {customerRows.map((row, idx) => (
+              <div
+                key={idx}
+                className="p-4 rounded-2xl bg-[#FAF8F3] border border-[#E6E1D6] space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E6E1D6]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1D1D1B]">
+                    <span className="px-2 py-0.5 rounded-full bg-black text-white text-[10px]">
+                      #{idx + 1}
+                    </span>
+                    <span>Customer #{idx + 1} Scheme Details</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveRow(idx)}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#DC2626] hover:underline cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Remove</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
+                      <User className="w-3 h-3" />
+                      <span>Customer Name *</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={row.customer_name}
+                      onChange={(e) => handleRowChange(idx, 'customer_name', e.target.value)}
+                      placeholder="Enter customer name"
+                      className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2 bg-white"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
+                      <Phone className="w-3 h-3" />
+                      <span>Phone Number *</span>
+                    </label>
+                    <input
+                      type="tel"
+                      value={row.phone_number}
+                      onChange={(e) => handleRowChange(idx, 'phone_number', e.target.value)}
+                      placeholder="Enter mobile number"
+                      className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2 bg-white"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-[#1E7E34] mb-1 flex items-center gap-1">
+                      <WhatsAppIcon className="w-3 h-3 text-[#25D366]" />
+                      <span>WhatsApp Number</span>
+                    </label>
+                    <input
+                      type="tel"
+                      value={row.whatsapp_number}
+                      onChange={(e) => handleRowChange(idx, 'whatsapp_number', e.target.value)}
+                      placeholder="Defaults to phone if empty"
+                      className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2 bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
+                      <Award className="w-3 h-3 text-[#B97855]" />
+                      <span>Select Scheme *</span>
+                    </label>
+                    <select
+                      value={row.scheme_name}
+                      onChange={(e) => handleRowChange(idx, 'scheme_name', e.target.value)}
+                      className="w-full text-xs font-semibold select-luxury-slate rounded-xl px-3 py-2 cursor-pointer bg-white"
+                    >
+                      {SCHEMES.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
+                      <IndianRupee className="w-3 h-3 text-[#21845F]" />
+                      <span>Scheme Amount (₹) *</span>
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      step="any"
+                      value={row.scheme_amount}
+                      onChange={(e) => handleRowChange(idx, 'scheme_amount', e.target.value)}
+                      placeholder="e.g. 5000"
+                      className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2 font-mono bg-white"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
+                      <Calendar className="w-3 h-3 text-[#536B8A]" />
+                      <span>Next Due / Reminder Date</span>
+                    </label>
+                    <SchemeReminderDatePicker
+                      value={row.scheme_reminder_date}
+                      onChange={(val) => handleRowChange(idx, 'scheme_reminder_date', val)}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-[#536B8A] mb-1 block">
+                    Notes (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={row.notes}
+                    onChange={(e) => handleRowChange(idx, 'notes', e.target.value)}
+                    placeholder="Optional scheme notes..."
+                    className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2 bg-white"
+                  />
+                </div>
+              </div>
+            ))}
+
+            <div className="flex justify-end pt-1">
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs font-bold shadow-xs cursor-pointer disabled:opacity-50 transition-colors"
+              >
+                {isSubmitting ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Send className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {isSubmitting
+                    ? 'Saving...'
+                    : `Save ${customerRows.length} Scheme ${customerRows.length > 1 ? 'Entries' : 'Entry'} (Sold)`}
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
       </form>
 
       {/* Schemes Table */}
@@ -268,7 +393,7 @@ export const EmployeeSchemesTab: React.FC<EmployeeSchemesTabProps> = ({
           </div>
         ) : schemes.length === 0 ? (
           <div className="py-12 text-center text-xs text-[#8A8479]">
-            No scheme entries yet. Add your first customer scheme above.
+            No scheme entries yet. Select customers above to add your first scheme entry.
           </div>
         ) : (
           <div className="overflow-x-auto">

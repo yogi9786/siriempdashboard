@@ -304,6 +304,7 @@ class StockService:
         if not clean:
             return []
 
+        clean_no_zero = clean.lstrip("0") or clean
         # Match by tag number prefix or full match first, then by name
         results = (
             db.query(StockProduct)
@@ -311,6 +312,7 @@ class StockService:
                 or_(
                     StockProduct.tag_no.like(f"{clean}%"),
                     StockProduct.tag_no.ilike(f"%{clean}%"),
+                    StockProduct.tag_no.like(f"{clean_no_zero}%"),
                     StockProduct.item_name.ilike(f"%{clean}%"),
                 )
             )

@@ -31,6 +31,11 @@ _BILLING_INDEX_CACHE: Dict[str, Any] = {
 _EXCEL_EPOCH = datetime(1899, 12, 30)
 
 
+def _norm_tag(tag: Any) -> str:
+    s = str(tag or "").strip().upper()
+    return s.lstrip("0") or s
+
+
 def _to_float(val: Any) -> float:
     if val is None or val == "":
         return 0.0
@@ -404,7 +409,7 @@ def _post_billing_api(path: str, payload: Any) -> List[Dict[str, Any]]:
             f"{base_url}{path}",
             json=payload,
             headers={"Authorization": f"Bearer {token}"},
-            timeout=30.0,
+            timeout=60.0,
         )
         if resp.status_code == 401:
             token = get_billing_token(force_refresh=True)
@@ -412,7 +417,7 @@ def _post_billing_api(path: str, payload: Any) -> List[Dict[str, Any]]:
                 f"{base_url}{path}",
                 json=payload,
                 headers={"Authorization": f"Bearer {token}"},
-                timeout=30.0,
+                timeout=60.0,
             )
         resp.raise_for_status()
         return _extract_rows_payload(resp.json())
@@ -555,13 +560,13 @@ def compare_full_stock_with_billing(
 
     excel_by_tag: Dict[str, Dict[str, Any]] = {}
     for r in excel_rows:
-        tag = str(r.get("tagno") or "").strip().upper()
+        tag = _norm_tag(r.get("tagno"))
         if tag:
             excel_by_tag[tag] = r
 
     billing_by_tag: Dict[str, Dict[str, Any]] = {}
     for b in billing_rows:
-        tag = str(b.get("TAGNO") or b.get("tagno") or "").strip().upper()
+        tag = _norm_tag(b.get("TAGNO") or b.get("tagno"))
         if tag:
             billing_by_tag[tag] = b
 
@@ -676,7 +681,7 @@ def get_billing_tag_index(force_refresh: bool = False) -> Dict[str, Dict[str, Di
         try:
             stock_res = fetch_billing_stock({"tdate": today_str, "grsnet_wt": "NET"})
             for row in stock_res.get("items", []):
-                tag = str(row.get("TAGNO") or row.get("tagno") or "").strip().upper()
+                tag = _norm_tag(row.get("TAGNO") or row.get("tagno"))
                 if tag:
                     stock_by_tag[tag] = row
         except Exception as exc:
@@ -686,7 +691,7 @@ def get_billing_tag_index(force_refresh: bool = False) -> Dict[str, Dict[str, Di
         try:
             sales_res = fetch_billing_sales("2026-01-01", today_str)
             for row in sales_res.get("items", []):
-                tag = str(row.get("TAGNO") or row.get("tagno") or "").strip().upper()
+                tag = _norm_tag(row.get("TAGNO") or row.get("tagno"))
                 if tag:
                     sales_by_tag[tag] = row
         except Exception as exc:
@@ -701,7 +706,7 @@ def get_billing_tag_index(force_refresh: bool = False) -> Dict[str, Dict[str, Di
 
 def get_billing_tag_status(tag_no: str) -> Optional[str]:
     """Return 'Sold', 'Unsold', or None for a given tag_no using the cached Billing API index."""
-    clean = (tag_no or "").strip().upper()
+    clean = _norm_tag(tag_no)
     if not clean:
         return None
     idx = get_billing_tag_index(force_refresh=False)
@@ -717,24 +722,26 @@ def get_billing_tag_status(tag_no: str) -> Optional[str]:
 def search_billing_tags(query: str, limit: int = 10, exclude_tags: Optional[set] = None) -> List[Dict[str, Any]]:
     """Search live Billing API stock (Unsold) and sales (Sold) by TAGNO or item name."""
     clean_q = (query or "").strip().upper()
+    clean_q_norm = _norm_tag(clean_q)
     if not clean_q:
         return []
-    excl = exclude_tags or set()
+    excl = {_norm_tag(t) for t in (exclude_tags or set())}
     idx = get_billing_tag_index(force_refresh=False)
     results: List[Dict[str, Any]] = []
     seen = set(excl)
     synth_id = -1
 
     # 1. Search Unsold Billing Stock first
-    for tag, row in idx["stock_by_tag"].items():
-        if tag in seen:
+    for norm_tag, row in idx["stock_by_tag"].items():
+        if norm_tag in seen:
             continue
+        raw_tag = str(row.get("TAGNO") or row.get("tagno") or norm_tag).strip().upper()
         item_name = str(row.get("ITEMNAME") or row.get("DETAILS") or row.get("Z_ITEMID") or "Billing Stock Item").strip()
-        if clean_q in tag or clean_q in item_name.upper():
-            seen.add(tag)
+        if clean_q in raw_tag or clean_q_norm in norm_tag or clean_q in item_name.upper():
+            seen.add(norm_tag)
             results.append({
                 "id": synth_id,
-                "tag_no": tag,
+                "tag_no": raw_tag,
                 "item_id": str(row.get("Z_ITEMID") or ""),
                 "item_name": item_name,
                 "sub_item": str(row.get("SUBITEMNAME") or ""),
@@ -753,15 +760,16 @@ def search_billing_tags(query: str, limit: int = 10, exclude_tags: Optional[set]
                 return results
 
     # 2. Search Sold Billing Sales
-    for tag, row in idx["sales_by_tag"].items():
-        if tag in seen:
+    for norm_tag, row in idx["sales_by_tag"].items():
+        if norm_tag in seen:
             continue
+        raw_tag = str(row.get("TAGNO") or row.get("tagno") or norm_tag).strip().upper()
         item_name = str(row.get("ITEMNAME") or f"Item #{row.get('Z_ITEMID') or ''}").strip()
-        if clean_q in tag or clean_q in item_name.upper():
-            seen.add(tag)
+        if clean_q in raw_tag or clean_q_norm in norm_tag or clean_q in item_name.upper():
+            seen.add(norm_tag)
             results.append({
                 "id": synth_id,
-                "tag_no": tag,
+                "tag_no": raw_tag,
                 "item_id": str(row.get("Z_ITEMID") or ""),
                 "item_name": item_name,
                 "sub_item": str(row.get("Z_SUBITEMID") or ""),

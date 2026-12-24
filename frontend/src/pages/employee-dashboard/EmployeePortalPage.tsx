@@ -2146,8 +2146,8 @@ export const EmployeePortalPage: React.FC = () => {
                             )}
                           </div>
 
-                          {/* Tier 2: View, Update & Delete Action Buttons in Clean Grid */}
-                          <div className={`grid ${act.approval_status === 'APPROVED' ? 'grid-cols-1' : 'grid-cols-3'} gap-1.5 pt-1 border-t border-[#F0ECE1]/80`}>
+                          {/* Tier 2: View Action Button */}
+                          <div className="grid grid-cols-1 gap-1.5 pt-1 border-t border-[#F0ECE1]/80">
                             <button
                               type="button"
                               onClick={() => setViewingActivity(act)}
@@ -2157,30 +2157,6 @@ export const EmployeePortalPage: React.FC = () => {
                               <Eye className="w-3.5 h-3.5" />
                               <span>View</span>
                             </button>
-
-                            {act.approval_status !== 'APPROVED' && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenEditCustomer(act)}
-                                  className="w-full py-2 px-2 rounded-xl bg-white border border-[#E6E1D6] hover:bg-[#EDF2F8] hover:border-[#C6D4E3] text-[#526F91] text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 active:scale-[0.98]"
-                                  title="Update customer log"
-                                >
-                                  <Edit2 className="w-3.5 h-3.5" />
-                                  <span>Update</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteCustomerActivity(act.id)}
-                                  className="w-full py-2 px-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-[#C24141] hover:text-red-700 text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 active:scale-[0.98]"
-                                  title="Delete customer log"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                  <span>Delete</span>
-                                </button>
-                              </>
-                            )}
                           </div>
                         </div>
                       </div>
@@ -2437,7 +2413,7 @@ export const EmployeePortalPage: React.FC = () => {
                               )}
                             </td>
 
-                            {/* Actions Column: Edit / Update, WhatsApp, Delete */}
+                            {/* Actions Column: View, Mark Sold, WhatsApp (Edit & Delete restricted to Admin) */}
                             <td className="px-4 py-3.5 text-right whitespace-nowrap">
                               <div className="inline-flex items-center gap-1">
                                 {/* View / Inspect Button */}
@@ -2461,31 +2437,8 @@ export const EmployeePortalPage: React.FC = () => {
                                   </button>
                                 )}
 
-                                {/* Update Button (hidden once approved) */}
-                                {act.approval_status !== 'APPROVED' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleOpenEditCustomer(act)}
-                                    title="Edit / Update customer log"
-                                    className="p-1.5 rounded-lg bg-white border border-[#E6E1D6] hover:bg-[#EDF2F8] hover:border-[#C6D4E3] text-[#526F91] transition-all cursor-pointer shadow-2xs"
-                                  >
-                                    <Edit2 className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
-
                                 {/* WhatsApp Button if phone is present (hidden once approved) */}
-                                {String(act.status || '').toLowerCase() === 'advance paid' && (
-                              <button
-                                type="button"
-                                onClick={() => handleMarkAsSold(act.id)}
-                                className="px-2.5 py-1 rounded-xl bg-[#E8F4EE] border border-[#86EFAC] text-[#15803D] hover:bg-[#DCFCE7] shadow-2xs cursor-pointer flex items-center gap-1 text-[11px] font-bold shrink-0"
-                                title="Customer completed purchase — move to Sold"
-                              >
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>Mark Sold</span>
-                              </button>
-                            )}
-                            {act.approval_status !== 'APPROVED' && act.phone_number && (
+                                {act.approval_status !== 'APPROVED' && act.phone_number && (
                                   <a
                                     href={`https://wa.me/${act.phone_number.replace(/\D/g, '')}?text=${encodeURIComponent(
                                       `Namaste ${act.customer_name || 'Customer'}, thank you for visiting Siri Samruddhi Gold Palace ${selectedBranch?.name || ''} showroom! Explore our premier gold saving schemes and royal jewelry collection.`
@@ -2497,18 +2450,6 @@ export const EmployeePortalPage: React.FC = () => {
                                   >
                                     <WhatsAppIcon className="w-3.5 h-3.5" />
                                   </a>
-                                )}
-
-                                {/* Delete Button (hidden once approved) */}
-                                {act.approval_status !== 'APPROVED' && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteCustomerActivity(act.id)}
-                                    title="Delete customer log"
-                                    className="p-1.5 rounded-lg bg-white border border-[#E6E1D6] hover:bg-red-50 hover:border-red-200 text-[#C24141] hover:text-red-700 transition-all cursor-pointer shadow-2xs"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
                                 )}
                               </div>
                             </td>
@@ -3589,8 +3530,8 @@ export const EmployeePortalPage: React.FC = () => {
                             )}
                           </div>
 
-                          {/* Tier 2: View, Update & Delete Action Buttons in Clean Grid */}
-                          <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-[#F0ECE1]/80">
+                          {/* Tier 2: View Action Button (Edit & Delete restricted to Admin) */}
+                          <div className="grid grid-cols-1 gap-1.5 pt-1 border-t border-[#F0ECE1]/80">
                             <button
                               type="button"
                               onClick={() => handleViewOutdoorLead(cust)}
@@ -3600,30 +3541,6 @@ export const EmployeePortalPage: React.FC = () => {
                               <Eye className="w-3.5 h-3.5" />
                               <span>View</span>
                             </button>
-
-                            {cust.approval_status !== 'APPROVED' && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenEditOutdoorCustomer(cust)}
-                                  className="w-full py-2 px-2 rounded-xl bg-white border border-[#E6E1D6] hover:bg-[#E8F4EE] hover:border-[#A7F3D0] text-[#23815F] text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 active:scale-[0.98]"
-                                  title="Update outdoor customer"
-                                >
-                                  <Edit2 className="w-3.5 h-3.5" />
-                                  <span>Update</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteOutdoorCustomer(cust.id)}
-                                  className="w-full py-2 px-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-[#C24141] hover:text-red-700 text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1 active:scale-[0.98]"
-                                  title="Delete outdoor customer"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                  <span>Delete</span>
-                                </button>
-                              </>
-                            )}
                           </div>
                         </div>
                       </div>
@@ -3839,18 +3756,6 @@ export const EmployeePortalPage: React.FC = () => {
                                     <Eye className="w-3.5 h-3.5" />
                                   </button>
 
-                                  {/* Update Button (hidden once approved) */}
-                                  {cust.approval_status !== 'APPROVED' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleOpenEditOutdoorCustomer(cust)}
-                                      title="Edit / Update outdoor customer"
-                                      className="p-1.5 rounded-lg bg-white border border-[#E6E1D6] hover:bg-[#E8F4EE] hover:border-[#A7F3D0] text-[#23815F] transition-all cursor-pointer shadow-2xs"
-                                    >
-                                      <Edit2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  )}
-
                                   {/* WhatsApp Button (hidden once approved) */}
                                   {cust.approval_status !== 'APPROVED' && cust.phone && (
                                     <a
@@ -3864,18 +3769,6 @@ export const EmployeePortalPage: React.FC = () => {
                                     >
                                       <WhatsAppIcon className="w-3.5 h-3.5" />
                                     </a>
-                                  )}
-
-                                  {/* Delete Button (hidden once approved) */}
-                                  {cust.approval_status !== 'APPROVED' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteOutdoorCustomer(cust.id)}
-                                      title="Delete outdoor customer"
-                                      className="p-1.5 rounded-lg bg-white border border-[#E6E1D6] hover:bg-red-50 hover:border-red-200 text-[#C24141] hover:text-red-700 transition-all cursor-pointer shadow-2xs"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
                                   )}
                                 </div>
                               </td>

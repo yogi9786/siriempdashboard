@@ -1378,14 +1378,6 @@ export const OutdoorMarketingPage: React.FC = () => {
                           <Save className="w-3.5 h-3.5" />
                           <span>{form.isSaving ? 'Saving...' : form.status === 'Pending Review' ? '✓ Save Changes' : 'Save Employee Log'}</span>
                         </button>
-
-                        <button
-                          onClick={() => setDeleteDutyId(duty.id)}
-                          title="Remove assignment"
-                          className="p-2 text-[#8A8479] hover:text-[#C24141] hover:bg-[#FDECEC] rounded-xl transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
                       </div>
                     </div>
 

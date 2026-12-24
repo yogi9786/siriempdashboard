@@ -210,6 +210,9 @@ class AiSensyService:
         if status_norm in ["sold", "purchased", "closed", "sale"]:
             return [cust_name, showroom, staff, val_str, note_str]
 
+        if status_norm in ["advance paid", "advance", "booking advance", "token advance"]:
+            return [cust_name]
+
         if "exchange" in status_norm or status_norm in ["exchange", "gold exchange", "jewellery exchange", "silver exchange"]:
             return [cust_name, showroom, staff, val_str, note_str]
 

@@ -319,6 +319,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
           >
             <option value="all">All Status</option>
             <option value="Sold">Sold</option>
+            <option value="Advance Paid">Advance Paid</option>
             <option value="Exchange">Exchange</option>
             <option value="In Hold / Follow Up">In Hold / Follow Up</option>
             <option value="Walkin">Walkin</option>
@@ -336,6 +337,7 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
             <option value="Direct Walk-in">Direct Walk-in</option>
             <option value="Outdoor Marketing">Outdoor Marketing</option>
             <option value="Reference">Reference</option>
+            <option value="Existing Customer">Existing Customer</option>
           </select>
 
           {/* Verification / Approval Status Filter */}
@@ -765,7 +767,9 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
                       </td>
 
                       <td className="px-4 py-3.5 text-[#5E5A52] max-w-xs space-y-1">
-                        <div className="truncate">{a.notes || '—'}</div>
+                        <div className="truncate" title={customerItems.map((ci) => ci.notes).filter(Boolean).join(' | ') || a.notes || ''}>
+                          {customerItems.map((ci) => ci.notes).filter(Boolean).join(' | ') || a.notes || '—'}
+                        </div>
                         {((a as any).supported_by_type || (a as any).supported_by_note) && (
                           <div className="text-[10px] text-[#7E22CE] font-semibold">
                             Supported: {(a as any).supported_by_type || 'Staff'} {(a as any).supported_by_note ? `— ${(a as any).supported_by_note}` : ''}

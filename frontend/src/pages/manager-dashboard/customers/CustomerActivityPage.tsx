@@ -678,6 +678,7 @@ export const CustomerActivityPage: React.FC = () => {
           >
             <option value="all">All Outcomes</option>
             <option value="Sold">Sold</option>
+            <option value="Advance Paid">Advance Paid</option>
             <option value="Exchange">Exchange (Gold / Diamond / Silver)</option>
             <option value="In Hold / Follow Up">In Hold / Follow Up</option>
             <option value="Interested">Interested</option>

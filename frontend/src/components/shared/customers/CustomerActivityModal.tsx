@@ -1094,6 +1094,18 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       .filter(Boolean)
       .sort();
 
+    const perCustomerNotes = itemsToUse
+      .map((c, idx) => {
+        const n = (c.notes || '').trim();
+        if (!n) return '';
+        if (itemsToUse.length === 1) return n;
+        const label = (c.name || '').trim() || `Cust #${idx + 1}`;
+        return `${label}: ${n}`;
+      })
+      .filter(Boolean)
+      .join(' | ');
+    const resolvedNotes = (notesToUse && notesToUse.trim()) || perCustomerNotes || null;
+
     return {
       employee_id: empId,
       customers_count: itemsToUse.length,
@@ -1109,7 +1121,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       activity_date: activityDate && activityDate.trim() ? activityDate.trim() : new Date().toISOString().split('T')[0],
       status: primaryStatus || 'Window Shopping',
       breakdown: JSON.stringify(itemsToUse),
-      notes: notesToUse && notesToUse.trim() ? notesToUse.trim() : null,
+      notes: resolvedNotes,
       supported_by_type: (firstCustomer?.supported_by_type || '').trim() || null,
       supported_by_note: (firstCustomer?.supported_by_note || '').trim() || null,
       referred_to_other_counter: itemsToUse.some((c) => Boolean(c.referred_to_other_counter)),

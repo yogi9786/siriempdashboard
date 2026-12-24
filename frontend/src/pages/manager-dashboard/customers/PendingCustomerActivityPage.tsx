@@ -1474,11 +1474,27 @@ export const PendingCustomerActivityPage: React.FC = () => {
                           )}
                         </div>
 
-                        {act.notes && (
-                          <div className="mt-1 max-w-xs">
-                            <ActivityNotesDisplay notes={act.notes} truncate />
-                          </div>
-                        )}
+                        {(() => {
+                          let displayNote = (act.notes || '').trim();
+                          if (!displayNote && act.breakdown) {
+                            try {
+                              const parsed = JSON.parse(act.breakdown);
+                              if (Array.isArray(parsed)) {
+                                displayNote = parsed
+                                  .map((c: any) => (c?.notes || '').trim())
+                                  .filter(Boolean)
+                                  .join(' | ');
+                              }
+                            } catch {
+                              // ignore
+                            }
+                          }
+                          return displayNote ? (
+                            <div className="mt-1 max-w-xs">
+                              <ActivityNotesDisplay notes={displayNote} truncate />
+                            </div>
+                          ) : null;
+                        })()}
                       </td>
 
                       {/* Approval Status Badge */}
@@ -2234,13 +2250,38 @@ export const PendingCustomerActivityPage: React.FC = () => {
                 );
               })()}
 
-              {/* Notes */}
-              {inspectActivity.notes && (
-                <div className="p-3 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4]">
-                  <span className="text-[10px] uppercase text-[#8A8479] font-bold">Activity Notes</span>
-                  <p className="text-xs text-[#1D1D1B] mt-1 whitespace-pre-wrap">{inspectActivity.notes}</p>
-                </div>
-              )}
+              {/* Notes (Activity + Per-Customer Breakdown Notes) */}
+              {(() => {
+                let perCustNotes: string[] = [];
+                if (inspectActivity.breakdown) {
+                  try {
+                    const parsed = JSON.parse(inspectActivity.breakdown);
+                    if (Array.isArray(parsed)) {
+                      perCustNotes = parsed
+                        .map((c: any, idx: number) => {
+                          const n = (c?.notes || '').trim();
+                          if (!n) return '';
+                          return parsed.length > 1
+                            ? `${(c?.name || '').trim() || `Customer #${idx + 1}`}: ${n}`
+                            : n;
+                        })
+                        .filter(Boolean);
+                    }
+                  } catch {
+                    // ignore
+                  }
+                }
+                const combinedNote = (inspectActivity.notes || '').trim() || perCustNotes.join('\n');
+                if (!combinedNote) return null;
+                return (
+                  <div className="p-3 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4]">
+                    <span className="text-[10px] uppercase text-[#8A8479] font-bold">Customer &amp; Activity Notes</span>
+                    <div className="mt-1">
+                      <ActivityNotesDisplay notes={combinedNote} />
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Approval status banner */}
               <div className="p-3 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4] flex items-center justify-between">

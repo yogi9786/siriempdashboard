@@ -570,7 +570,12 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
                   )}
 
                   {/* Individual Customer Notes & Reminder */}
-                  {(cust.notes || (cust as any).note_notification_date) && (
+                  {(() => {
+                    const effectiveCustNote =
+                      (cust.notes || '').trim() ||
+                      (items.length === 1 && idx === 0 ? (activity.notes || '').trim() : '');
+                    if (!effectiveCustNote && !(cust as any).note_notification_date) return null;
+                    return (
                     <div className="text-xs text-[#525252] bg-[#FAF8F3] p-2.5 rounded-xl border border-[#EFEBE1] space-y-1">
                       <div className="flex items-center justify-between flex-wrap gap-1">
                         <span className="font-bold text-[#5E5A52] block text-[10.5px] uppercase">
@@ -583,9 +588,12 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
                           </span>
                         )}
                       </div>
-                      {cust.notes && <p className="whitespace-pre-wrap">{cust.notes}</p>}
+                      {effectiveCustNote && (
+                        <ActivityNotesDisplay notes={effectiveCustNote} />
+                      )}
                     </div>
-                  )}
+                    );
+                  })()}
 
                   {/* Per-Customer Support & Counter Referral */}
                   {(cust.supported_by_type ||

@@ -472,6 +472,10 @@ class AiSensyService:
                     template_params=params,
                     api_key=camp_key,
                     media_url=media_url,
+                    force_template_params=(
+                        str(item_status).strip().lower()
+                        in ["advance paid", "advance", "booking advance", "token advance"]
+                    ),
                 )
                 res["customer_index"] = idx
                 res["customer_name"] = cust_name
@@ -507,6 +511,10 @@ class AiSensyService:
                     template_params=params,
                     api_key=camp_key,
                     media_url=media_url,
+                    force_template_params=(
+                        str(act_status).strip().lower()
+                        in ["advance paid", "advance", "booking advance", "token advance"]
+                    ),
                 )
                 res["customer_index"] = 0
                 res["customer_name"] = cust_name

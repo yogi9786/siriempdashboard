@@ -44,6 +44,7 @@ from backend.app.routers.manager_dashboard import (
 from backend.app.routers.employee_dashboard import employee_portal
 from backend.app.routers.hr_dashboard import hr
 from backend.app.routers.telecaller_dashboard import telecaller
+from backend.app.routers.developer_dashboard import developer
 from backend.app.routers.shared import auth, feedback, feedback_forms, products
 
 setup_logging()
@@ -260,4 +261,5 @@ app.include_router(hr.router)
 app.include_router(products.router)
 app.include_router(feedback_forms.router)
 app.include_router(telecaller.router)
+app.include_router(developer.router)
 

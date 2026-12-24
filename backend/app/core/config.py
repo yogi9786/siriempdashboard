@@ -194,6 +194,16 @@ class Settings(BaseSettings):
     TELECALLER_USERNAME: str = "telecaller_siri"
     TELECALLER_PASSWORD: str = "telecaller@siri2026"
 
+    # Developer Portal (ENV-Configured Identity)
+    DEVELOPER_NAME: str = "Developer Admin"
+    DEVELOPER_USERNAME: str = "developer_siri"
+    DEVELOPER_PASSWORD: str = "dev@siri2026"
+
+    # Billing Team External API
+    BILLING_API_BASE_URL: str = "http://106.51.74.166:92"
+    BILLING_API_USERNAME: str = "1"
+    BILLING_API_PASSWORD: str = "1"
+
     # Default Employee Password for Showroom Sales Staff
 
 

@@ -11,11 +11,13 @@ interface AuthContextType {
   isEmployee: boolean;
   isHR: boolean;
   isTelecaller: boolean;
+  isDeveloper: boolean;
   isLoading: boolean;
   login: (username: string, password: string, branchCode?: string, rememberMe?: boolean) => Promise<boolean>;
   loginEmployee: (username: string, password: string, branchCode?: string, rememberMe?: boolean) => Promise<boolean>;
   loginAdmin: (username: string, password: string, rememberMe?: boolean) => Promise<boolean>;
   loginTelecaller: (username: string, password: string, rememberMe?: boolean) => Promise<boolean>;
+  loginDeveloper: (username: string, password: string, rememberMe?: boolean) => Promise<boolean>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
   setSelectedBranch: (branch: Branch | null) => void;
@@ -260,6 +262,49 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return true;
   };
 
+  const loginDeveloper = async (
+    username: string,
+    password: string,
+    rememberMe = false
+  ): Promise<boolean> => {
+    const response = await api.post('/api/v1/developer/auth/login', {
+      username: username.trim(),
+      password: password.trim(),
+      remember_me: rememberMe,
+    });
+    const data = response.data;
+    const u = data.user || {};
+    const userProfile: User = {
+      id: data.user_id ?? u.id ?? 0,
+      username: data.username || u.username || username.trim(),
+      full_name: data.full_name || u.full_name || 'Developer Admin',
+      role: 'DEVELOPER' as any,
+      branch_id: 0,
+      branch_code: 'DEVELOPER',
+      branch_name: 'Developer Portal',
+      is_active: true,
+    };
+    const branchObj: Branch = {
+      id: 0,
+      code: 'DEVELOPER',
+      name: 'Developer Portal',
+      city: 'All Locations',
+      is_active: true,
+    };
+    const durationSeconds = data.expires_in || (2 * 24 * 60 * 60);
+    const expiresAt = Date.now() + durationSeconds * 1000;
+    setToken(data.access_token);
+    setUser(userProfile);
+    setSelectedBranch(branchObj);
+    localStorage.removeItem('siri_admin_refresh_token');
+    localStorage.setItem('siri_auth_token', data.access_token);
+    localStorage.setItem('siri_auth_user', JSON.stringify(userProfile));
+    localStorage.setItem('siri_selected_branch', JSON.stringify(branchObj));
+    localStorage.setItem('siri_auth_expires_at', expiresAt.toString());
+    localStorage.setItem('siri_auth_timestamp', Date.now().toString());
+    return true;
+  };
+
   const logout = () => {
     try {
       if (user?.role === 'SUPER_ADMIN') {
@@ -416,11 +461,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         isEmployee: user?.role === 'EMPLOYEE',
         isHR: (user?.role || '').toUpperCase() === 'HR',
         isTelecaller: (user?.role || '').toUpperCase() === 'TELECALLER',
+        isDeveloper: (user?.role || '').toUpperCase() === 'DEVELOPER',
         isLoading,
         login,
         loginEmployee,
         loginAdmin,
         loginTelecaller,
+        loginDeveloper,
         logout,
         refreshProfile,
         setSelectedBranch,

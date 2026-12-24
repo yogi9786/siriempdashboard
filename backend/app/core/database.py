@@ -199,6 +199,14 @@ def auto_migrate_db_schema():
                 "UPDATE employees SET full_name = 'GAGAN', status = 'active' "
                 "WHERE id = 214 OR employee_code = 'EMP-YEL-214'"
             ))
+            conn.execute(text(
+                "UPDATE employees SET employee_code = 'EMP-YEL-005' "
+                "WHERE UPPER(full_name) IN ('THAGGELLAPPA', 'THAGELLAPPA') AND employee_code != 'EMP-YEL-005'"
+            ))
+            conn.execute(text(
+                "UPDATE employees SET employee_code = 'EMP-YEL-021' "
+                "WHERE UPPER(full_name) = 'SUCHITHRA' AND employee_code != 'EMP-YEL-021'"
+            ))
             yel_row = conn.execute(text("SELECT id FROM branches WHERE UPPER(code) = 'YELAHANKA' LIMIT 1")).fetchone()
             if yel_row:
                 yel_id = yel_row[0]

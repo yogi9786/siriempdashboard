@@ -176,6 +176,43 @@ def get_current_telecaller(
     return TelecallerIdentity(username=username, full_name=full_name)
 
 
+class DeveloperIdentity:
+    def __init__(self, username: str, full_name: str):
+        self.id = 0
+        self.username = username
+        self.full_name = full_name
+        self.role = "DEVELOPER"
+        self.is_active = True
+
+
+def get_current_developer(
+    token: Optional[str] = Depends(oauth2_scheme),
+) -> DeveloperIdentity:
+    """Strictly authenticate Developer Portal requests."""
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate developer credentials or session has expired.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if not token:
+        raise credentials_exception
+
+    payload = decode_access_token(token)
+    if payload is None:
+        raise credentials_exception
+
+    role = str(payload.get("role", "")).upper()
+    if role != "DEVELOPER":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Developer Portal access required.",
+        )
+
+    username = payload.get("username") or settings.DEVELOPER_USERNAME
+    full_name = payload.get("full_name") or settings.DEVELOPER_NAME
+    return DeveloperIdentity(username=username, full_name=full_name)
+
+
 def get_current_super_admin(
     token: Optional[str] = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
@@ -461,6 +498,43 @@ def get_current_telecaller(
     return TelecallerIdentity(username=username, full_name=full_name)
 
 
+class DeveloperIdentity:
+    def __init__(self, username: str, full_name: str):
+        self.id = 0
+        self.username = username
+        self.full_name = full_name
+        self.role = "DEVELOPER"
+        self.is_active = True
+
+
+def get_current_developer(
+    token: Optional[str] = Depends(oauth2_scheme),
+) -> DeveloperIdentity:
+    """Strictly authenticate Developer Portal requests."""
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate developer credentials or session has expired.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if not token:
+        raise credentials_exception
+
+    payload = decode_access_token(token)
+    if payload is None:
+        raise credentials_exception
+
+    role = str(payload.get("role", "")).upper()
+    if role != "DEVELOPER":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Developer Portal access required.",
+        )
+
+    username = payload.get("username") or settings.DEVELOPER_USERNAME
+    full_name = payload.get("full_name") or settings.DEVELOPER_NAME
+    return DeveloperIdentity(username=username, full_name=full_name)
+
+
 def get_current_manager_or_hr(
     token: Optional[str] = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
@@ -566,5 +640,42 @@ def get_current_telecaller(
     username = payload.get("username") or settings.TELECALLER_USERNAME
     full_name = payload.get("full_name") or settings.TELECALLER_NAME
     return TelecallerIdentity(username=username, full_name=full_name)
+
+
+class DeveloperIdentity:
+    def __init__(self, username: str, full_name: str):
+        self.id = 0
+        self.username = username
+        self.full_name = full_name
+        self.role = "DEVELOPER"
+        self.is_active = True
+
+
+def get_current_developer(
+    token: Optional[str] = Depends(oauth2_scheme),
+) -> DeveloperIdentity:
+    """Strictly authenticate Developer Portal requests."""
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate developer credentials or session has expired.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if not token:
+        raise credentials_exception
+
+    payload = decode_access_token(token)
+    if payload is None:
+        raise credentials_exception
+
+    role = str(payload.get("role", "")).upper()
+    if role != "DEVELOPER":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Developer Portal access required.",
+        )
+
+    username = payload.get("username") or settings.DEVELOPER_USERNAME
+    full_name = payload.get("full_name") or settings.DEVELOPER_NAME
+    return DeveloperIdentity(username=username, full_name=full_name)
 
 

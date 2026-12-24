@@ -354,7 +354,6 @@ def test_sold_stock_inventory_requires_manager_approval(client, manager_auth_hea
 
 def test_customer_log_whatsapp_and_visit_source(client, manager_auth_headers, employee_auth_headers, hr_auth_headers, admin_auth_headers):
     """Verify whatsapp_number, visit_source, and visit_source_note work across Employee, Manager, HR, and Admin customer logs."""
-    # 1. Employee creates customer log with WhatsApp number and Visit Source + Note
     emp_bd = json.dumps([
         {
             "id": 1,

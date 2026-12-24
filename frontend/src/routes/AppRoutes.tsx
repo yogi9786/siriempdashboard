@@ -68,6 +68,9 @@ const TelecallerLoginPage = lazy(() => import('../pages/telecaller-dashboard/Tel
 const TelecallerDashboardPage = lazy(() => import('../pages/telecaller-dashboard/TelecallerDashboardPage').then(m => ({ default: m.TelecallerDashboardPage })));
 const TelecallerCallActivitiesPage = lazy(() => import('../pages/telecaller-dashboard/TelecallerCallActivitiesPage').then(m => ({ default: m.TelecallerCallActivitiesPage })));
 const TelecallerCallsListPage = lazy(() => import('../pages/telecaller-dashboard/TelecallerCallsListPage').then(m => ({ default: m.TelecallerCallsListPage })));
+import { DeveloperProtectedRoute } from './DeveloperProtectedRoute';
+const DeveloperLoginPage = lazy(() => import('../pages/developer-dashboard/DeveloperLoginPage').then(m => ({ default: m.DeveloperLoginPage })));
+const DeveloperPortalPage = lazy(() => import('../pages/developer-dashboard/DeveloperPortalPage').then(m => ({ default: m.DeveloperPortalPage })));
 
 const SuspenseLoader: React.FC = () => (
   <LoadingSpinner fullPage message="Loading..." />
@@ -83,6 +86,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="/telecaller/login" element={<TelecallerLoginPage />} />
+        <Route path="/developer/login" element={<DeveloperLoginPage />} />
         <Route path="/feedback/:token" element={<CustomerFeedbackFormPage />} />
 
         {/* Protected Employee Portal Routes (Strictly Customer Logs & Call Logs) */}
@@ -176,6 +180,12 @@ export const AppRoutes: React.FC = () => {
             <Route path="/telecaller/attended-calls" element={<TelecallerCallsListPage mode="ATTENDED" />} />
             <Route path="/telecaller/pending-calls" element={<TelecallerCallsListPage mode="PENDING" />} />
           </Route>
+        </Route>
+
+        {/* Protected Developer Stock & Billing Portal Routes */}
+        <Route element={<DeveloperProtectedRoute />}>
+          <Route path="/developer" element={<Navigate to="/developer/stock" replace />} />
+          <Route path="/developer/stock" element={<DeveloperPortalPage />} />
         </Route>
 
         {/* 404 Catch-All */}

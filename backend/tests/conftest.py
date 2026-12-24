@@ -1,5 +1,8 @@
 import os
 import sys
+
+if sys.platform == "win32":
+    os.environ.setdefault("DISABLE_SQLALCHEMY_CEXT", "1")
 from datetime import date
 import pytest
 from fastapi.testclient import TestClient

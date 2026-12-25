@@ -885,22 +885,6 @@ export const CustomerActivityPage: React.FC = () => {
                       >
                         <Send className="w-3.5 h-3.5" />
                       </button>
-                      <button
-                        onClick={async () => {
-                          try {
-                            await api.post(`/api/v1/customers/${act.id}/assign-admin`);
-                            success('Customer log assigned to Admin.');
-                            fetchData();
-                          } catch {
-                            toastError('Failed to assign to Admin.');
-                          }
-                        }}
-                        disabled={Boolean((act as any).assigned_to_admin)}
-                        className="px-2 py-1 rounded-lg bg-[#FAF5FF] border border-[#D8B4FE] text-[#7E22CE] text-[10px] font-bold hover:bg-[#F3E8FF] disabled:opacity-50 cursor-pointer"
-                        title="Assign to Admin for Approval"
-                      >
-                        {(act as any).assigned_to_admin ? 'Assigned' : 'Assign Admin'}
-                      </button>
                     </div>
                   </div>
 
@@ -1304,23 +1288,6 @@ export const CustomerActivityPage: React.FC = () => {
                             }
                           >
                             <Send className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            onClick={async () => {
-                              try {
-                                await api.post(`/api/v1/customers/${act.id}/assign-admin`);
-                                success('Customer log assigned to Admin.');
-                                fetchData();
-                              } catch {
-                                toastError('Failed to assign to Admin.');
-                              }
-                            }}
-                            disabled={Boolean((act as any).assigned_to_admin)}
-                            className="px-2.5 py-1.5 rounded-xl bg-[#FAF5FF] border border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold hover:bg-[#F3E8FF] disabled:opacity-50 cursor-pointer"
-                            title="Assign to Admin for Approval"
-                          >
-                            {(act as any).assigned_to_admin ? 'Assigned' : 'Assign Admin'}
                           </button>
                         </div>
                       </td>

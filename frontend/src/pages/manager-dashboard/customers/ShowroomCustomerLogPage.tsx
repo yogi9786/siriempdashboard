@@ -708,146 +708,62 @@ export const ShowroomCustomerLogPage: React.FC = () => {
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-black border-b border-[#27272A] text-white uppercase font-bold text-[10px] tracking-wider">
                 <tr className="divide-x divide-[#27272A]">
-                  <th className="px-4 py-3.5">Customer Contact & Dates</th>
-                  <th className="px-4 py-3.5">Attending Salesperson</th>
-                  <th className="px-4 py-3.5 whitespace-nowrap">Showroom Outcome / Value</th>
-                  <th className="px-4 py-3.5">Enrolled Jewellery Scheme</th>
-                  <th className="px-4 py-3.5">Google Review / Feedback</th>
-                  <th className="px-4 py-3.5">Interaction Notes</th>
-                  <th className="px-4 py-3.5 text-right sticky right-0 bg-black shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.2)]">Actions</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Date</th>
+                  <th className="px-4 py-3.5">Customer &amp; Phone</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Attending Salesperson</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Outcome &amp; Value</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Approval</th>
+                  <th className="px-4 py-3.5 text-right sticky right-0 bg-black shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.2)] whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#D6D0C4] font-medium text-[#1D1D1B]">
                 {filteredRows.map((row) => (
-                  <tr key={row.rowKey} className="divide-x divide-[#E6E1D6] align-top hover:bg-[#FAF8F3] transition-colors group">
-                    {/* 1. Customer Details */}
-                    <td className="px-4 py-3.5 align-top">
-                      <div className="font-extrabold text-[#1D1D1B] text-sm flex items-center gap-1.5">
-                        <span className="w-6 h-6 rounded-full bg-[#E0F2FE] text-[#0284C7] font-bold text-xs flex items-center justify-center shrink-0">
-                          {row.sequenceNumber}
-                        </span>
-                        <span>{row.customerName}</span>
-                      </div>
-
-                      {/* Phone & WhatsApp */}
-                      {row.phone ? (
-                        <div className="flex items-center gap-1.5 mt-1 text-xs text-[#0284C7] font-semibold flex-wrap">
-                          <Phone className="w-3 h-3 text-[#0284C7]" />
-                          <span>{row.phone}</span>
-                          {row.whatsappNumber && (
-                            <span className="text-[11px] text-[#1E7E34] font-mono">• WA: {row.whatsappNumber}</span>
-                          )}
-                          <a
-                            href={`https://wa.me/91${(row.whatsappNumber || row.phone).replace(/[^0-9]/g, '')}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="Chat on WhatsApp"
-                            className="text-[#25D366] hover:opacity-80 p-0.5 rounded"
-                          >
-                            💬
-                          </a>
-                        </div>
-                      ) : row.whatsappNumber ? (
-                        <div className="flex items-center gap-1.5 mt-1 text-xs text-[#1E7E34] font-semibold">
-                          <span>WA: {row.whatsappNumber}</span>
-                          <a
-                            href={`https://wa.me/91${row.whatsappNumber.replace(/[^0-9]/g, '')}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="Chat on WhatsApp"
-                            className="text-[#25D366] hover:opacity-80 p-0.5 rounded"
-                          >
-                            💬
-                          </a>
-                        </div>
-                      ) : (
-                        <span className="text-[10px] text-[#A1A1AA] italic">No phone provided</span>
-                      )}
-                      {(row.visitSource || row.visitSourceNote) && (
-                        <div className="text-[10.5px] text-[#7E22CE] font-semibold mt-1">
-                          Source: {row.visitSource === 'Direct Walkin' ? 'Direct Walk-in' : (row.visitSource || '—')}
-                          {row.visitSourceNote ? ` (${row.visitSource === 'Reference' ? 'Ref: ' : ''}${row.visitSourceNote})` : ''}
-                        </div>
-                      )}
-                      {row.notes && (
-                        <div className="text-[10.5px] text-[#5E5A52] italic mt-0.5 max-w-[240px] truncate" title={row.notes}>
-                          Note: {row.notes}
-                        </div>
-                      )}
-
-                      {/* Birthday & Anniversary Pills */}
-                      {(row.dob || row.anniversary) && (
-                        <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
-                          {row.dob && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#FAF1EC] border border-[#ECCFC0] text-[#B97855] text-[10px] font-bold">
-                              <Cake className="w-2.5 h-2.5" />
-                              <span>DOB: {row.dob}</span>
-                            </span>
-                          )}
-                          {row.anniversary && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#FCE7F3] border border-[#FBCFE8] text-[#BE185D] text-[10px] font-bold">
-                              <Heart className="w-2.5 h-2.5 fill-current" />
-                              <span>Anniv: {row.anniversary}</span>
-                            </span>
-                          )}
-                        </div>
-                      )}
+                  <tr key={row.rowKey} className="divide-x divide-[#E6E1D6] align-middle hover:bg-[#FAF8F3] transition-colors group">
+                    {/* 1. Date */}
+                    <td className="px-4 py-3 whitespace-nowrap font-mono text-xs text-[#5E5A52]">
+                      <div className="font-bold text-[#1D1D1B]">{row.activityDate}</div>
+                      <span className="text-[10px] text-[#8A8479]">#{row.sequenceNumber}</span>
                     </td>
 
-                    {/* 2. Attending Salesperson / Employee */}
-                    <td className="px-4 py-3.5 align-top">
+                    {/* 2. Customer & Phone (Concise — click View for full details) */}
+                    <td className="px-4 py-3">
+                      <div className="font-extrabold text-[#1D1D1B] text-sm truncate max-w-[200px]">
+                        {row.customerName}
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-0.5 text-xs text-[#0284C7] font-mono font-semibold">
+                        <Phone className="w-3 h-3 text-[#0284C7] shrink-0" />
+                        <span>{row.phone || row.whatsappNumber || 'No phone'}</span>
+                      </div>
+                    </td>
+
+                    {/* 3. Attending Salesperson */}
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-[#0284C7] font-bold text-xs flex items-center justify-center shrink-0">
+                        <div className="w-7 h-7 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-[#0284C7] font-bold text-xs flex items-center justify-center shrink-0">
                           {row.employeeName.charAt(0)}
                         </div>
                         <div>
                           <span className="font-bold text-[#1D1D1B] block">{row.employeeName}</span>
-                          <div className="flex items-center gap-1.5 text-[10px] text-[#8A8479]">
+                          <div className="flex items-center gap-1 text-[10px] text-[#8A8479]">
                             {row.employeeCode && (
-                              <span className="font-mono font-bold bg-[#F2EEE9] px-1 rounded text-[#5E5A52]">
-                                #{row.employeeCode}
-                              </span>
+                              <span className="font-mono font-bold text-[#5E5A52]">#{row.employeeCode}</span>
                             )}
                             <span>•</span>
-                            <span className="truncate max-w-[120px]">{row.branchName}</span>
+                            <span>{row.branchName}</span>
                           </div>
-                          {row.parentActivity?.approval_status === 'PENDING' ? (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-bold text-[#D97706] bg-[#FEF3C7] border border-[#FDE68A] px-1.5 py-0.5 rounded-md mt-1 block w-fit">
-                              <Clock className="w-2.5 h-2.5 text-[#D97706]" />
-                              Pending Approval
-                            </span>
-                          ) : row.parentActivity?.approval_status === 'REJECTED' ? (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-bold text-[#DC2626] bg-[#FEE2E2] border border-[#FECACA] px-1.5 py-0.5 rounded-md mt-1 block w-fit">
-                              <XCircle className="w-2.5 h-2.5 text-[#DC2626]" />
-                              Rejected
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-[#166534] bg-[#F0FDF4] border border-[#BBF7D0] px-1.5 py-0.5 rounded-md mt-1 block w-fit">
-                              <CheckCircle2 className="w-2.5 h-2.5 text-[#16A34A]" />
-                              Approved {row.reviewedByName ? `by ${row.reviewedByName}` : ''}
-                            </span>
-                          )}
                         </div>
-                      </div>
-                      <div className="text-[10px] text-[#8A8479] mt-1.5 flex items-center gap-1 font-mono">
-                        <Clock className="w-3 h-3 text-[#A1A1AA]" />
-                        <span>Date: {row.activityDate}</span>
                       </div>
                     </td>
 
-                    {/* 3. Outcome & Product Value */}
-                    <td className="px-4 py-3.5 align-top whitespace-nowrap">
+                    {/* 4. Outcome & Value */}
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <div className="flex flex-col gap-1 items-start">
-                        {row.isOutdoor && (
-                          <span className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F4EE] border border-[#A7F3D0] text-[#1B694C] leading-normal">
-                            <Compass className="w-3 h-3 text-[#1B694C]" />
-                            <span>Outdoor Marketing</span>
-                          </span>
-                        )}
                         <span
-                          className={`whitespace-nowrap shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border leading-normal ${
+                          className={`whitespace-nowrap shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border leading-normal ${
                             row.status.toLowerCase().includes('sold') || row.status.toLowerCase().includes('converted') || row.status.toLowerCase().includes('billing')
                               ? 'bg-[#E8F4EE] border-[#C5E3D5] text-[#21845F]'
+                              : row.status.toLowerCase().includes('advance')
+                              ? 'bg-[#FEF3C7] border-[#FDE68A] text-[#B45309]'
                               : row.status.toLowerCase().includes('interested')
                               ? 'bg-[#E0F2FE] border-[#BAE6FD] text-[#0284C7]'
                               : 'bg-[#F2EEE9] border-[#E4DFD4] text-[#5E5A52]'
@@ -855,89 +771,39 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                         >
                           {row.status}
                         </span>
+                        <div className="font-bold font-mono text-xs text-[#15803D]">
+                          {row.productValue ? `₹${Number(row.productValue).toLocaleString('en-IN')}` : '—'}
+                        </div>
                       </div>
-                      {row.productValue ? (
-                        <div className="mt-1 font-bold text-sm text-[#1D1D1B] flex items-center gap-0.5">
-                          <span className="text-xs text-[#8A8479]">₹</span>
-                          <span>{Number(row.productValue).toLocaleString('en-IN')}</span>
-                        </div>
+                    </td>
+
+                    {/* 5. Approval */}
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {row.parentActivity?.approval_status === 'PENDING' ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#D97706] bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-1 rounded-full">
+                          <Clock className="w-3 h-3 text-[#D97706]" />
+                          Pending Approval
+                        </span>
+                      ) : row.parentActivity?.approval_status === 'REJECTED' ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#DC2626] bg-[#FEE2E2] border border-[#FECACA] px-2.5 py-1 rounded-full">
+                          <XCircle className="w-3 h-3 text-[#DC2626]" />
+                          Rejected
+                        </span>
                       ) : (
-                        <span className="text-[10px] text-[#8A8479] block mt-1">No ticket value</span>
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#166534] bg-[#F0FDF4] border border-[#BBF7D0] px-2.5 py-1 rounded-full">
+                          <CheckCircle2 className="w-3 h-3 text-[#16A34A]" />
+                          Approved {row.reviewedByName ? `by ${row.reviewedByName}` : ''}
+                        </span>
                       )}
                     </td>
 
-                    {/* 4. Enrolled Jewellery Scheme */}
-                    <td className="px-4 py-3.5 align-top">
-                      {row.hasScheme ? (
-                        <div className="space-y-1">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] font-bold text-[10px]">
-                            <Award className="w-3 h-3 text-[#D97706]" />
-                            <span>{row.schemeName}</span>
-                          </span>
-                          {row.schemeAmount && (
-                            <div className="text-xs font-bold text-[#7E22CE] pl-0.5 font-mono">
-                              ₹{Number(row.schemeAmount).toLocaleString('en-IN')} / mo
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-[11px] text-[#A1A1AA] italic">—</span>
-                      )}
-                    </td>
-
-                    {/* 5. Google Review / Feedback */}
-                    <td className="px-4 py-3.5 align-top max-w-[200px]">
-                      {row.hasGoogleReview ? (
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-1 text-[#D97706] font-bold text-[11px]">
-                            <Star className="w-3.5 h-3.5 fill-current" />
-                            <span>{row.googleReviewRating} Star Review</span>
-                          </div>
-                          {row.googleReviewText && (
-                            <p className="text-[11px] text-[#5E5A52] italic truncate" title={row.googleReviewText}>
-                              "{row.googleReviewText}"
-                            </p>
-                          )}
-                        </div>
-                      ) : row.hasCustomerFeedback ? (
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-1 text-[#0284C7] font-bold text-[11px]">
-                            <MessageSquareHeart className="w-3.5 h-3.5" />
-                            <span>Direct Rating: {row.feedbackRating}/5</span>
-                          </div>
-                          {row.feedbackText && (
-                            <p className="text-[11px] text-[#5E5A52] truncate" title={row.feedbackText}>
-                              {row.feedbackText}
-                            </p>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-[11px] text-[#A1A1AA] italic">None logged</span>
-                      )}
-                    </td>
-
-                    {/* 6. Customer Notes */}
-                    <td className="px-4 py-3.5 align-top max-w-[220px]">
-                      <p className="text-xs text-[#5E5A52] line-clamp-2" title={row.notes}>
-                        {row.notes || <span className="text-[#A1A1AA] italic">—</span>}
-                      </p>
-                      {row.parentActivity?.has_report && (
-                        <div className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F5F3FF] border border-[#DDD6FE] text-[#6D28D9] text-[10px] font-bold">
-                          <Sparkles className="w-2.5 h-2.5 shrink-0" />
-                          <span>
-                            Report{row.parentActivity.report_followup_date ? ` • Follow-up ${row.parentActivity.report_followup_date}` : ''}
-                          </span>
-                        </div>
-                      )}
-                    </td>
-
-                    {/* 7. Row Actions */}
-                    <td className="px-4 py-3.5 align-top text-right shrink-0 sticky right-0 bg-white group-hover:bg-[#FAF9F6] shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)]">
+                    {/* 6. Row Actions */}
+                    <td className="px-4 py-3 align-middle text-right shrink-0 sticky right-0 bg-white group-hover:bg-[#FAF9F6] shadow-[-6px_0_12px_-6px_rgba(0,0,0,0.08)]">
                       <div className="flex items-center justify-end gap-1.5 flex-wrap">
                         <button
                           onClick={() => setViewingActivity(row.parentActivity)}
-                          title="View Customer Details"
-                          className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-[#526F91] bg-[#EDF2F8] border border-[#C6D4E3] hover:bg-[#E2EAF3] rounded-lg transition-colors cursor-pointer"
+                          title="View Complete Customer Details"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-extrabold text-[#E5C378] bg-[#18181B] border border-[#3F3F46] hover:bg-[#27272A] rounded-lg transition-colors cursor-pointer shadow-xs"
                         >
                           <Eye className="w-3.5 h-3.5 shrink-0" />
                           <span>View</span>
@@ -954,13 +820,13 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                                 toastError(err?.response?.data?.detail || 'Failed to mark as Sold.');
                               }
                             }}
-                            className="px-2 py-1 text-[10px] font-bold text-[#15803D] bg-[#E8F4EE] border border-[#86EFAC] hover:bg-[#DCFCE7] rounded-lg transition-colors cursor-pointer"
+                            className="px-2.5 py-1.5 text-[10.5px] font-bold text-[#15803D] bg-[#E8F4EE] border border-[#86EFAC] hover:bg-[#DCFCE7] rounded-lg transition-colors cursor-pointer"
                             title="Move Advance Paid to Sold"
                           >
                             Mark Sold
                           </button>
                         )}
-                        {isAdmin ? (
+                        {isAdmin &&
                           (() => {
                             const appStatus = ((row.parentActivity as any)?.approval_status || 'PENDING').toUpperCase();
                             if (appStatus === 'APPROVED') {
@@ -1016,25 +882,7 @@ export const ShowroomCustomerLogPage: React.FC = () => {
                                 </button>
                               </>
                             );
-                          })()
-                        ) : (
-                          <button
-                            onClick={async () => {
-                              try {
-                                await api.post(`/api/v1/customers/${row.activityId}/assign-admin`);
-                                success('Customer log assigned to Admin.');
-                                fetchData();
-                              } catch {
-                                toastError('Failed to assign to Admin.');
-                              }
-                            }}
-                            disabled={Boolean((row.parentActivity as any)?.assigned_to_admin)}
-                            title="Assign to Admin"
-                            className="px-2 py-1 text-[10px] font-bold text-[#7E22CE] bg-[#FAF5FF] border border-[#D8B4FE] hover:bg-[#F3E8FF] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-                          >
-                            {(row.parentActivity as any)?.assigned_to_admin ? 'Assigned' : 'Assign Admin'}
-                          </button>
-                        )}
+                          })()}
                       </div>
                     </td>
                   </tr>

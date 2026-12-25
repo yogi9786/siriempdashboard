@@ -308,38 +308,6 @@ def get_current_manager_or_admin(
     return get_current_manager(token, db)
 
 
-def get_current_manager_admin_or_developer(
-    token: Optional[str] = Depends(oauth2_scheme),
-    db: Session = Depends(get_db),
-):
-    """Authenticates Manager, Super Admin, or Developer Portal user (for WhatsApp Templates & Logs)."""
-    if not token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Could not validate credentials or session has expired.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    payload = decode_access_token(token)
-    if payload is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Could not validate credentials or session has expired.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    role = str(payload.get("role", "")).upper()
-    if role == "DEVELOPER" or payload.get("user_type") == "env_developer":
-        return DeveloperIdentity(
-            id=0,
-            username=payload.get("username") or "developer",
-            full_name=payload.get("full_name") or "Developer Admin",
-            role="DEVELOPER",
-            user_type="env_developer",
-            branch_id=None,
-            is_active=True,
-        )
-    return get_current_manager_or_admin(token, db)
-
-
 def get_current_manager_hr_or_admin(
     token: Optional[str] = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
@@ -404,13 +372,8 @@ def get_current_manager_admin_or_developer(
     role = str(payload.get("role", "")).upper()
     if role == "DEVELOPER" or payload.get("user_type") == "env_developer":
         return DeveloperIdentity(
-            id=0,
-            username=payload.get("username") or "developer",
-            full_name=payload.get("full_name") or "Developer Admin",
-            role="DEVELOPER",
-            user_type="env_developer",
-            branch_id=None,
-            is_active=True,
+            username=str(payload.get("username") or "developer"),
+            full_name=str(payload.get("full_name") or "Developer Admin"),
         )
     return get_current_manager_or_admin(token, db)
 

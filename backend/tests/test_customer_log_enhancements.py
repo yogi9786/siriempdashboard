@@ -138,3 +138,69 @@ def test_telecaller_feedback_form_responses_access(client, manager_auth_headers)
 
     mgr_resp = client.get("/api/v1/feedback-forms/responses", headers=manager_auth_headers)
     assert mgr_resp.status_code == 403
+
+
+def test_hr_reports_leave_approval_note_and_password_change(client, hr_auth_headers, employee_auth_headers):
+    from backend.app.core.config import settings
+
+    # 1. Employee submits a leave, HR approves with a note
+    lv = client.post(
+        "/api/v1/employee/leaves",
+        json={
+            "leave_type": "Casual Leave",
+            "subject": "Family Function",
+            "message": "Attending wedding",
+            "from_date": str(date.today()),
+            "to_date": str(date.today()),
+        },
+        headers=employee_auth_headers,
+    )
+    assert lv.status_code in (200, 201), lv.text
+    leave_id = lv.json()["id"]
+
+    rev = client.post(
+        f"/api/v1/hr/leaves/{leave_id}/review",
+        json={"status": "APPROVED", "notes": "Approved - enjoy your leave"},
+        headers=hr_auth_headers,
+    )
+    assert rev.status_code == 200, rev.text
+    assert rev.json()["status"] == "APPROVED"
+    assert rev.json()["rejection_reason"] == "Approved - enjoy your leave"
+
+    # 2. HR Sales Report & Schemes Report
+    sales_rep = client.get("/api/v1/hr/sales-report", headers=hr_auth_headers)
+    assert sales_rep.status_code == 200, sales_rep.text
+    s_data = sales_rep.json()
+    assert "summary" in s_data and "total_referred_to_other_sections" in s_data["summary"]
+    assert isinstance(s_data["employees"], list)
+
+    sch_rep = client.get("/api/v1/hr/schemes-report", headers=hr_auth_headers)
+    assert sch_rep.status_code == 200, sch_rep.text
+    sc_data = sch_rep.json()
+    assert "summary" in sc_data and "total_schemes_closed" in sc_data["summary"]
+    assert isinstance(sc_data["employees"], list) and isinstance(sc_data["entries"], list)
+
+    # 3. HR Change Password
+    old_pwd = settings.HR_PASSWORD
+    new_pwd = "HrNewPass@2026"
+    chg = client.post(
+        "/api/v1/hr/change-password",
+        json={"current_password": old_pwd, "new_password": new_pwd},
+        headers=hr_auth_headers,
+    )
+    assert chg.status_code == 200, chg.text
+
+    # Old password fails, new password succeeds
+    bad_login = client.post("/api/v1/auth/login", json={"username": settings.HR_USERNAME, "password": old_pwd})
+    assert bad_login.status_code == 401
+    good_login = client.post("/api/v1/auth/login", json={"username": settings.HR_USERNAME, "password": new_pwd})
+    assert good_login.status_code == 200, good_login.text
+
+    # Restore original password so other tests using hr_token fixture continue working
+    new_hdrs = {"Authorization": f"Bearer {good_login.json()['access_token']}"}
+    restore = client.post(
+        "/api/v1/hr/change-password",
+        json={"current_password": new_pwd, "new_password": old_pwd},
+        headers=new_hdrs,
+    )
+    assert restore.status_code == 200, restore.text

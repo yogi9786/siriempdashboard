@@ -36,6 +36,8 @@ const HrEmployeesPage = lazy(() => import('../pages/hr-dashboard/HrEmployeesPage
 const HrPaySlipsPage = lazy(() => import('../pages/hr-dashboard/HrPaySlipsPage').then(m => ({ default: m.HrPaySlipsPage })));
 const HrCustomersPage = lazy(() => import('../pages/hr-dashboard/HrCustomersPage').then(m => ({ default: m.HrCustomersPage })));
 const HrLeavesPage = lazy(() => import('../pages/hr-dashboard/HrLeavesPage').then(m => ({ default: m.HrLeavesPage })));
+const HrSalesReportPage = lazy(() => import('../pages/hr-dashboard/HrSalesReportPage').then(m => ({ default: m.HrSalesReportPage })));
+const HrSchemesReportPage = lazy(() => import('../pages/hr-dashboard/HrSchemesReportPage').then(m => ({ default: m.HrSchemesReportPage })));
 
 // Employee Module Pages & Guard
 import { EmployeeProtectedRoute } from './EmployeeProtectedRoute';
@@ -140,6 +142,8 @@ export const AppRoutes: React.FC = () => {
             <Route path="/hr/review-points" element={<GoogleReviewsPage />} />
             <Route path="/hr/feedback-responses" element={<FeedbackFormResponsesPage />} />
             <Route path="/hr/leaves" element={<HrLeavesPage />} />
+            <Route path="/hr/sales-report" element={<HrSalesReportPage />} />
+            <Route path="/hr/schemes-report" element={<HrSchemesReportPage />} />
           </Route>
         </Route>
 

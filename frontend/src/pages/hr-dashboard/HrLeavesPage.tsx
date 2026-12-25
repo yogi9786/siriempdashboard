@@ -12,6 +12,7 @@ import {
   Search,
   MessageSquare,
   MapPin,
+  Filter,
 } from 'lucide-react';
 import api from '../../api/client';
 import { useToast } from '../../context/ToastContext';
@@ -50,6 +51,9 @@ export const HrLeavesPage: React.FC = () => {
   // Reject Modal
   const [rejectTarget, setRejectTarget] = useState<EmployeeLeaveRequest | null>(null);
   const [rejectReason, setRejectReason] = useState<string>('');
+  const [approveTarget, setApproveTarget] = useState<EmployeeLeaveRequest | null>(null);
+  const [approveNote, setApproveNote] = useState<string>('');
+  const [showFilters, setShowFilters] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
   const fetchLeaves = async () => {
@@ -97,17 +101,22 @@ export const HrLeavesPage: React.FC = () => {
     };
   }, [dateFilter, fromDate, toDate]);
 
-  const handleApprove = async (leave: EmployeeLeaveRequest) => {
+  const handleApproveSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!approveTarget) return;
     try {
       setIsProcessing(true);
-      await api.post(`/api/v1/hr/leaves/${leave.id}/review`, {
+      await api.post(`/api/v1/hr/leaves/${approveTarget.id}/review`, {
         status: 'APPROVED',
+        notes: approveNote.trim(),
       });
-      success(`Leave request for ${leave.employee_name} approved.`);
+      success(`Leave request for ${approveTarget.employee_name} approved.`);
+      setApproveTarget(null);
+      setApproveNote('');
       window.dispatchEvent(new CustomEvent('hr-stats-updated'));
       fetchLeaves();
     } catch (err: any) {
-      toastError('Failed to approve leave request.');
+      toastError(err?.response?.data?.detail || 'Failed to approve leave request.');
     } finally {
       setIsProcessing(false);
     }
@@ -199,8 +208,29 @@ export const HrLeavesPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Segregated Branches & Status Filters */}
+      {/* Minimized Filters Toggle + Collapsible Filter Panel */}
       <div className="bg-white border border-[#E4DFD4] rounded-2xl p-3 sm:p-4 shadow-2xs space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setShowFilters((v) => !v)}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FAF8F3] hover:bg-[#F2EDE4] border border-[#E4DFD4] text-xs font-extrabold text-[#1D1D1B] cursor-pointer transition-colors"
+          >
+            <Filter className="w-3.5 h-3.5 text-[#D97706]" />
+            <span>{showFilters ? 'Hide Filters' : 'Filters'}</span>
+            {(branchFilter !== 'ALL' || statusFilter !== 'ALL' || dateFilter !== 'all') && (
+              <span className="px-1.5 py-0.5 rounded-full bg-[#18181B] text-white text-[10px]">
+                {[branchFilter !== 'ALL', statusFilter !== 'ALL', dateFilter !== 'all'].filter(Boolean).length}
+              </span>
+            )}
+          </button>
+          <span className="text-[11px] font-semibold text-[#6B6559]">
+            {branchFilter === 'ALL' ? 'All Showrooms' : branchFilter} • {statusFilter} • {dateFilter === 'all' ? 'All Time' : dateFilter}
+          </span>
+        </div>
+
+        {showFilters && (
+        <div className="pt-2 border-t border-[#F0ECE1] space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Branch filter */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none flex-nowrap w-full sm:w-auto">
@@ -346,6 +376,8 @@ export const HrLeavesPage: React.FC = () => {
             </div>
           )}
         </div>
+        </div>
+        )}
 
         {/* Search */}
         <div className="pt-2 border-t border-[#F0ECE1]">
@@ -496,7 +528,10 @@ export const HrLeavesPage: React.FC = () => {
                           (req as any).can_review !== false ? (
                             <div className="flex items-center justify-end gap-1.5 flex-wrap">
                               <button
-                                onClick={() => handleApprove(req)}
+                                onClick={() => {
+                                  setApproveTarget(req);
+                                  setApproveNote('');
+                                }}
                                 disabled={isProcessing}
                                 className="px-2.5 py-1 rounded-lg bg-[#21845F] hover:bg-[#1A6B4C] text-white text-[11px] font-bold transition-colors cursor-pointer shadow-2xs"
                               >
@@ -558,6 +593,58 @@ export const HrLeavesPage: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {/* Approve Modal with Note */}
+      {approveTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-extrabold text-[#1D1D1B]">Approve Leave Request</h3>
+                <p className="text-xs text-[#6B6559]">For {approveTarget.employee_name}</p>
+              </div>
+            </div>
+
+            <form onSubmit={handleApproveSubmit} className="space-y-4">
+              <div>
+                <label className="block text-[11px] font-bold text-[#6B6559] uppercase tracking-wider mb-1">
+                  Approval Note (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  value={approveNote}
+                  onChange={(e) => setApproveNote(e.target.value)}
+                  placeholder="Add an approval note for the employee..."
+                  className="w-full p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs focus:outline-none focus:border-emerald-600 focus:bg-white"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApproveTarget(null);
+                    setApproveNote('');
+                  }}
+                  className="px-4 py-2 rounded-xl bg-white border border-[#E4DFD4] text-xs font-bold text-[#5E5A52] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isProcessing}
+                  className="px-4 py-2 rounded-xl bg-[#21845F] hover:bg-[#196B4C] text-white text-xs font-extrabold shadow-sm cursor-pointer"
+                >
+                  {isProcessing ? 'Approving...' : 'Confirm Approval'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Reject Modal */}
       {rejectTarget && (

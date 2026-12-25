@@ -3720,11 +3720,11 @@ def review_admin_leave(
     if decision not in ["APPROVED", "REJECTED"]:
         raise HTTPException(status_code=400, detail="Status must be either 'APPROVED' or 'REJECTED'.")
 
-    reason = payload.get("rejection_reason") or payload.get("notes") or ""
+    reason = (payload.get("rejection_reason") or payload.get("notes") or "").strip()
     req.status = decision
     req.reviewed_by_id = None
     req.reviewed_by_name = f"Admin ({current_admin.full_name})"
-    req.rejection_reason = reason if decision == "REJECTED" else None
+    req.rejection_reason = reason or None
     req.updated_at = datetime.now(timezone.utc)
 
     commit_or_rollback(db, "Failed to update leave request.")

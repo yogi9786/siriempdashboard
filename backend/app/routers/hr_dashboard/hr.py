@@ -1161,15 +1161,12 @@ def review_hr_leave(
     if decision not in ["APPROVED", "REJECTED"]:
         raise HTTPException(status_code=400, detail="Status must be either 'APPROVED' or 'REJECTED'.")
 
-    reason = payload.get("rejection_reason") or payload.get("notes") or ""
+    reason = (payload.get("rejection_reason") or payload.get("notes") or "").strip()
 
     req.status = decision
     req.reviewed_by_id = current_hr.id
     req.reviewed_by_name = f"HR ({current_hr.full_name})"
-    if decision == "REJECTED":
-        req.rejection_reason = reason
-    else:
-        req.rejection_reason = None
+    req.rejection_reason = reason or None
     req.updated_at = datetime.now(timezone.utc)
 
     commit_or_rollback(db, "Failed to update leave request.")
@@ -1461,4 +1458,342 @@ def review_hr_customer_feedback(
 
     commit_or_rollback(db, "Failed to review customer feedback.")
     return {"id": fb.id, "status": fb.status, "points": fb.points, "message": f"Customer feedback #{fb.id} marked as {fb.status}."}
+
+
+@router.post("/change-password", summary="Change HR account password")
+def change_hr_password(
+    payload: dict = Body(...),
+    db: Session = Depends(get_db),
+    current_hr: User = Depends(get_current_hr),
+):
+    from backend.app.core.security import verify_password, get_password_hash
+    from backend.app.core.config import settings
+    import hmac
+
+    current_password = (payload.get("current_password") or "").strip()
+    new_password = (payload.get("new_password") or "").strip()
+
+    if not current_password or not new_password:
+        raise HTTPException(status_code=400, detail="Current password and new password are required.")
+    if len(new_password) < 6:
+        raise HTTPException(status_code=400, detail="New password must be at least 6 characters long.")
+    if current_password == new_password:
+        raise HTTPException(status_code=400, detail="New password must be different from current password.")
+
+    is_customized = current_hr.manager_code == "HR_PWD_CUSTOM"
+
+    valid_current = False
+    if current_hr.hashed_password and verify_password(current_password, current_hr.hashed_password):
+        valid_current = True
+    elif not is_customized:
+        hr_env_pwd = (settings.HR_PASSWORD or "hr_siri_2026").strip().strip('"').strip("'") or "hr_siri_2026"
+        if hmac.compare_digest(current_password.encode("utf-8"), hr_env_pwd.encode("utf-8")):
+            valid_current = True
+
+    if not valid_current:
+        raise HTTPException(status_code=400, detail="Current password is incorrect.")
+
+    current_hr.hashed_password = get_password_hash(new_password)
+    current_hr.manager_code = "HR_PWD_CUSTOM"
+
+    commit_or_rollback(db, "Failed to update HR password.")
+    return {"message": "HR password updated successfully."}
+
+
+def _resolve_hr_date_bounds(
+    date_filter: Optional[str],
+    from_date: Optional[date],
+    to_date: Optional[date],
+):
+    from datetime import timedelta
+    today_dt = date.today()
+    df = (date_filter or "all").strip().lower()
+    if df == "today":
+        return today_dt, today_dt
+    if df == "yesterday":
+        y = today_dt - timedelta(days=1)
+        return y, y
+    if df == "this_week":
+        return today_dt - timedelta(days=today_dt.weekday()), today_dt
+    if df == "this_month":
+        return today_dt.replace(day=1), today_dt
+    if df == "last_month":
+        first_this = today_dt.replace(day=1)
+        last_prev = first_this - timedelta(days=1)
+        return last_prev.replace(day=1), last_prev
+    return from_date, to_date
+
+
+@router.get("/sales-report", summary="Employee-wise sales & referrals report for HR")
+def get_hr_sales_report(
+    branch_id: Optional[int] = Query(None),
+    date_filter: Optional[str] = Query("all"),
+    from_date: Optional[date] = Query(None),
+    to_date: Optional[date] = Query(None),
+    search: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_hr: User = Depends(get_current_hr),
+):
+    import json
+
+    start_dt, end_dt = _resolve_hr_date_bounds(date_filter, from_date, to_date)
+
+    emp_q = db.query(Employee).filter(Employee.status == "active")
+    if branch_id:
+        emp_q = emp_q.filter(Employee.branch_id == branch_id)
+    employees = emp_q.order_by(Employee.full_name.asc()).all()
+    branches_map = {b.id: b.name for b in db.query(Branch).all()}
+
+    act_q = db.query(CustomerActivity)
+    if branch_id:
+        act_q = act_q.filter(CustomerActivity.branch_id == branch_id)
+    if start_dt:
+        act_q = act_q.filter(CustomerActivity.activity_date >= start_dt)
+    if end_dt:
+        act_q = act_q.filter(CustomerActivity.activity_date <= end_dt)
+    activities = act_q.order_by(CustomerActivity.activity_date.desc(), CustomerActivity.id.desc()).all()
+
+    emp_stats: dict = {}
+    for emp in employees:
+        emp_stats[emp.id] = {
+            "employee_id": emp.id,
+            "employee_code": emp.employee_code,
+            "full_name": emp.full_name,
+            "designation": emp.designation or "Sales Executive",
+            "branch_id": emp.branch_id,
+            "branch_name": branches_map.get(emp.branch_id, "Showroom"),
+            "sold_count": 0,
+            "advance_paid_count": 0,
+            "exchange_count": 0,
+            "total_sales_value": 0.0,
+            "referred_to_other_sections_count": 0,
+            "reference_referrals_count": 0,
+            "sales_items": [],
+        }
+
+    for act in activities:
+        bucket = emp_stats.get(act.employee_id)
+        if not bucket:
+            continue
+
+        parsed_items = []
+        if act.breakdown:
+            try:
+                raw = json.loads(act.breakdown)
+                if isinstance(raw, list):
+                    parsed_items = [x for x in raw if isinstance(x, dict)]
+            except Exception:
+                parsed_items = []
+
+        if not parsed_items:
+            parsed_items = [
+                {
+                    "name": act.customer_name,
+                    "phone": act.phone_number,
+                    "status": act.status,
+                    "product_id": getattr(act, "product_id", None),
+                    "product_value": act.product_value or 0.0,
+                    "referred_to_other_counter": getattr(act, "referred_to_other_counter", False),
+                    "referred_counter_note": getattr(act, "referred_counter_note", None),
+                    "visit_source": getattr(act, "visit_source", None),
+                }
+            ]
+
+        for idx, item in enumerate(parsed_items):
+            st = str(item.get("status") or act.status or "").strip().lower()
+            try:
+                val = float(item.get("product_value") or (act.product_value if idx == 0 else 0) or 0)
+            except Exception:
+                val = 0.0
+
+            is_ref_other = bool(item.get("referred_to_other_counter")) or (idx == 0 and bool(getattr(act, "referred_to_other_counter", False)))
+            is_ref_source = str(item.get("visit_source") or (act.visit_source if idx == 0 else "") or "").strip().lower() == "reference"
+
+            if st in ("sold", "purchased", "closed", "sale"):
+                bucket["sold_count"] += 1
+                bucket["total_sales_value"] += val
+            elif st in ("advance paid", "advance", "booking advance", "token advance"):
+                bucket["advance_paid_count"] += 1
+                bucket["total_sales_value"] += val
+            elif "exchange" in st:
+                bucket["exchange_count"] += 1
+                bucket["total_sales_value"] += val
+
+            if is_ref_other:
+                bucket["referred_to_other_sections_count"] += 1
+            if is_ref_source:
+                bucket["reference_referrals_count"] += 1
+
+            if st in ("sold", "purchased", "closed", "sale", "advance paid", "advance", "booking advance", "token advance") or "exchange" in st or is_ref_other:
+                bucket["sales_items"].append({
+                    "activity_id": act.id,
+                    "activity_date": act.activity_date.isoformat() if act.activity_date else None,
+                    "customer_name": (item.get("name") or act.customer_name or "Customer").strip(),
+                    "phone_number": (item.get("phone") or item.get("whatsapp_number") or act.phone_number or "").strip(),
+                    "status": item.get("status") or act.status or "Sold",
+                    "product_id": (item.get("product_id") or getattr(act, "product_id", None) or "").strip(),
+                    "product_value": round(val, 2),
+                    "referred_to_other_counter": is_ref_other,
+                    "referred_counter_note": (item.get("referred_counter_note") or getattr(act, "referred_counter_note", None) or "").strip(),
+                    "approval_status": act.approval_status or "PENDING",
+                })
+
+    rows = list(emp_stats.values())
+    if search and search.strip():
+        q_low = search.strip().lower()
+        rows = [
+            r for r in rows
+            if q_low in (r["full_name"] or "").lower()
+            or q_low in (r["employee_code"] or "").lower()
+            or q_low in (r["branch_name"] or "").lower()
+        ]
+
+    for r in rows:
+        r["total_sales_value"] = round(r["total_sales_value"], 2)
+
+    rows.sort(key=lambda r: (r["sold_count"], r["total_sales_value"], r["referred_to_other_sections_count"]), reverse=True)
+
+    summary = {
+        "total_employees": len(rows),
+        "total_sold": sum(r["sold_count"] for r in rows),
+        "total_advance_paid": sum(r["advance_paid_count"] for r in rows),
+        "total_exchange": sum(r["exchange_count"] for r in rows),
+        "total_sales_value": round(sum(r["total_sales_value"] for r in rows), 2),
+        "total_referred_to_other_sections": sum(r["referred_to_other_sections_count"] for r in rows),
+    }
+
+    return {"summary": summary, "employees": rows}
+
+
+@router.get("/schemes-report", summary="Employee-wise jewellery schemes report for HR")
+def get_hr_schemes_report(
+    branch_id: Optional[int] = Query(None),
+    scheme_name: Optional[str] = Query(None),
+    date_filter: Optional[str] = Query("all"),
+    from_date: Optional[date] = Query(None),
+    to_date: Optional[date] = Query(None),
+    search: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_hr: User = Depends(get_current_hr),
+):
+    from backend.app.models.activity import SchemeRecord
+    SCHEME_POINTS_MAP = {
+        "SIRISAMRUDDHI GOLDEN DREAMS": 5,
+        "SIRISAMRUDDHI GOLDEN AMBARI": 3,
+        "SIRISAMRUDDHI GOLDEN NIDHI": 2,
+    }
+
+    start_dt, end_dt = _resolve_hr_date_bounds(date_filter, from_date, to_date)
+
+    emp_q = db.query(Employee).filter(Employee.status == "active")
+    if branch_id:
+        emp_q = emp_q.filter(Employee.branch_id == branch_id)
+    employees = emp_q.order_by(Employee.full_name.asc()).all()
+    emp_map = {e.id: e for e in employees}
+    branches_map = {b.id: b.name for b in db.query(Branch).all()}
+
+    sch_q = db.query(SchemeRecord)
+    if branch_id:
+        sch_q = sch_q.filter(SchemeRecord.branch_id == branch_id)
+    if scheme_name and scheme_name.lower() != "all":
+        sch_q = sch_q.filter(SchemeRecord.scheme_name == scheme_name)
+    if start_dt:
+        sch_q = sch_q.filter(SchemeRecord.record_date >= start_dt)
+    if end_dt:
+        sch_q = sch_q.filter(SchemeRecord.record_date <= end_dt)
+    records = sch_q.order_by(SchemeRecord.record_date.desc(), SchemeRecord.id.desc()).all()
+
+    emp_stats: dict = {}
+    for emp in employees:
+        emp_stats[emp.id] = {
+            "employee_id": emp.id,
+            "employee_code": emp.employee_code,
+            "full_name": emp.full_name,
+            "branch_id": emp.branch_id,
+            "branch_name": branches_map.get(emp.branch_id, "Showroom"),
+            "schemes_count": 0,
+            "total_amount": 0.0,
+            "scheme_points": 0,
+            "dreams_count": 0,
+            "ambari_count": 0,
+            "nidhi_count": 0,
+        }
+
+    entries = []
+    for rec in records:
+        emp = emp_map.get(rec.employee_id)
+        if not emp:
+            emp = db.query(Employee).filter(Employee.id == rec.employee_id).first()
+            if not emp:
+                continue
+            if branch_id and emp.branch_id != branch_id:
+                continue
+        b_name = branches_map.get(rec.branch_id or emp.branch_id, "Showroom")
+        s_name = (rec.scheme_name or "").strip()
+        amt = float(rec.scheme_amount or 0.0)
+        pts = SCHEME_POINTS_MAP.get(s_name, 2)
+
+        if search and search.strip():
+            q_low = search.strip().lower()
+            if not (
+                q_low in (emp.full_name or "").lower()
+                or q_low in (emp.employee_code or "").lower()
+                or q_low in (rec.customer_name or "").lower()
+                or q_low in (rec.phone_number or "").lower()
+                or q_low in s_name.lower()
+            ):
+                continue
+
+        if emp.id in emp_stats:
+            st = emp_stats[emp.id]
+            st["schemes_count"] += 1
+            st["total_amount"] += amt
+            st["scheme_points"] += pts
+            if "DREAMS" in s_name.upper():
+                st["dreams_count"] += 1
+            elif "AMBARI" in s_name.upper():
+                st["ambari_count"] += 1
+            elif "NIDHI" in s_name.upper():
+                st["nidhi_count"] += 1
+
+        entries.append({
+            "id": rec.id,
+            "record_date": rec.record_date.isoformat() if rec.record_date else None,
+            "employee_id": emp.id,
+            "employee_name": emp.full_name,
+            "employee_code": emp.employee_code,
+            "branch_name": b_name,
+            "customer_name": rec.customer_name or "Customer",
+            "phone_number": rec.phone_number or "",
+            "scheme_name": s_name,
+            "scheme_amount": round(amt, 2),
+            "scheme_points": pts,
+            "notes": rec.notes or "",
+        })
+
+    emp_rows = list(emp_stats.values())
+    if search and search.strip():
+        q_low = search.strip().lower()
+        emp_rows = [
+            r for r in emp_rows
+            if r["schemes_count"] > 0
+            or q_low in (r["full_name"] or "").lower()
+            or q_low in (r["employee_code"] or "").lower()
+        ]
+
+    for r in emp_rows:
+        r["total_amount"] = round(r["total_amount"], 2)
+
+    emp_rows.sort(key=lambda r: (r["schemes_count"], r["total_amount"]), reverse=True)
+
+    summary = {
+        "total_schemes_closed": len(entries),
+        "total_scheme_amount": round(sum(e["scheme_amount"] for e in entries), 2),
+        "total_scheme_points": sum(e["scheme_points"] for e in entries),
+        "dreams_count": sum(1 for e in entries if "DREAMS" in e["scheme_name"].upper()),
+        "ambari_count": sum(1 for e in entries if "AMBARI" in e["scheme_name"].upper()),
+        "nidhi_count": sum(1 for e in entries if "NIDHI" in e["scheme_name"].upper()),
+    }
+
+    return {"summary": summary, "employees": emp_rows, "entries": entries}
 

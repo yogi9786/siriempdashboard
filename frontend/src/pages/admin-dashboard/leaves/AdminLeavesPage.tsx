@@ -57,6 +57,8 @@ export const AdminLeavesPage: React.FC = () => {
   const [search, setSearch] = useState<string>('');
 
   const [rejectTarget, setRejectTarget] = useState<AdminLeaveItem | null>(null);
+  const [approveTarget, setApproveTarget] = useState<AdminLeaveItem | null>(null);
+  const [approveNote, setApproveNote] = useState('');
   const [rejectReason, setRejectReason] = useState<string>('');
   const [pendingAssign, setPendingAssign] = useState<{
     leaveId: number;
@@ -103,12 +105,19 @@ export const AdminLeavesPage: React.FC = () => {
     };
   }, [assignedFilter]);
 
-  const handleApprove = async (leave: AdminLeaveItem) => {
+  const handleApproveSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!approveTarget) return;
     try {
       setIsProcessing(true);
-      await api.post(`/api/v1/admin/leaves/${leave.id}/review`, { status: 'APPROVED' });
-      success(`Leave request for ${leave.employee_name} approved.`);
+      await api.post(`/api/v1/admin/leaves/${approveTarget.id}/review`, {
+        status: 'APPROVED',
+        notes: approveNote.trim(),
+      });
+      success(`Leave request for ${approveTarget.employee_name} approved.`);
       window.dispatchEvent(new Event('admin-notifications-refresh'));
+      setApproveTarget(null);
+      setApproveNote('');
       fetchLeaves();
     } catch (err: any) {
       toastError(err?.response?.data?.detail || 'Failed to approve leave request.');
@@ -299,7 +308,10 @@ export const AdminLeavesPage: React.FC = () => {
                 {isPending && req.can_review && (
                   <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F0ECE1]">
                     <button
-                      onClick={() => handleApprove(req)}
+                      onClick={() => {
+                        setApproveTarget(req);
+                        setApproveNote('');
+                      }}
                       disabled={isProcessing}
                       className="px-3 py-1.5 rounded-xl bg-[#21845F] hover:bg-[#1A6B4C] text-white text-xs font-bold cursor-pointer"
                     >
@@ -426,7 +438,10 @@ export const AdminLeavesPage: React.FC = () => {
                           req.can_review ? (
                             <div className="flex items-center justify-end gap-1.5 flex-wrap">
                               <button
-                                onClick={() => handleApprove(req)}
+                                onClick={() => {
+                        setApproveTarget(req);
+                        setApproveNote('');
+                      }}
                                 disabled={isProcessing}
                                 className="px-2.5 py-1 rounded-lg bg-[#21845F] hover:bg-[#1A6B4C] text-white text-[11px] font-bold cursor-pointer"
                               >
@@ -462,6 +477,45 @@ export const AdminLeavesPage: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {approveTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 className="font-bold text-base text-[#1D1D1B]">Approve Leave Request</h3>
+            <p className="text-xs text-[#6B6559]">
+              For {approveTarget.employee_name} ({approveTarget.leave_type})
+            </p>
+            <form onSubmit={handleApproveSubmit} className="space-y-4">
+              <textarea
+                rows={3}
+                value={approveNote}
+                onChange={(e) => setApproveNote(e.target.value)}
+                placeholder="Optional approval note..."
+                className="w-full p-3 text-xs border border-[#E4DFD4] rounded-xl focus:outline-none focus:border-emerald-600"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApproveTarget(null);
+                    setApproveNote('');
+                  }}
+                  className="px-4 py-2 text-xs font-bold text-[#5E5A52] bg-[#FAF8F3] rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isProcessing}
+                  className="px-4 py-2 text-xs font-bold text-white bg-[#21845F] hover:bg-[#196B4C] rounded-xl cursor-pointer"
+                >
+                  {isProcessing ? 'Approving...' : 'Confirm Approval'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {rejectTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">

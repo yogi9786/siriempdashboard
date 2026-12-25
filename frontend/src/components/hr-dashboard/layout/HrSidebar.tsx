@@ -17,9 +17,11 @@ import {
   TrendingUp,
   Trophy,
   ClipboardList,
+  KeyRound,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { SignOutConfirmModal } from '../../shared/auth/SignOutConfirmModal';
+import { HrChangePasswordModal } from './HrChangePasswordModal';
 import logoImg from '../../../assets/siri samruddhi logo.png';
 import api from '../../../api/client';
 
@@ -36,6 +38,7 @@ export const HrSidebar: React.FC<HrSidebarProps> = ({ onCloseMobile }) => {
     location.pathname.startsWith('/hr/employees')
   );
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
   const [branchCounts, setBranchCounts] = useState<Record<string, number>>({});
   const [pendingLeavesCount, setPendingLeavesCount] = useState<number>(0);
 
@@ -405,6 +408,64 @@ export const HrSidebar: React.FC<HrSidebarProps> = ({ onCloseMobile }) => {
           )}
         </NavLink>
 
+        {/* 6b. Employee Sales Report */}
+        <NavLink
+          to="/hr/sales-report"
+          onClick={onCloseMobile}
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 relative group ${
+              isActive
+                ? 'bg-[#064E3B]/70 text-[#D1FAE5] font-bold border-l-[3px] border-l-[#10B981] border border-[#059669]/40 shadow-xs pl-2.5'
+                : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <div
+                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  isActive
+                    ? 'bg-[#065F46] text-[#6EE7B7] border border-[#10B981]/50 shadow-2xs'
+                    : 'bg-[#27272A] text-[#34D399] group-hover:bg-[#3F3F46]'
+                }`}
+              >
+                <TrendingUp className="w-3.5 h-3.5" />
+              </div>
+              <span className="truncate">Sales Report</span>
+              {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#34D399] ml-auto" />}
+            </>
+          )}
+        </NavLink>
+
+        {/* 6c. Employee Schemes Report */}
+        <NavLink
+          to="/hr/schemes-report"
+          onClick={onCloseMobile}
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 relative group ${
+              isActive
+                ? 'bg-[#78350F]/60 text-[#FEF3C7] font-bold border-l-[3px] border-l-[#F59E0B] border border-[#D97706]/40 shadow-xs pl-2.5'
+                : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <div
+                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  isActive
+                    ? 'bg-[#92400E] text-[#FDE68A] border border-[#F59E0B]/50 shadow-2xs'
+                    : 'bg-[#27272A] text-[#FBBF24] group-hover:bg-[#3F3F46]'
+                }`}
+              >
+                <Trophy className="w-3.5 h-3.5" />
+              </div>
+              <span className="truncate">Schemes Report</span>
+              {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] ml-auto" />}
+            </>
+          )}
+        </NavLink>
+
         {/* 7. Employee Leave Requests */}
         <NavLink
           to="/hr/leaves"
@@ -445,22 +506,38 @@ export const HrSidebar: React.FC<HrSidebarProps> = ({ onCloseMobile }) => {
         </NavLink>
       </nav>
 
-      {/* User Footer & Logout */}
+      {/* User Footer, Change Password & Logout */}
       <div className="p-3 border-t border-[#27272A] bg-black">
         <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-white/5 border border-white/10">
           <div className="min-w-0">
             <p className="text-xs font-bold text-white truncate">{user?.full_name || 'HR Manager'}</p>
             <p className="text-[10px] text-[#A1A1AA] truncate font-mono">Role: HR Admin</p>
           </div>
-          <button
-            onClick={() => setShowLogoutConfirm(true)}
-            className="p-1.5 text-[#A1A1AA] hover:text-red-400 hover:bg-white/5 rounded-lg transition-colors cursor-pointer"
-            title="Sign Out"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowChangePassword(true)}
+              className="p-1.5 text-[#A1A1AA] hover:text-[#F5C563] hover:bg-white/5 rounded-lg transition-colors cursor-pointer"
+              title="Change Password"
+            >
+              <KeyRound className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowLogoutConfirm(true)}
+              className="p-1.5 text-[#A1A1AA] hover:text-red-400 hover:bg-white/5 rounded-lg transition-colors cursor-pointer"
+              title="Sign Out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
+
+      <HrChangePasswordModal
+        isOpen={showChangePassword}
+        onClose={() => setShowChangePassword(false)}
+      />
 
       <SignOutConfirmModal
         isOpen={showLogoutConfirm}

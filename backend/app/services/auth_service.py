@@ -310,6 +310,8 @@ def sync_managers_from_env(db: Session):
             .first()
         )
         hashed_hr_pwd = get_password_hash(hr_pwd)
+        hr_pwd_customized = bool(existing_hr and existing_hr.manager_code == "HR_PWD_CUSTOM")
+
         if not existing_hr:
             new_hr = User(
                 branch_id=default_branch_id,
@@ -327,7 +329,8 @@ def sync_managers_from_env(db: Session):
             existing_hr.full_name = hr_name_clean
             existing_hr.username = hr_user_clean
             existing_hr.email = hr_email_val
-            existing_hr.hashed_password = hashed_hr_pwd
+            if not hr_pwd_customized:
+                existing_hr.hashed_password = hashed_hr_pwd
             existing_hr.role = "HR"
             existing_hr.is_active = True
             db.commit()
@@ -403,9 +406,10 @@ class AuthService:
             target_role = "HR"
             full_name = db_user.full_name if db_user else hr_env_name
             email_val = (db_user.email if db_user else None) or hr_env_email
-            if hmac.compare_digest(password_cleaned.encode("utf-8"), hr_env_pwd.encode("utf-8")):
+            hr_customized = bool(db_user and db_user.manager_code == "HR_PWD_CUSTOM")
+            if db_user and db_user.hashed_password and verify_password(password_cleaned, db_user.hashed_password):
                 is_valid = True
-            elif db_user and db_user.hashed_password and verify_password(password_cleaned, db_user.hashed_password):
+            elif not hr_customized and hmac.compare_digest(password_cleaned.encode("utf-8"), hr_env_pwd.encode("utf-8")):
                 is_valid = True
 
         if not is_valid:

@@ -1110,10 +1110,11 @@ def review_branch_leave(
         req.status = decision
         req.reviewed_by_id = current_manager.id
         req.reviewed_by_name = f"Manager ({current_manager.full_name})"
+        note_clean = (payload.get("rejection_reason") or payload.get("notes") or "").strip()
         if decision == "REJECTED":
-            req.rejection_reason = (payload.get("rejection_reason") or payload.get("notes") or "").strip() or "Leave request declined by branch manager."
+            req.rejection_reason = note_clean or "Leave request declined by branch manager."
         else:
-            req.rejection_reason = None
+            req.rejection_reason = note_clean or None
         req.updated_at = datetime.now(timezone.utc)
 
         commit_or_rollback(db, "Failed to update leave request.")

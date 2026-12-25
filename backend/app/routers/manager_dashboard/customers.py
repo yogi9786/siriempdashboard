@@ -969,13 +969,16 @@ def update_report_followup_by_manager(
 # -------------------------------------------------------------------------
 # Branch Manager Pending Leaves Review
 # -------------------------------------------------------------------------
-@router.get("/leaves/assignees", summary="List valid assignees (Admin, HR, all Managers) for leave requests")
+@router.get("/leaves/assignees", summary="List valid assignees (HR, Managers) for manager leave requests")
 def get_branch_leave_assignees(
     current_manager: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
     from backend.app.services.leave_service import list_leave_assignees
-    return list_leave_assignees(db)
+    return [
+        a for a in list_leave_assignees(db)
+        if str(a.get("role") or "").upper() not in ("ADMIN", "SUPER_ADMIN")
+    ]
 
 
 @router.get("/leaves/pending", summary="List pending employee leave requests for manager's branch or assigned to this manager")

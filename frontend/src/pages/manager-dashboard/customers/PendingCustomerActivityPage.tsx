@@ -1584,7 +1584,12 @@ export const PendingCustomerActivityPage: React.FC = () => {
                               >
                                 <option value="">Assign...</option>
                                 {leaveAssignees
-                                  .filter((a) => a.role !== 'MANAGER' || (a as any).branch_id === req.branch_id)
+                                  .filter(
+                                    (a) =>
+                                      a.role !== 'ADMIN' &&
+                                      a.role !== 'SUPER_ADMIN' &&
+                                      (a.role !== 'MANAGER' || (a as any).branch_id === req.branch_id)
+                                  )
                                   .map((a) => (
                                     <option key={`${a.role}-${a.user_id ?? 'none'}`} value={`${a.role}::${a.user_id ?? 'null'}`}>
                                       {a.label}

@@ -909,6 +909,14 @@ export const ShowroomCustomerLogPage: React.FC = () => {
         employeesList={employees}
       />
 
+      {/* Customer Activity View Modal */}
+      <CustomerActivityViewModal
+        isOpen={!!viewingActivity}
+        onClose={() => setViewingActivity(null)}
+        activity={viewingActivity}
+        onFollowUpUpdated={fetchData}
+      />
+
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog
         isOpen={!!deleteTarget}

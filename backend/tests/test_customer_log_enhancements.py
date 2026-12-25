@@ -246,3 +246,54 @@ def test_hr_reports_leave_approval_note_and_password_change(client, hr_auth_head
         headers=new_hdrs,
     )
     assert restore.status_code == 200, restore.text
+
+
+def test_today_production_endpoints(client, employee_auth_headers, manager_auth_headers):
+    from backend.app.core.config import settings
+
+    # 1. Employee self-service profile edit (PUT /api/v1/employee/profile)
+    perf_before = client.get("/api/v1/employee/performance", headers=employee_auth_headers)
+    assert perf_before.status_code == 200, perf_before.text
+    orig_emp = perf_before.json()["employee"]
+
+    upd = client.put(
+        "/api/v1/employee/profile",
+        json={"full_name": orig_emp["full_name"], "phone": "9998887776", "email": "emp.updated@example.com"},
+        headers=employee_auth_headers,
+    )
+    assert upd.status_code == 200, upd.text
+    assert upd.json()["phone"] == "9998887776"
+    assert upd.json()["email"] == "emp.updated@example.com"
+
+    # Restore original phone/email
+    client.put(
+        "/api/v1/employee/profile",
+        json={"full_name": orig_emp["full_name"], "phone": orig_emp.get("phone") or "", "email": orig_emp.get("email") or ""},
+        headers=employee_auth_headers,
+    )
+
+    # 2. Manager Outdoor Database & Leave Assignees (no Admin in Manager portal)
+    odb = client.get("/api/v1/outdoor-marketing/database", headers=manager_auth_headers)
+    assert odb.status_code == 200, odb.text
+    assert "summary" in odb.json() and "duties" in odb.json() and "customers" in odb.json()
+
+    assignees = client.get("/api/v1/customers/leaves/assignees", headers=manager_auth_headers)
+    assert assignees.status_code == 200, assignees.text
+    roles = {str(a.get("role") or "").upper() for a in assignees.json()}
+    assert "ADMIN" not in roles and "SUPER_ADMIN" not in roles
+
+    # 3. Developer Portal Customer List & WhatsApp Templates
+    dev_login = client.post(
+        "/api/v1/developer/auth/login",
+        json={"username": settings.DEVELOPER_USERNAME, "password": settings.DEVELOPER_PASSWORD},
+    )
+    assert dev_login.status_code == 200, dev_login.text
+    dev_hdrs = {"Authorization": f"Bearer {dev_login.json()['access_token']}"}
+
+    dev_cust = client.get("/api/v1/developer/customers", headers=dev_hdrs)
+    assert dev_cust.status_code == 200, dev_cust.text
+    assert "items" in dev_cust.json() and "branches" in dev_cust.json()
+
+    dev_wa = client.get("/api/v1/whatsapp/templates", headers=dev_hdrs)
+    assert dev_wa.status_code == 200, dev_wa.text
+    assert isinstance(dev_wa.json(), list)

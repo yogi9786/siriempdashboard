@@ -426,33 +426,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
           )}
         </NavLink>
 
-        {/* 5. Daily Forms & Closing Sheets (Amber Terracotta on Dark Grey) */}
-        <NavLink
-          to="/gallery"
-          onClick={onCloseMobile}
-          className={({ isActive }) =>
-            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 group ${isActive
-              ? 'bg-[#7C2D12]/60 text-[#FFEDD5] font-bold border-l-[3px] border-l-[#F97316] border border-[#EA580C]/40 shadow-xs pl-2.5'
-              : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
-            }`
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${isActive
-                  ? 'bg-[#9A3412] text-[#FED7AA] border border-[#F97316]/40 shadow-2xs'
-                  : 'bg-[#27272A] text-[#FB923C] group-hover:bg-[#3F3F46]'
-                }`}>
-                <FileText className="w-3.5 h-3.5" />
-              </div>
-              <span>Daily Closing & Forms</span>
-              {isActive && (
-                <div className="w-1.5 h-1.5 rounded-full bg-[#FB923C] ml-auto" />
-              )}
-            </>
-          )}
-        </NavLink>
-
         {/* 7. Customers Section (Royal Cyan/Blue on Dark Grey - At the very last position) */}
         <NavLink
           to="/customers"

@@ -1260,43 +1260,40 @@ export const PendingCustomerActivityPage: React.FC = () => {
               <table className="w-full min-w-[850px] text-left text-xs text-[#1D1D1B] border-collapse">
               <thead className="bg-black text-white uppercase font-bold text-[11px] tracking-wider border-b border-[#27272A]">
                 <tr className="divide-x divide-[#27272A]">
-                  <th className="px-4 py-3.5">Activity Date</th>
-                  <th className="px-4 py-3.5">Submitted By Staff</th>
-                  <th className="px-4 py-3.5">Customer Details</th>
-                  <th className="px-4 py-3.5">Interaction & Value</th>
-                  <th className="px-4 py-3.5">Status & Tags</th>
-                  <th className="px-4 py-3.5">Approval Status</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Activity Date</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Submitted By Staff</th>
+                  <th className="px-4 py-3.5">Customer</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Outcome &amp; Value</th>
+                  <th className="px-4 py-3.5 whitespace-nowrap">Approval Status</th>
+                  <th className="px-4 py-3.5 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#D6D0C4]">
                 {filteredActivities.map((act) => {
-                  const subrecords = getSubrecordDetails(act.breakdown);
                   const isPending = act.approval_status === 'PENDING';
                   const isApproved = act.approval_status === 'APPROVED';
                   const isRejected = act.approval_status === 'REJECTED';
-                  const waQueued = hasQueuedWhatsapp(act);
 
                   return (
                     <tr
                       key={act.id}
-                      className="divide-x divide-[#E6E1D6] align-top hover:bg-[#FAF9F5] transition-colors group"
+                      className="divide-x divide-[#E6E1D6] align-middle hover:bg-[#FAF9F5] transition-colors group"
                     >
                       {/* Date */}
-                      <td className="px-4 py-3.5 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          <Calendar className="w-3.5 h-3.5 text-[#9A782F]" />
+                          <Calendar className="w-3.5 h-3.5 text-[#9A782F] shrink-0" />
                           <span className="font-bold text-[#1D1D1B]">
                             {act.activity_date || 'Today'}
                           </span>
                         </div>
-                        <span className="text-[10px] text-[#8A8479] ml-5">
+                        <span className="text-[10px] font-mono text-[#8A8479] ml-5">
                           ID: #{act.id}
                         </span>
                       </td>
 
                       {/* Submitted By */}
-                      <td className="px-4 py-3.5 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <div className="flex items-center gap-2.5">
                           <div className="w-7 h-7 rounded-full bg-[#EDF2F7] border border-[#C5D5E6] flex items-center justify-center text-[#536B8A] font-bold text-xs shrink-0">
                             {act.employee_name?.charAt(0) || 'E'}
@@ -1305,196 +1302,43 @@ export const PendingCustomerActivityPage: React.FC = () => {
                             <div className="font-bold text-[#1D1D1B] group-hover:text-[#9A782F] transition-colors">
                               {act.employee_name || 'Showroom Employee'}
                             </div>
-                            <div className="flex items-center gap-1.5 mt-0.5">
-                              <span className="text-[10px] font-mono bg-[#FAF8F3] px-1.5 py-0.2 rounded-sm text-[#6B6559] border border-[#E4DFD4]">
-                                {act.employee_code || `EMP-${act.employee_id}`}
-                              </span>
-                              <span className="text-[9px] text-[#8A8479] uppercase font-semibold">
-                                Staff
-                              </span>
-                            </div>
+                            <span className="text-[10px] font-mono text-[#6B6559]">
+                              {act.employee_code || `EMP-${act.employee_id}`}
+                            </span>
                           </div>
                         </div>
                       </td>
 
-                      {/* Customer Details */}
-                      <td className="px-4 py-3.5">
+                      {/* Customer (Concise — click View for full details) */}
+                      <td className="px-4 py-3">
                         <div className="font-bold text-[#1D1D1B] flex items-center gap-1.5">
-                          <User className="w-3.5 h-3.5 text-[#536B8A]" />
-                          <span>{act.customer_name || 'Walk-in Customer'}</span>
+                          <User className="w-3.5 h-3.5 text-[#536B8A] shrink-0" />
+                          <span className="truncate max-w-[180px]">{act.customer_name || 'Walk-in Customer'}</span>
                         </div>
-                        {act.phone_number ? (
-                          <div className="flex items-center gap-1.5 text-[11px] text-[#536B8A] mt-1 font-mono font-semibold flex-wrap">
-                            <Phone className="w-3 h-3 text-[#8A8479]" />
-                            <span>{act.phone_number}</span>
-                            {act.whatsapp_number && (
-                              <span className="text-[10px] text-[#1E7E34]">• WA: {act.whatsapp_number}</span>
-                            )}
-                          </div>
-                        ) : act.whatsapp_number ? (
-                          <div className="text-[11px] text-[#1E7E34] mt-1 font-mono font-semibold">
-                            WA: {act.whatsapp_number}
-                          </div>
-                        ) : (
-                          <div className="text-[11px] text-[#8A8479] italic mt-0.5">
-                            No phone provided
-                          </div>
-                        )}
-                        {act.visit_source && (
-                          <div className="text-[10px] text-[#7E22CE] font-semibold mt-0.5">
-                            Source: {act.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : act.visit_source}
-                          </div>
-                        )}
-                        {(act.dob || act.anniversary) && (
-                          <div className="flex items-center gap-2 mt-1 text-[10px] text-[#B97855] font-medium">
-                            {act.dob && (
-                              <span className="flex items-center gap-0.5">
-                                <Gift className="w-2.5 h-2.5" /> DOB: {act.dob}
-                              </span>
-                            )}
-                            {act.anniversary && <span>Anniv: {act.anniversary}</span>}
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Interaction & Value */}
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-[#1D1D1B]">
-                            {act.customers_count || 1} Customer{(act.customers_count || 1) > 1 ? 's' : ''}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1 font-bold text-[#23815F] mt-0.5 text-xs">
-                          <IndianRupee className="w-3 h-3 text-[#23815F]" />
-                          <span>
-                            {(act.product_value || 0).toLocaleString('en-IN', {
-                              minimumFractionDigits: 0,
-                            })}
-                          </span>
+                        <div className="text-[11px] font-mono text-[#536B8A] mt-0.5">
+                          {act.phone_number || act.whatsapp_number || 'No phone'}
                         </div>
                       </td>
 
-                      {/* Status & Tags */}
-                      <td className="px-4 py-3.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {isOutdoorActivity(act) && (
-                            <span className="whitespace-nowrap shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F4EE] text-[#1B694C] border border-[#A7F3D0] text-[10px] font-bold shadow-2xs">
-                              <Compass className="w-3 h-3 text-[#1B694C]" />
-                              <span>Outdoor Marketing</span>
+                      {/* Outcome & Value */}
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <div className="flex flex-col items-start gap-1">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border leading-none ${getStatusBadgeStyle(
+                              act.status
+                            )}`}
+                          >
+                            {act.status === 'Walkin' ? 'Window Shopping' : (act.status || 'Window Shopping')}
+                          </span>
+                          <div className="flex items-center gap-0.5 font-bold font-mono text-[#23815F] text-xs">
+                            <IndianRupee className="w-3 h-3 text-[#23815F]" />
+                            <span>
+                              {(act.product_value || 0).toLocaleString('en-IN', {
+                                minimumFractionDigits: 0,
+                              })}
                             </span>
-                          )}
-                          {(!isOutdoorActivity(act) || (act.status && act.status !== 'Outdoor Marketing')) && (
-                            <span
-                              style={{ whiteSpace: 'nowrap' }}
-                              className={`whitespace-nowrap shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border select-none leading-none ${getStatusBadgeStyle(
-                                act.status
-                              )}`}
-                            >
-                              {act.status === 'Walkin' ? 'Window Shopping' : (act.status || 'Window Shopping')}
-                            </span>
-                          )}
-
-                          {subrecords.noteNotificationDate && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] text-[9px] font-bold">
-                              <Calendar className="w-2.5 h-2.5 text-[#2563EB]" />
-                              <span>Reminder: {subrecords.noteNotificationDate}</span>
-                            </span>
-                          )}
-
-                          {waQueued && (
-                            <span
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F8EE] text-[#1E7E34] border border-[#A6E7B9] text-[10px] font-bold shadow-2xs"
-                              title="Employee requested WhatsApp message to be sent once approved"
-                            >
-                              <WhatsAppIcon className="w-3 h-3 text-[#25D366]" />
-                              <span>WhatsApp on Approval</span>
-                            </span>
-                          )}
-
-                          {subrecords.hasScheme && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#FDF6E2] text-[#9A782F] border border-[#DFCFA6] text-[9px] font-bold">
-                              <Award className="w-2.5 h-2.5" />
-                              Scheme
-                            </span>
-                          )}
-
-                          {subrecords.hasReview && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] text-[9px] font-bold">
-                              <Star className="w-2.5 h-2.5 text-[#F59E0B] fill-[#F59E0B]" />
-                              Review
-                            </span>
-                          )}
-                          {subrecords.hasVideoReview && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#F3E8FF] text-[#7E22CE] border border-[#D8B4FE] text-[9px] font-bold">
-                              <Video className="w-2.5 h-2.5 text-[#7E22CE]" />
-                              {subrecords.videosCount} Video(s) • +{subrecords.videosCount * 5} Pts
-                            </span>
-                          )}
-                          {subrecords.productId && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#FAF5FF] text-[#7E22CE] border border-[#E9D5FF] text-[9.5px] font-mono font-bold">
-                              <Sparkles className="w-2.5 h-2.5 text-[#D97706]" />
-                              <span>Tag: {subrecords.productId}</span>
-                              {(() => {
-                                const meta = productMetaMap[subrecords.productId];
-                                const label = formatProductLabel(
-                                  subrecords.productName || meta?.itemName,
-                                  subrecords.productCategory || meta?.category,
-                                  subrecords.productType || meta?.itemType
-                                );
-                                return label ? (
-                                  <span className="font-sans font-bold text-[#1D1D1B] truncate max-w-[170px]" title={label}>
-                                    • {label}
-                                  </span>
-                                ) : null;
-                              })()}
-                            </span>
-                          )}
-                          {subrecords.primaryPhoto && (
-                            <button
-                              type="button"
-                              onClick={() => setViewProofUrl(getMediaUrl(subrecords.primaryPhoto))}
-                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#E8F4EE] text-[#166534] border border-[#A7F3D0] text-[9.5px] font-bold cursor-pointer hover:bg-[#D1FAE5] shadow-2xs"
-                              title="Click to view attached photo proof"
-                            >
-                              <img
-                                src={getMediaUrl(subrecords.primaryPhoto)}
-                                alt="Proof"
-                                loading="lazy"
-                                className="w-4 h-4 rounded object-cover border border-[#86EFAC]"
-                              />
-                              <span>Photo{subrecords.allPhotos.length > 1 ? ` (${subrecords.allPhotos.length})` : ''}</span>
-                            </button>
-                          )}
-
-                          {subrecords.hasFeedback && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#F5EDF1] text-[#6B4657] border border-[#E5CFDB] text-[9px] font-bold">
-                              <MessageSquareHeart className="w-2.5 h-2.5" />
-                              {subrecords.feedbackRating}★
-                            </span>
-                          )}
+                          </div>
                         </div>
-
-                        {(() => {
-                          let displayNote = (act.notes || '').trim();
-                          if (!displayNote && act.breakdown) {
-                            try {
-                              const parsed = JSON.parse(act.breakdown);
-                              if (Array.isArray(parsed)) {
-                                displayNote = parsed
-                                  .map((c: any) => (c?.notes || '').trim())
-                                  .filter(Boolean)
-                                  .join(' | ');
-                              }
-                            } catch {
-                              // ignore
-                            }
-                          }
-                          return displayNote ? (
-                            <div className="mt-1 max-w-xs">
-                              <ActivityNotesDisplay notes={displayNote} truncate />
-                            </div>
-                          ) : null;
-                        })()}
                       </td>
 
                       {/* Approval Status Badge */}
@@ -1592,22 +1436,6 @@ export const PendingCustomerActivityPage: React.FC = () => {
                                 >
                                   <XCircle className="w-3.5 h-3.5" />
                                   <span>Reject</span>
-                                </button>
-
-                                <button
-                                  onClick={() =>
-                                    setPendingAssign({
-                                      kind: 'activity',
-                                      id: act.id,
-                                      value: 'ADMIN::null',
-                                      targetLabel: 'Admin (Super Admin)',
-                                      subjectLabel: act.customer_name || 'Customer Log',
-                                    })
-                                  }
-                                  className="px-2.5 py-1.5 rounded-xl bg-[#F3E8FF] hover:bg-[#E9D5FF] border border-[#D8B4FE] text-[#7E22CE] text-xs font-bold cursor-pointer whitespace-nowrap"
-                                  title="Assign to Admin"
-                                >
-                                  Assign to Admin
                                 </button>
                               </>
                             )}

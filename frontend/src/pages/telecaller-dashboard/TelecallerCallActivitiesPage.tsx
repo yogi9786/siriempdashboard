@@ -295,28 +295,17 @@ export const TelecallerCallActivitiesPage: React.FC = () => {
                     </td>
                     <td className="px-3 py-2.5 font-mono text-[#5E5A52]">{c.activity_date}</td>
                     <td className="px-3 py-2.5 font-bold text-[#1D1D1B]">
-                      <div>{c.customer_name}</div>
-                      {c.notes && (
-                        <div className="text-[10px] font-normal italic text-[#5E5A52] max-w-[220px] truncate" title={c.notes}>
-                          Note: {c.notes}
-                        </div>
-                      )}
+                      {c.customer_name}
                     </td>
                     <td className="px-3 py-2.5 font-mono">
-                      <div>{c.phone_number || '—'}</div>
-                      {c.whatsapp_number && <div className="text-[10px] text-[#21845F]">WA: {c.whatsapp_number}</div>}
+                      {c.phone_number || c.whatsapp_number || '—'}
                     </td>
                     <td className="px-3 py-2.5">
                       <span className="font-bold text-[#7E22CE]">{c.branch_name}</span>
                       <div className="text-[10px] text-[#5E5A52]">{c.staff_name}</div>
                     </td>
                     <td className="px-3 py-2.5">
-                      <div>{c.visit_source || '—'}</div>
-                      {(c as any).visit_source_note && (
-                        <div className="text-[10px] text-[#5E5A52]">
-                          {c.visit_source === 'Reference' ? 'Ref: ' : ''}{(c as any).visit_source_note}
-                        </div>
-                      )}
+                      {c.visit_source || '—'}
                     </td>
                     <td className="px-3 py-2.5 font-bold">{c.status}</td>
                   </tr>

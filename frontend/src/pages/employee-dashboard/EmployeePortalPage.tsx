@@ -2172,19 +2172,16 @@ export const EmployeePortalPage: React.FC = () => {
                     <table className="w-full text-left text-xs text-[#1D1D1B] border-collapse">
                     <thead className="bg-black text-white uppercase font-bold text-[11px] tracking-wider border-b border-[#27272A]">
                       <tr className="divide-x divide-[#27272A]">
-                        <th className="px-3.5 py-3.5 whitespace-nowrap">Visit Date</th>
-                        <th className="px-3.5 py-3.5">Customer & Contact</th>
-                        <th className="px-3.5 py-3.5">Outcome / Status</th>
-                        <th className="px-3.5 py-3.5 whitespace-nowrap">Product Value</th>
-                        <th className="px-3.5 py-3.5">Schemes & Engagements</th>
-                        <th className="px-3.5 py-3.5">Manager Approval</th>
-                        <th className="px-3.5 py-3.5">Notes</th>
-                        <th className="px-3.5 py-3.5 text-right whitespace-nowrap">Actions</th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">Visit Date</th>
+                        <th className="px-4 py-3.5">Customer &amp; Phone</th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">Outcome</th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">Value (₹)</th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">Manager Approval</th>
+                        <th className="px-4 py-3.5 text-right whitespace-nowrap">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#D6D0C4]">
                       {customerActivities.map((act) => {
-                        const subrecords = getSubrecordDetails(act.breakdown);
                         const isPending = act.approval_status === 'PENDING';
                         const isApproved = act.approval_status === 'APPROVED';
                         const isRejected = act.approval_status === 'REJECTED';
@@ -2192,7 +2189,7 @@ export const EmployeePortalPage: React.FC = () => {
                         return (
                           <tr
                             key={act.id}
-                            className={`divide-x divide-[#E6E1D6] align-top transition-colors ${
+                            className={`divide-x divide-[#E6E1D6] align-middle transition-colors ${
                               isApproved
                                 ? 'bg-[#F0FDF4]/55 hover:bg-[#DCFCE7]/55'
                                 : isRejected
@@ -2201,9 +2198,9 @@ export const EmployeePortalPage: React.FC = () => {
                             }`}
                           >
                             {/* Date */}
-                            <td className="px-4 py-3.5 whitespace-nowrap">
+                            <td className="px-4 py-3 whitespace-nowrap">
                               <div className="flex items-center gap-1.5 font-bold text-[#1D1D1B]">
-                                <Calendar className="w-3.5 h-3.5 text-[#526F91]" />
+                                <Calendar className="w-3.5 h-3.5 text-[#526F91] shrink-0" />
                                 <span>{act.activity_date}</span>
                               </div>
                               <span className="text-[10px] text-[#8A8479] ml-5 font-mono">
@@ -2211,86 +2208,43 @@ export const EmployeePortalPage: React.FC = () => {
                               </span>
                             </td>
 
-                            {/* Customer info */}
-                            <td className="px-4 py-3.5">
-                              <div className="font-bold text-[#1D1D1B] flex items-center gap-1.5 flex-wrap">
-                                <User className="w-3.5 h-3.5 text-[#B97855]" />
-                                <span>{act.customer_name || 'Walk-in Customer'}</span>
-                                {(act.customers_count || 1) > 1 && (
-                                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#EDF2F8] text-[#526F91] border border-[#C6D4E3] font-bold">
-                                    {act.customers_count} People
-                                  </span>
-                                )}
+                            {/* Customer info (concise — click View for full details) */}
+                            <td className="px-4 py-3">
+                              <div className="font-bold text-[#1D1D1B] flex items-center gap-1.5">
+                                <User className="w-3.5 h-3.5 text-[#B97855] shrink-0" />
+                                <span className="truncate max-w-[200px]">{act.customer_name || 'Walk-in Customer'}</span>
                               </div>
-                              {act.phone_number ? (
-                                <div className="flex items-center gap-1.5 text-[11px] text-[#6B6559] mt-1 font-mono flex-wrap">
-                                  <Phone className="w-3 h-3 text-[#8A8479]" />
-                                  <span>{act.phone_number}</span>
-                                  {act.whatsapp_number && (
-                                    <span className="text-[10px] text-[#1E7E34] font-semibold">• WA: {act.whatsapp_number}</span>
-                                  )}
-                                </div>
-                              ) : act.whatsapp_number ? (
-                                <div className="text-[11px] text-[#1E7E34] mt-1 font-mono font-semibold">
-                                  WA: {act.whatsapp_number}
-                                </div>
-                              ) : (
-                                <span className="text-[11px] text-[#8A8479] italic mt-0.5 block">
-                                  No phone provided
-                                </span>
-                              )}
-                              {act.visit_source && (
-                                <div className="text-[10px] text-[#7E22CE] font-semibold mt-0.5">
-                                  Source: {act.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : act.visit_source}
-                                </div>
-                              )}
-                              {(act.dob || act.anniversary) && (
-                                <div className="text-[10px] text-[#B97855] font-medium mt-1 flex items-center gap-2">
-                                  {act.dob && <span>DOB: {act.dob}</span>}
-                                  {act.anniversary && <span>Anniv: {act.anniversary}</span>}
-                                </div>
-                              )}
+                              <div className="text-[11px] text-[#6B6559] mt-0.5 font-mono">
+                                {act.phone_number || act.whatsapp_number || 'No phone'}
+                              </div>
                             </td>
 
                             {/* Outcome status */}
-                            <td className="px-4 py-3.5 whitespace-nowrap">
-                              <div className="flex flex-col gap-1 items-start">
-                                {isOutdoorActivity(act) && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F4EE] border border-[#A7F3D0] text-[#1B694C]">
-                                    <Compass className="w-3 h-3 text-[#1B694C]" />
-                                    <span>Outdoor Marketing</span>
-                                  </span>
-                                )}
-                                {(!isOutdoorActivity(act) || (act.status && act.status !== 'Outdoor Marketing')) && (
-                                  <span
-                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap inline-flex items-center shrink-0 ${
-                                      act.status === 'Sold'
-                                        ? 'bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]'
-                                        : act.status === 'Advance Paid'
-                                          ? 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]'
-                                          : act.status === 'Exchange'
-                                          ? 'bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]'
-                                          : act.status === 'In Hold / Follow Up'
-                                            ? 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]'
-                                            : act.status === 'Outdoor Marketing'
-                                              ? 'bg-[#E8F4EE] text-[#1B694C] border border-[#A7F3D0]'
-                                              : act.status === 'Walkin' || act.status === 'Window Shopping'
-                                                ? 'bg-[#F4F1EA] text-[#5E5A52] border border-[#E4DFD4]'
-                                                : 'bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA]'
-                                    }`}
-                                  >
-                                    {act.status === 'Walkin' ? 'Window Shopping' : (act.status || 'Window Shopping')}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="text-[10px] text-[#8A8479] mt-1 font-medium">
-                                {act.customers_count || 1} Person{(act.customers_count || 1) > 1 ? 's' : ''} Attended
-                              </div>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap inline-flex items-center shrink-0 ${
+                                  act.status === 'Sold'
+                                    ? 'bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]'
+                                    : act.status === 'Advance Paid'
+                                      ? 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]'
+                                      : act.status === 'Exchange'
+                                      ? 'bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]'
+                                      : act.status === 'In Hold / Follow Up'
+                                        ? 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]'
+                                        : act.status === 'Outdoor Marketing'
+                                          ? 'bg-[#E8F4EE] text-[#1B694C] border border-[#A7F3D0]'
+                                          : act.status === 'Walkin' || act.status === 'Window Shopping'
+                                            ? 'bg-[#F4F1EA] text-[#5E5A52] border border-[#E4DFD4]'
+                                            : 'bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA]'
+                                }`}
+                              >
+                                {act.status === 'Walkin' ? 'Window Shopping' : (act.status || 'Window Shopping')}
+                              </span>
                             </td>
 
                             {/* Product value */}
-                            <td className="px-4 py-3.5 whitespace-nowrap">
-                              <div className="flex items-center gap-1 font-bold text-[#21845F] text-sm font-mono">
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <div className="flex items-center gap-0.5 font-bold text-[#21845F] text-sm font-mono">
                                 <IndianRupee className="w-3.5 h-3.5" />
                                 <span>
                                   {(act.product_value || 0).toLocaleString('en-IN', {
@@ -2300,79 +2254,8 @@ export const EmployeePortalPage: React.FC = () => {
                               </div>
                             </td>
 
-                            {/* Special tags */}
-                            <td className="px-4 py-3.5">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                {subrecords.productId && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F4EEDC] text-[#7D6124] border border-[#DFCFA6] text-[10px] font-mono font-bold">
-                                    <Sparkles className="w-3 h-3 text-[#9A782F]" />
-                                    <span>Tag: {subrecords.productId}</span>
-                                    {subrecords.productName && (
-                                      <span className="font-sans font-extrabold text-[#1D1D1B] truncate max-w-[140px]">
-                                        • {subrecords.productName}
-                                      </span>
-                                    )}
-                                  </span>
-                                )}
-                                {subrecords.noteNotificationDate && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EDF2F8] text-[#3B5574] border border-[#C6D4E3] text-[10px] font-bold">
-                                    <Calendar className="w-3 h-3 text-[#526F91]" />
-                                    <span>Reminder: {subrecords.noteNotificationDate}</span>
-                                  </span>
-                                )}
-
-                                {subrecords.schemeReminderDate && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FAF1EC] text-[#9A5B39] border border-[#ECCFC0] text-[10px] font-bold">
-                                    <Clock className="w-3 h-3 text-[#B97855]" />
-                                    <span>Scheme Due: {subrecords.schemeReminderDate}</span>
-                                  </span>
-                                )}
-
-                                {subrecords.hasScheme && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F4EEDC] text-[#7D6124] border border-[#DFCFA6] text-[10px] font-bold">
-                                    <Award className="w-3 h-3 text-[#9A782F]" />
-                                    <span>{subrecords.schemePlan || 'Scheme'}</span>
-                                    {subrecords.schemeMonthly && (
-                                      <span className="font-mono"> (₹{subrecords.schemeMonthly})</span>
-                                    )}
-                                  </span>
-                                )}
-
-                                {subrecords.hasReview && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F4EEDC] text-[#7D6124] border border-[#DFCFA6] text-[10px] font-bold">
-                                    <Star className="w-3 h-3 text-[#B8943D] fill-[#B8943D]" />
-                                    <span>{subrecords.reviewRating}★ Review</span>
-                                  </span>
-                                )}
-
-                                {subrecords.hasFeedback && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5EDF1] text-[#6B4657] border border-[#E5CFDB] text-[10px] font-bold">
-                                    <MessageSquareHeart className="w-3 h-3 text-[#6B4657]" />
-                                    <span>Feedback ({subrecords.feedbackRating}★)</span>
-                                  </span>
-                                )}
-
-                                {subrecords.hasVideoReview && (
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#EDF2F8] text-[#3B5574] border border-[#C6D4E3] text-[10px] font-bold">
-                                    <Video className="w-3 h-3 text-[#526F91]" />
-                                    <span>{subrecords.videosCount} Video(s) • +{subrecords.videosCount * 5} Pts</span>
-                                  </span>
-                                )}
-
-                                {!subrecords.hasScheme &&
-                                  !subrecords.hasReview &&
-                                  !subrecords.hasFeedback &&
-                                  !subrecords.productId &&
-                                  !subrecords.noteNotificationDate && (
-                                    <span className="text-[11px] text-[#8A8479]">
-                                      {isOutdoorActivity(act) ? 'Outdoor Interaction' : 'Standard Window Shopping'}
-                                    </span>
-                                  )}
-                              </div>
-                            </td>
-
                             {/* Approval Status */}
-                            <td className="px-4 py-3.5 whitespace-nowrap">
+                            <td className="px-4 py-3 whitespace-nowrap">
                               {isPending && (
                                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FEFCE8] border border-[#FEF08A] text-[#854D0E] text-[11px] font-bold shadow-2xs">
                                   <Clock className="w-3.5 h-3.5 text-[#EAB308]" />
@@ -2386,33 +2269,9 @@ export const EmployeePortalPage: React.FC = () => {
                                 </div>
                               )}
                               {isRejected && (
-                                <div>
-                                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-[11px] font-bold shadow-2xs">
-                                    <XCircle className="w-3.5 h-3.5 text-[#EF4444]" />
-                                    <span>Rejected{act.reviewed_by_name ? ` by ${act.reviewed_by_name}` : ''}</span>
-                                  </div>
-                                  {act.rejection_reason && (
-                                    <p className="text-[10px] text-[#DC2626] mt-1 max-w-[150px] truncate" title={act.rejection_reason}>
-                                      Note: {act.rejection_reason}
-                                    </p>
-                                  )}
-                                </div>
-                              )}
-                            </td>
-
-                            {/* Notes */}
-                            <td className="px-4 py-3.5 max-w-xs">
-                              <ActivityNotesDisplay
-                                notes={act.notes}
-                                truncate
-                                emptyFallback={<span className="text-[11px] text-[#8A8479] italic">—</span>}
-                              />
-                              {act.has_report && (
-                                <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F5F3FF] border border-[#DDD6FE] text-[#6D28D9] text-[10px] font-bold">
-                                  <Sparkles className="w-2.5 h-2.5 shrink-0" />
-                                  <span>
-                                    Report{act.report_followup_date ? ` • Follow-up ${act.report_followup_date}` : ''}
-                                  </span>
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] text-[11px] font-bold shadow-2xs">
+                                  <XCircle className="w-3.5 h-3.5 text-[#EF4444]" />
+                                  <span>Rejected{act.reviewed_by_name ? ` by ${act.reviewed_by_name}` : ''}</span>
                                 </div>
                               )}
                             </td>

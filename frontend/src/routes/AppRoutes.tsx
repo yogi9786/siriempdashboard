@@ -110,13 +110,13 @@ export const AppRoutes: React.FC = () => {
             <Route path="/leave-requests" element={<ManagerLeavesPage />} />
             <Route path="/customers" element={<CustomerActivityPage />} />
             <Route path="/customer-activity" element={<Navigate to="/customer-logs" replace />} />
-            <Route path="/whatsapp" element={<WhatsAppTemplatesPage />} />
-            <Route path="/whatsapp-templates" element={<Navigate to="/whatsapp" replace />} />
+            <Route path="/whatsapp" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/whatsapp-templates" element={<Navigate to="/dashboard" replace />} />
             <Route path="/employees" element={<EmployeeListPage />} />
             <Route path="/employees/add" element={<EmployeeAddPage />} />
             <Route path="/employees/:id" element={<EmployeeDetailPage />} />
             <Route path="/attendance" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/gallery" element={<GalleryPage />} />
+            <Route path="/gallery" element={<Navigate to="/dashboard" replace />} />
             <Route path="/google-reviews" element={<GoogleReviewsPage />} />
             <Route path="/feedback-responses" element={<FeedbackFormResponsesPage />} />
             <Route path="/outdoor-marketing" element={<OutdoorMarketingPage />} />

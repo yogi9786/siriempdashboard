@@ -536,37 +536,15 @@ export const HrCustomersPage: React.FC = () => {
                         <span className="text-[10px] font-mono text-[#8A8479]">#{act.id}</span>
                       </td>
 
-                      {/* Customer */}
+                      {/* Customer (Concise — click View for full details) */}
                       <td className="px-5 py-3.5">
                         <div className="font-extrabold text-[#1D1D1B] text-sm">
                           {act.customer_name || 'Walk-in Customer'}
                         </div>
-                        {act.phone_number ? (
-                          <div className="text-[11px] font-mono text-[#536B8A] flex items-center gap-1 flex-wrap">
-                            <Phone className="w-3 h-3 text-[#21845F]" />
-                            <span>{act.phone_number}</span>
-                            {act.whatsapp_number && (
-                              <span className="text-[#1E7E34] font-semibold">• WA: {act.whatsapp_number}</span>
-                            )}
-                          </div>
-                        ) : act.whatsapp_number ? (
-                          <div className="text-[11px] font-mono text-[#1E7E34] font-semibold">
-                            WA: {act.whatsapp_number}
-                          </div>
-                        ) : (
-                          <span className="text-[10px] text-[#8A8479] italic">No phone provided</span>
-                        )}
-                        {(act.visit_source || act.visit_source_note) && (
-                          <div className="text-[10px] text-[#7E22CE] font-semibold mt-0.5">
-                            Source: {act.visit_source === 'Direct Walkin' ? 'Direct Walk-in' : (act.visit_source || '—')}
-                            {act.visit_source_note ? ` (${act.visit_source === 'Reference' ? 'Ref: ' : ''}${act.visit_source_note})` : ''}
-                          </div>
-                        )}
-                        {act.notes && (
-                          <div className="mt-0.5 max-w-[220px]">
-                            <ActivityNotesDisplay notes={act.notes} truncate prefix="Note:" />
-                          </div>
-                        )}
+                        <div className="text-[11px] font-mono text-[#536B8A] flex items-center gap-1 mt-0.5">
+                          <Phone className="w-3 h-3 text-[#21845F] shrink-0" />
+                          <span>{act.phone_number || act.whatsapp_number || 'No phone'}</span>
+                        </div>
                       </td>
 
                       {/* Branch */}

@@ -367,7 +367,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
   const { success, error: toastError } = useToast();
 
   const [selectedEmpId, setSelectedEmpId] = useState<number>(0);
-  const [customerCount, setCustomerCount] = useState<number>(defaultCustomerCount !== undefined ? defaultCustomerCount : 0);
+  const [customerCount, setCustomerCount] = useState<number>(defaultCustomerCount !== undefined ? defaultCustomerCount : 1);
   const [customerItems, setCustomerItems] = useState<CustomerDetailItem[]>([]);
   const [activityDate, setActivityDate] = useState<string>(
     new Date().toISOString().split('T')[0]
@@ -663,7 +663,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       const defaultEmp =
         employeeId || (employeesList.length > 0 ? employeesList[0].id : 0);
       setSelectedEmpId(defaultEmp);
-      const startCount = defaultCustomerCount !== undefined ? defaultCustomerCount : 0;
+      const startCount = defaultCustomerCount !== undefined ? defaultCustomerCount : 1;
       setCustomerCount(startCount);
       setActivityDate(new Date().toISOString().split('T')[0]);
       setOverallNotes('');

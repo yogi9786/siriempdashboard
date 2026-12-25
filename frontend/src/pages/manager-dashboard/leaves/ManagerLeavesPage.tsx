@@ -165,7 +165,10 @@ export const ManagerLeavesPage: React.FC = () => {
               <tbody className="divide-y divide-[#F0ECE1]">
                 {pendingLeaves.map((req) => {
                   const branchFilteredAssignees = leaveAssignees.filter(
-                    (a) => a.role !== 'MANAGER' || a.branch_id === req.branch_id
+                    (a) =>
+                      a.role !== 'ADMIN' &&
+                      a.role !== 'SUPER_ADMIN' &&
+                      (a.role !== 'MANAGER' || a.branch_id === req.branch_id)
                   );
                   return (
                     <tr key={req.id} className="hover:bg-[#FAF9F5]">

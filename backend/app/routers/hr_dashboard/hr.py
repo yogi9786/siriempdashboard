@@ -1527,6 +1527,7 @@ def _resolve_hr_date_bounds(
 @router.get("/sales-report", summary="Employee-wise sales & referrals report for HR")
 def get_hr_sales_report(
     branch_id: Optional[int] = Query(None),
+    employee_id: Optional[int] = Query(None),
     date_filter: Optional[str] = Query("all"),
     from_date: Optional[date] = Query(None),
     to_date: Optional[date] = Query(None),
@@ -1541,12 +1542,16 @@ def get_hr_sales_report(
     emp_q = db.query(Employee).filter(Employee.status == "active")
     if branch_id:
         emp_q = emp_q.filter(Employee.branch_id == branch_id)
+    if employee_id:
+        emp_q = emp_q.filter(Employee.id == employee_id)
     employees = emp_q.order_by(Employee.full_name.asc()).all()
     branches_map = {b.id: b.name for b in db.query(Branch).all()}
 
     act_q = db.query(CustomerActivity)
     if branch_id:
         act_q = act_q.filter(CustomerActivity.branch_id == branch_id)
+    if employee_id:
+        act_q = act_q.filter(CustomerActivity.employee_id == employee_id)
     if start_dt:
         act_q = act_q.filter(CustomerActivity.activity_date >= start_dt)
     if end_dt:
@@ -1628,13 +1633,13 @@ def get_hr_sales_report(
                 bucket["sales_items"].append({
                     "activity_id": act.id,
                     "activity_date": act.activity_date.isoformat() if act.activity_date else None,
-                    "customer_name": (item.get("name") or act.customer_name or "Customer").strip(),
-                    "phone_number": (item.get("phone") or item.get("whatsapp_number") or act.phone_number or "").strip(),
-                    "status": item.get("status") or act.status or "Sold",
-                    "product_id": (item.get("product_id") or getattr(act, "product_id", None) or "").strip(),
+                    "customer_name": str(item.get("name") or act.customer_name or "Customer").strip(),
+                    "phone_number": str(item.get("phone") or item.get("whatsapp_number") or act.phone_number or "").strip(),
+                    "status": str(item.get("status") or act.status or "Sold").strip(),
+                    "product_id": str(item.get("product_id") or getattr(act, "product_id", None) or "").strip(),
                     "product_value": round(val, 2),
                     "referred_to_other_counter": is_ref_other,
-                    "referred_counter_note": (item.get("referred_counter_note") or getattr(act, "referred_counter_note", None) or "").strip(),
+                    "referred_counter_note": str(item.get("referred_counter_note") or getattr(act, "referred_counter_note", None) or "").strip(),
                     "approval_status": act.approval_status or "PENDING",
                 })
 
@@ -1668,6 +1673,7 @@ def get_hr_sales_report(
 @router.get("/schemes-report", summary="Employee-wise jewellery schemes report for HR")
 def get_hr_schemes_report(
     branch_id: Optional[int] = Query(None),
+    employee_id: Optional[int] = Query(None),
     scheme_name: Optional[str] = Query(None),
     date_filter: Optional[str] = Query("all"),
     from_date: Optional[date] = Query(None),
@@ -1688,6 +1694,8 @@ def get_hr_schemes_report(
     emp_q = db.query(Employee).filter(Employee.status == "active")
     if branch_id:
         emp_q = emp_q.filter(Employee.branch_id == branch_id)
+    if employee_id:
+        emp_q = emp_q.filter(Employee.id == employee_id)
     employees = emp_q.order_by(Employee.full_name.asc()).all()
     emp_map = {e.id: e for e in employees}
     branches_map = {b.id: b.name for b in db.query(Branch).all()}
@@ -1695,6 +1703,8 @@ def get_hr_schemes_report(
     sch_q = db.query(SchemeRecord)
     if branch_id:
         sch_q = sch_q.filter(SchemeRecord.branch_id == branch_id)
+    if employee_id:
+        sch_q = sch_q.filter(SchemeRecord.employee_id == employee_id)
     if scheme_name and scheme_name.lower() != "all":
         sch_q = sch_q.filter(SchemeRecord.scheme_name == scheme_name)
     if start_dt:

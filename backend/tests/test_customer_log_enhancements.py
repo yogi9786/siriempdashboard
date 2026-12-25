@@ -167,18 +167,35 @@ def test_hr_reports_leave_approval_note_and_password_change(client, hr_auth_head
     assert rev.json()["status"] == "APPROVED"
     assert rev.json()["rejection_reason"] == "Approved - enjoy your leave"
 
-    # 2. HR Sales Report & Schemes Report
+    # 2. HR Sales Report & Schemes Report (including branch_id & employee_id filters)
     sales_rep = client.get("/api/v1/hr/sales-report", headers=hr_auth_headers)
     assert sales_rep.status_code == 200, sales_rep.text
     s_data = sales_rep.json()
     assert "summary" in s_data and "total_referred_to_other_sections" in s_data["summary"]
     assert isinstance(s_data["employees"], list)
+    if s_data["employees"]:
+        first_emp = s_data["employees"][0]
+        emp_filtered = client.get(
+            f"/api/v1/hr/sales-report?branch_id={first_emp['branch_id']}&employee_id={first_emp['employee_id']}",
+            headers=hr_auth_headers,
+        )
+        assert emp_filtered.status_code == 200, emp_filtered.text
+        ef_rows = emp_filtered.json()["employees"]
+        assert len(ef_rows) == 1 and ef_rows[0]["employee_id"] == first_emp["employee_id"]
 
     sch_rep = client.get("/api/v1/hr/schemes-report", headers=hr_auth_headers)
     assert sch_rep.status_code == 200, sch_rep.text
     sc_data = sch_rep.json()
     assert "summary" in sc_data and "total_schemes_closed" in sc_data["summary"]
     assert isinstance(sc_data["employees"], list) and isinstance(sc_data["entries"], list)
+    if sc_data["employees"]:
+        first_emp = sc_data["employees"][0]
+        sch_filtered = client.get(
+            f"/api/v1/hr/schemes-report?branch_id={first_emp['branch_id']}&employee_id={first_emp['employee_id']}",
+            headers=hr_auth_headers,
+        )
+        assert sch_filtered.status_code == 200, sch_filtered.text
+        assert len(sch_filtered.json()["employees"]) == 1
 
     # 3. HR Change Password
     old_pwd = settings.HR_PASSWORD

@@ -42,11 +42,21 @@ interface SchemeEntryRow {
   notes: string;
 }
 
+interface HrEmployeeOption {
+  id: number;
+  employee_code: string;
+  full_name: string;
+  branch_id: number;
+  branch_name: string;
+}
+
 export const HrSchemesReportPage: React.FC = () => {
   const { error: toastError } = useToast();
 
   const [branches, setBranches] = useState<Branch[]>([]);
+  const [allEmployees, setAllEmployees] = useState<HrEmployeeOption[]>([]);
   const [branchId, setBranchId] = useState<string>('all');
+  const [employeeId, setEmployeeId] = useState<string>('all');
   const [schemeName, setSchemeName] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<string>('all');
   const [fromDate, setFromDate] = useState<string>('');
@@ -58,14 +68,24 @@ export const HrSchemesReportPage: React.FC = () => {
   const [entries, setEntries] = useState<SchemeEntryRow[]>([]);
 
   useEffect(() => {
-    api.get<Branch[]>('/api/v1/branches').then((r) => setBranches(r.data || [])).catch(() => {});
+    api.get<Branch[]>('/api/v1/auth/branches').then((r) => setBranches(r.data || [])).catch(() => {});
+    api
+      .get<HrEmployeeOption[]>('/api/v1/hr/employees', { params: { status_filter: 'active' } })
+      .then((r) => setAllEmployees(Array.isArray(r.data) ? r.data : []))
+      .catch(() => {});
   }, []);
+
+  const filteredEmployeeOptions =
+    branchId === 'all'
+      ? allEmployees
+      : allEmployees.filter((emp) => emp.branch_id === parseInt(branchId, 10));
 
   const fetchReport = async () => {
     try {
       setIsLoading(true);
       const params: Record<string, any> = {};
       if (branchId !== 'all') params.branch_id = parseInt(branchId, 10);
+      if (employeeId !== 'all') params.employee_id = parseInt(employeeId, 10);
       if (schemeName !== 'all') params.scheme_name = schemeName;
       if (dateFilter && dateFilter !== 'all' && dateFilter !== 'custom') params.date_filter = dateFilter;
       if (fromDate) params.from_date = fromDate;
@@ -86,10 +106,10 @@ export const HrSchemesReportPage: React.FC = () => {
 
   useEffect(() => {
     fetchReport();
-  }, [branchId, schemeName, dateFilter, fromDate, toDate, search]);
+  }, [branchId, employeeId, schemeName, dateFilter, fromDate, toDate, search]);
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-8 space-y-5 sm:space-y-6 pb-16">
       {/* Header */}
       <div className="bg-black text-white rounded-3xl border border-[#27272A] p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
@@ -116,7 +136,7 @@ export const HrSchemesReportPage: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white border border-[#E4DFD4] rounded-2xl p-4 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+      <div className="bg-white border border-[#E4DFD4] rounded-2xl p-4 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-center">
         <div className="relative">
           <Search className="w-4 h-4 text-[#8A8479] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -130,13 +150,29 @@ export const HrSchemesReportPage: React.FC = () => {
 
         <select
           value={branchId}
-          onChange={(e) => setBranchId(e.target.value)}
+          onChange={(e) => {
+            setBranchId(e.target.value);
+            setEmployeeId('all');
+          }}
           className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold cursor-pointer"
         >
           <option value="all">All Showrooms</option>
           {branches.map((b) => (
             <option key={b.id} value={b.id.toString()}>
               {b.name} Showroom
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={employeeId}
+          onChange={(e) => setEmployeeId(e.target.value)}
+          className="px-3 py-2 bg-[#FAF8F3] border border-[#E4DFD4] rounded-xl text-xs font-bold cursor-pointer"
+        >
+          <option value="all">All Showroom Employees</option>
+          {filteredEmployeeOptions.map((emp) => (
+            <option key={emp.id} value={emp.id.toString()}>
+              {emp.full_name} ({emp.employee_code})
             </option>
           ))}
         </select>
@@ -196,7 +232,7 @@ export const HrSchemesReportPage: React.FC = () => {
 
       {/* KPI Cards */}
       {summary && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <div className="bg-white rounded-2xl border border-[#E4DFD4] p-4 shadow-xs">
             <span className="text-[10px] font-bold uppercase text-[#8A8479] flex items-center gap-1">
               <Award className="w-3.5 h-3.5 text-[#D97706]" />
@@ -244,8 +280,49 @@ export const HrSchemesReportPage: React.FC = () => {
                 <EmptyState title="No employee scheme data" description="No records matched your filter." />
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[780px] text-left text-xs border-collapse">
+              <>
+                <div className="md:hidden divide-y divide-[#E6E1D6]">
+                  {employees.map((emp) => (
+                    <div key={emp.employee_id} className="p-4 space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-bold text-sm text-[#1D1D1B] truncate">{emp.full_name}</p>
+                          <p className="text-[11px] font-mono text-[#536B8A]">
+                            {emp.employee_code} • {emp.branch_name}
+                          </p>
+                        </div>
+                        <span className="font-mono font-extrabold text-sm text-[#15803D] shrink-0">
+                          ₹{Number(emp.total_amount || 0).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-5 gap-1.5 text-center bg-[#FAF8F3] rounded-xl p-2 border border-[#ECE7DC]">
+                        <div>
+                          <p className="text-[9px] font-bold uppercase text-[#8A8479]">Closed</p>
+                          <p className="text-xs font-extrabold text-[#1D1D1B]">{emp.schemes_count}</p>
+                        </div>
+                        <div>
+                          <p className="text-[9px] font-bold uppercase text-[#8A8479]">Dreams</p>
+                          <p className="text-xs font-extrabold text-[#B45309]">{emp.dreams_count}</p>
+                        </div>
+                        <div>
+                          <p className="text-[9px] font-bold uppercase text-[#8A8479]">Ambari</p>
+                          <p className="text-xs font-extrabold text-[#7E22CE]">{emp.ambari_count}</p>
+                        </div>
+                        <div>
+                          <p className="text-[9px] font-bold uppercase text-[#8A8479]">Nidhi</p>
+                          <p className="text-xs font-extrabold text-[#2563EB]">{emp.nidhi_count}</p>
+                        </div>
+                        <div>
+                          <p className="text-[9px] font-bold uppercase text-[#8A8479]">Pts</p>
+                          <p className="text-xs font-extrabold text-[#15803D]">+{emp.scheme_points}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full min-w-[780px] text-left text-xs border-collapse">
                   <thead className="bg-black text-white uppercase font-bold text-[11px]">
                     <tr>
                       <th className="px-4 py-3">Employee</th>
@@ -279,6 +356,7 @@ export const HrSchemesReportPage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </div>
 
@@ -292,8 +370,33 @@ export const HrSchemesReportPage: React.FC = () => {
                 <EmptyState title="No scheme entries" description="No scheme enrollments found for the selected filters." />
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[820px] text-left text-xs border-collapse">
+              <>
+                <div className="md:hidden divide-y divide-[#E6E1D6]">
+                  {entries.map((en) => (
+                    <div key={en.id} className="p-4 space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-bold text-sm text-[#1D1D1B] truncate">{en.customer_name}</p>
+                          {en.phone_number && <p className="text-[11px] font-mono text-[#6B6559]">{en.phone_number}</p>}
+                        </div>
+                        <span className="font-mono font-extrabold text-sm text-[#15803D] shrink-0">
+                          ₹{Number(en.scheme_amount || 0).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5E5A52]">
+                        <span className="font-mono">{en.record_date || '—'}</span>
+                        <span>• {en.employee_name} ({en.employee_code})</span>
+                        <span>• {en.branch_name}</span>
+                      </div>
+                      <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
+                        {en.scheme_name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full min-w-[820px] text-left text-xs border-collapse">
                   <thead className="bg-black text-white uppercase font-bold text-[11px]">
                     <tr>
                       <th className="px-4 py-3">Date</th>
@@ -330,6 +433,7 @@ export const HrSchemesReportPage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </div>
         </>

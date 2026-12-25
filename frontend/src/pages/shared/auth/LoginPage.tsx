@@ -23,7 +23,12 @@ import logoImg from '../../../assets/siri samruddhi logo.png';
 const mergeWithFallback = (branchCode: string, serverList: EmployeePublicOption[]): EmployeePublicOption[] => {
   const fallback = SHOWROOM_EMPLOYEES_FALLBACK[branchCode.toUpperCase()] || [];
   const existingCodes = new Set((serverList || []).map((e) => (e.employee_code || '').trim().toUpperCase()));
-  const missing = fallback.filter((f) => !existingCodes.has((f.employee_code || '').trim().toUpperCase()));
+  const existingNames = new Set((serverList || []).map((e) => (e.full_name || '').trim().toUpperCase()));
+  const missing = fallback.filter(
+    (f) =>
+      !existingCodes.has((f.employee_code || '').trim().toUpperCase()) &&
+      !existingNames.has((f.full_name || '').trim().toUpperCase())
+  );
   return [...(serverList || []), ...missing].sort((a, b) => a.full_name.localeCompare(b.full_name));
 };
 
@@ -53,9 +58,9 @@ const SHOWROOM_EMPLOYEES_FALLBACK: Record<string, EmployeePublicOption[]> = {
     { id: 204, employee_code: 'EMP-YEL-204', full_name: 'NAGINDRAPPA', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
     { id: 211, employee_code: 'EMP-YEL-211', full_name: 'MADHU', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
     { id: 213, employee_code: 'EMP-YEL-213', full_name: 'MAHESWHARI', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 215, employee_code: 'EMP-YEL-215', full_name: 'SUCHITHRA', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
+    { id: 21, employee_code: 'EMP-YEL-021', full_name: 'SUCHITHRA', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
     { id: 216, employee_code: 'EMP-YEL-216', full_name: 'SANGEETHA M', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 219, employee_code: 'EMP-YEL-219', full_name: 'THAGGELLAPPA', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
+    { id: 5, employee_code: 'EMP-YEL-005', full_name: 'THAGGELLAPPA', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
   ],
   KOLAR: [
     { id: 82, employee_code: 'EMP-KOL-082', full_name: 'DIVAKARA N', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },

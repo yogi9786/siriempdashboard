@@ -140,7 +140,6 @@ export const AppRoutes: React.FC = () => {
             <Route path="/hr/customers" element={<HrCustomersPage />} />
             <Route path="/hr/revenue" element={<Navigate to="/hr/dashboard" replace />} />
             <Route path="/hr/review-points" element={<GoogleReviewsPage />} />
-            <Route path="/hr/feedback-responses" element={<FeedbackFormResponsesPage />} />
             <Route path="/hr/leaves" element={<HrLeavesPage />} />
             <Route path="/hr/sales-report" element={<HrSalesReportPage />} />
             <Route path="/hr/schemes-report" element={<HrSchemesReportPage />} />

@@ -52,7 +52,7 @@ export const FeedbackFormResponsesPage: React.FC = () => {
 
   useEffect(() => {
     if (isAdminOrHr) {
-      api.get<Branch[]>('/api/v1/branches').then((res) => setBranches(res.data || [])).catch(() => {});
+      api.get<Branch[]>('/api/v1/auth/branches').then((res) => setBranches(res.data || [])).catch(() => {});
     }
   }, [isAdminOrHr]);
 
@@ -196,11 +196,11 @@ export const FeedbackFormResponsesPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 pb-16">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EBE6DC] pb-5">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-[#7E22CE] bg-[#F3E8FF] px-2.5 py-1 rounded-full border border-[#D8B4FE]">
               Customer Feedback Form Database
             </span>
@@ -208,7 +208,7 @@ export const FeedbackFormResponsesPage: React.FC = () => {
               {stats?.total_responses ?? responses.length} Submitted Responses
             </span>
           </div>
-          <h1 className="text-2xl font-extrabold text-[#1D1D1B] tracking-tight mt-1">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-[#1D1D1B] tracking-tight mt-1">
             Customer Feedback Form Responses
           </h1>
           <p className="text-xs text-[#8A8479] font-medium mt-0.5">
@@ -275,14 +275,14 @@ export const FeedbackFormResponsesPage: React.FC = () => {
       )}
 
       {/* Tabs & Filters */}
-      <div className="bg-white border border-[#E4DFD4] rounded-3xl p-5 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EBE6DC] pb-4">
-          <div className="flex items-center gap-2">
+      <div className="bg-white border border-[#E4DFD4] rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-[#EBE6DC] pb-4">
+          <div className="flex flex-wrap items-center gap-2">
             {isAdmin && (
               <button
                 type="button"
                 onClick={() => setActiveTab('responses')}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                   activeTab === 'responses'
                     ? 'bg-[#7E22CE] text-white shadow-xs'
                     : 'bg-[#FAF8F3] text-[#5E5A52] hover:bg-[#FAF5FF]'
@@ -295,7 +295,7 @@ export const FeedbackFormResponsesPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('links')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                 activeTab === 'links'
                   ? 'bg-[#7E22CE] text-white shadow-xs'
                   : 'bg-[#FAF8F3] text-[#5E5A52] hover:bg-[#FAF5FF]'
@@ -306,25 +306,25 @@ export const FeedbackFormResponsesPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2">
+            <div className="relative sm:col-span-2 lg:w-56">
               <Search className="w-3.5 h-3.5 text-[#8A8479] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search customer, staff, phone..."
-                className="pl-8 pr-3 py-2 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#7E22CE]"
+                className="w-full pl-8 pr-3 py-2 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#7E22CE]"
               />
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-[#8A8479]" />
+            <div className="flex items-center gap-1.5 sm:col-span-2 lg:col-span-1">
+              <Calendar className="w-3.5 h-3.5 text-[#8A8479] shrink-0" />
               <input
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-semibold text-[#1D1D1B]"
+                className="w-full lg:w-auto px-2.5 py-1.5 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-semibold text-[#1D1D1B]"
                 title="From Date"
               />
               <span className="text-[11px] text-[#8A8479] font-bold">to</span>
@@ -332,7 +332,7 @@ export const FeedbackFormResponsesPage: React.FC = () => {
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
-                className="px-2.5 py-1.5 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-semibold text-[#1D1D1B]"
+                className="w-full lg:w-auto px-2.5 py-1.5 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-semibold text-[#1D1D1B]"
                 title="To Date"
               />
             </div>
@@ -430,8 +430,70 @@ export const FeedbackFormResponsesPage: React.FC = () => {
               description="Submitted customer feedback form responses will appear here."
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
+            <>
+            {/* Mobile / Tablet Card View for Responses */}
+            <div className="md:hidden divide-y divide-[#EBE6DC]">
+              {responses.map((r) => (
+                <div key={r.id} className="p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(r.id)}
+                        onChange={() => toggleSelectRow(r.id)}
+                        className="mt-1 rounded border-[#D4D4D8] cursor-pointer shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm text-[#1D1D1B] truncate">{r.customer_name}</p>
+                        <p className="text-[11px] font-mono text-[#8A8479]">
+                          {r.whatsapp_number || r.phone_number || '—'}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-black shrink-0">
+                      {r.overall_rating}/5 <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF8F3] border border-[#E4DFD4] font-bold">
+                      <Building2 className="w-3 h-3 text-[#7E22CE]" />
+                      {r.branch_name || 'Showroom'}
+                    </span>
+                    {r.staff_name && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#F3E8FF] text-[#7E22CE] font-bold">
+                        Staff: {r.staff_name}
+                      </span>
+                    )}
+                    <span
+                      className={`px-2 py-0.5 rounded-full font-bold ${
+                        r.will_recommend === 'Yes' ? 'bg-[#E8F4EE] text-[#21845F]' : 'bg-[#FEE2E2] text-[#DC2626]'
+                      }`}
+                    >
+                      Recommend: {r.will_recommend}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span className="text-[10px] font-mono text-[#8A8479]">
+                      {new Date(r.submitted_at).toLocaleDateString('en-IN')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setViewingResponse(r)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FAF8F3] hover:bg-[#F3E8FF] border border-[#E4DFD4] text-[#7E22CE] text-xs font-bold cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>View Details</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View for Responses */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full min-w-[960px] text-left text-xs border-collapse">
                 <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#5E5A52] uppercase font-bold text-[10px]">
                   <tr>
                     <th className="px-3 py-3 w-8">
@@ -549,6 +611,7 @@ export const FeedbackFormResponsesPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            </>
           )
         ) : links.length === 0 ? (
           <EmptyState
@@ -556,7 +619,89 @@ export const FeedbackFormResponsesPage: React.FC = () => {
             description="Unique customer feedback links are generated when managers approve customer logs with WhatsApp enabled."
           />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile / Tablet Card View for Links */}
+          <div className="md:hidden divide-y divide-[#EBE6DC]">
+            {links.map((lk) => (
+              <div key={lk.id} className="p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm text-[#1D1D1B] truncate">{lk.customer_name}</p>
+                    <p className="text-[11px] font-mono text-[#8A8479]">
+                      {lk.whatsapp_number || lk.phone_number || '—'}
+                    </p>
+                  </div>
+                  {lk.is_submitted ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5] text-[10px] font-bold shrink-0">
+                      <CheckCircle2 className="w-3 h-3" /> Filled
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA] text-[10px] font-bold shrink-0">
+                      <XCircle className="w-3 h-3" /> Not Filled
+                    </span>
+                  )}
+                </div>
+
+                {isAdmin && (
+                  <p className="text-[11px] text-[#5E5A52]">
+                    <span className="font-bold text-[#7E22CE]">{lk.staff_name || 'Staff'}</span> • {lk.branch_name || 'Showroom'}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {lk.feedback_whatsapp_status === 'SENT' ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E8F4EE] text-[#21845F] text-[10px] font-bold">
+                      <CheckCircle2 className="w-3 h-3" /> WhatsApp Sent
+                    </span>
+                  ) : lk.feedback_whatsapp_status === 'FAILED' ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FEE2E2] text-[#DC2626] text-[10px] font-bold">
+                      <XCircle className="w-3 h-3" /> Failed
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
+                      <Clock className="w-3 h-3" /> Pending 12h
+                    </span>
+                  )}
+
+                  {isAdmin && (
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyLink(lk.feedback_url)}
+                        className="p-1.5 rounded-lg bg-[#FAF8F3] border border-[#E4DFD4] text-[#5E5A52] hover:text-[#7E22CE] cursor-pointer"
+                        title="Copy unique feedback link"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                      <a
+                        href={`/feedback/${lk.token}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="p-1.5 rounded-lg bg-[#FAF8F3] border border-[#E4DFD4] text-[#5E5A52] hover:text-[#7E22CE]"
+                        title="Open feedback form"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                      {!lk.is_submitted && (
+                        <button
+                          type="button"
+                          disabled={sendingLinkId === lk.id}
+                          onClick={() => handleSendNow(lk.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#7E22CE] hover:bg-[#6B21A8] disabled:opacity-50 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          <Send className="w-3 h-3" />
+                          <span>{sendingLinkId === lk.id ? 'Sending...' : 'Send Now'}</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table View for Links */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-[#FAF8F3] border-b border-[#E4DFD4] text-[#5E5A52] uppercase font-bold text-[10px]">
                 <tr>
@@ -656,6 +801,7 @@ export const FeedbackFormResponsesPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -667,7 +813,7 @@ export const FeedbackFormResponsesPage: React.FC = () => {
           title={`Customer Feedback — ${viewingResponse.customer_name}`}
         >
           <div className="space-y-4 text-xs">
-            <div className="grid grid-cols-2 gap-3 bg-[#FAF8F3] p-3.5 rounded-2xl border border-[#E4DFD4]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#FAF8F3] p-3.5 rounded-2xl border border-[#E4DFD4]">
               <div>
                 <span className="text-[10px] font-bold uppercase text-[#8A8479]">Customer</span>
                 <p className="font-extrabold text-[#1D1D1B] mt-0.5">{viewingResponse.customer_name}</p>

@@ -165,21 +165,21 @@ export const CustomerFeedbackFormPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-linear-to-b from-[#FAF8F3] via-[#FBF9F4] to-[#F3EDE0] py-8 px-4">
-      <div className="max-w-xl mx-auto space-y-5">
+    <div className="min-h-screen bg-linear-to-b from-[#FAF8F3] via-[#FBF9F4] to-[#F3EDE0] py-4 sm:py-8 px-3 sm:px-6">
+      <div className="max-w-xl mx-auto space-y-4 sm:space-y-5">
         {/* Header Card */}
-        <div className="bg-[#18181B] text-white rounded-3xl p-6 shadow-md border border-[#C5A869]/40">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#27272A] border border-[#C5A869]/50 p-1.5 flex items-center justify-center shrink-0">
+        <div className="bg-[#18181B] text-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-md border border-[#C5A869]/40">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#27272A] border border-[#C5A869]/50 p-1.5 flex items-center justify-center shrink-0">
               <img src={logoImg} alt="Siri Samruddhi Gold Palace" className="w-full h-full object-contain" />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#E5C378]">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Siri Samruddhi Gold Palace</span>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#E5C378]">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Siri Samruddhi Gold Palace</span>
               </div>
-              <h1 className="text-xl font-black tracking-tight mt-0.5">Customer Feedback Form</h1>
-              <p className="text-xs text-[#D4D4D8] mt-1">
+              <h1 className="text-lg sm:text-xl font-black tracking-tight mt-0.5">Customer Feedback Form</h1>
+              <p className="text-xs text-[#D4D4D8] mt-1 truncate">
                 Dear <strong className="text-white">{info.customer_name}</strong> • {info.branch_name}
               </p>
             </div>
@@ -187,7 +187,7 @@ export const CustomerFeedbackFormPage: React.FC = () => {
         </div>
 
         {/* Form Card */}
-        <form onSubmit={handleSubmit} className="bg-white border border-[#E4DFD4] rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+        <form onSubmit={handleSubmit} className="bg-white border border-[#E4DFD4] rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-sm space-y-5 sm:space-y-6">
           {submitError && (
             <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -284,13 +284,13 @@ export const CustomerFeedbackFormPage: React.FC = () => {
             <label className="block text-sm font-bold text-[#1D1D1B]">
               5. Overall rating of your experience <span className="text-red-500">*</span>
             </label>
-            <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
               {[1, 2, 3, 4, 5].map((num) => (
                 <button
                   key={num}
                   type="button"
                   onClick={() => setOverallRating(num)}
-                  className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl border text-sm font-black transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-black transition-all cursor-pointer ${
                     overallRating === num
                       ? 'bg-[#FEF3C7] border-[#D97706] text-[#B45309] shadow-xs scale-105'
                       : overallRating > num
@@ -299,7 +299,7 @@ export const CustomerFeedbackFormPage: React.FC = () => {
                   }`}
                 >
                   <Star
-                    className={`w-4 h-4 ${
+                    className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
                       overallRating >= num ? 'fill-amber-400 text-amber-500' : 'text-gray-300'
                     }`}
                   />

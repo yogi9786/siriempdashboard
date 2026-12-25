@@ -351,6 +351,60 @@ def get_current_manager_hr_or_admin(
     return get_current_manager(token, db)
 
 
+def get_current_admin_or_telecaller(
+    token: Optional[str] = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+):
+    """Authenticates Super Admin or Telecaller."""
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials or session has expired.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if not token:
+        raise credentials_exception
+
+    payload = decode_access_token(token)
+    if payload is None:
+        raise credentials_exception
+
+    user_type = payload.get("user_type")
+    role = str(payload.get("role", "")).upper()
+
+    if user_type == "env_admin" or role in ["SUPER_ADMIN", "ADMIN"]:
+        return get_current_super_admin(token, db)
+    if user_type == "env_telecaller" or role == "TELECALLER":
+        return get_current_telecaller(token)
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Access denied. Admin or Telecaller privileges required.",
+    )
+
+
+def get_current_manager_hr_telecaller_or_admin(
+    token: Optional[str] = Depends(oauth2_scheme),
+    db: Session = Depends(get_db),
+):
+    """Authenticates Manager, HR, Telecaller, or Super Admin."""
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials or session has expired.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if not token:
+        raise credentials_exception
+
+    payload = decode_access_token(token)
+    if payload is None:
+        raise credentials_exception
+
+    user_type = payload.get("user_type")
+    role = str(payload.get("role", "")).upper()
+    if user_type == "env_telecaller" or role == "TELECALLER":
+        return get_current_telecaller(token)
+    return get_current_manager_hr_or_admin(token, db)
+
+
 
 def get_current_employee(
     token: Optional[str] = Depends(oauth2_scheme),

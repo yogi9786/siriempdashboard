@@ -30,7 +30,7 @@ export const FeedbackFormResponsesPage: React.FC = () => {
   const location = useLocation();
   const { success, error: toastError } = useToast();
 
-  const isAdmin = location.pathname.startsWith('/admin');
+  const isAdmin = location.pathname.startsWith('/admin') || location.pathname.startsWith('/telecaller');
   const isAdminOrHr = isAdmin || location.pathname.startsWith('/hr');
 
   const [activeTab, setActiveTab] = useState<'responses' | 'links'>(isAdmin ? 'responses' : 'links');

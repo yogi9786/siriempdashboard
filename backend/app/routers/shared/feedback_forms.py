@@ -8,7 +8,13 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db, commit_or_rollback
-from backend.app.dependencies.auth import get_current_manager_hr_or_admin, get_current_super_admin, SuperAdminIdentity
+from backend.app.dependencies.auth import (
+    get_current_admin_or_telecaller,
+    get_current_manager_hr_or_admin,
+    get_current_manager_hr_telecaller_or_admin,
+    get_current_super_admin,
+    SuperAdminIdentity,
+)
 from backend.app.models.feedback_form import CustomerFeedbackFormLink, CustomerFeedbackFormResponse
 from backend.app.schemas.feedback_form import (
     FeedbackFormLinkItem,
@@ -118,7 +124,7 @@ def get_feedback_form_stats(
     branch_id: Optional[int] = Query(None),
     from_date: Optional[date] = Query(None),
     to_date: Optional[date] = Query(None),
-    current_user=Depends(get_current_manager_hr_or_admin),
+    current_user=Depends(get_current_manager_hr_telecaller_or_admin),
     db: Session = Depends(get_db),
 ):
     resp_q = _apply_branch_scope(db.query(CustomerFeedbackFormResponse), CustomerFeedbackFormResponse, current_user, branch_id, db)
@@ -130,7 +136,7 @@ def get_feedback_form_stats(
         resp_q = resp_q.filter(func.date(CustomerFeedbackFormResponse.submitted_at) <= to_date)
         link_q = link_q.filter(func.date(CustomerFeedbackFormLink.created_at) <= to_date)
 
-    is_admin = str(getattr(current_user, "role", "") or "").upper() in ("SUPER_ADMIN", "ADMIN")
+    is_admin = str(getattr(current_user, "role", "") or "").upper() in ("SUPER_ADMIN", "ADMIN", "TELECALLER")
     responses = resp_q.all() if is_admin else []
     total = len(responses) if is_admin else link_q.filter(CustomerFeedbackFormLink.is_submitted == True).count()
     avg_rating = round(sum(r.overall_rating for r in responses) / total, 2) if (is_admin and total > 0) else 0.0
@@ -152,7 +158,7 @@ def get_feedback_form_stats(
     )
 
 
-@router.get("/responses", response_model=List[FeedbackFormResponseItem], summary="List submitted customer feedback form responses (Super Admin only)")
+@router.get("/responses", response_model=List[FeedbackFormResponseItem], summary="List submitted customer feedback form responses (Super Admin & Telecaller)")
 def list_feedback_form_responses(
     branch_id: Optional[int] = Query(None),
     rating: Optional[int] = Query(None),
@@ -160,7 +166,7 @@ def list_feedback_form_responses(
     search: Optional[str] = Query(None),
     from_date: Optional[date] = Query(None),
     to_date: Optional[date] = Query(None),
-    current_user: SuperAdminIdentity = Depends(get_current_super_admin),
+    current_user=Depends(get_current_admin_or_telecaller),
     db: Session = Depends(get_db),
 ):
     q = _apply_branch_scope(db.query(CustomerFeedbackFormResponse), CustomerFeedbackFormResponse, current_user, branch_id, db)
@@ -222,7 +228,7 @@ def list_feedback_form_links(
     search: Optional[str] = Query(None),
     from_date: Optional[date] = Query(None),
     to_date: Optional[date] = Query(None),
-    current_user=Depends(get_current_manager_hr_or_admin),
+    current_user=Depends(get_current_manager_hr_telecaller_or_admin),
     db: Session = Depends(get_db),
 ):
     q = _apply_branch_scope(db.query(CustomerFeedbackFormLink), CustomerFeedbackFormLink, current_user, branch_id, db)
@@ -274,7 +280,7 @@ def list_feedback_form_links(
 @router.post("/links/{link_id}/send-now", summary="Manually send a customer's feedback form link via WhatsApp immediately")
 def send_feedback_link_immediately(
     link_id: int,
-    current_user=Depends(get_current_manager_hr_or_admin),
+    current_user=Depends(get_current_manager_hr_telecaller_or_admin),
     db: Session = Depends(get_db),
 ):
     link = db.query(CustomerFeedbackFormLink).filter(CustomerFeedbackFormLink.id == link_id).first()

@@ -111,3 +111,30 @@ def test_employee_schemes_section_endpoints(client, employee_auth_headers):
         and r["scheme_name"] == "SIRISAMRUDDHI GOLDEN DREAMS"
         for r in rows
     )
+
+
+def test_telecaller_feedback_form_responses_access(client, manager_auth_headers):
+    from backend.app.core.config import settings
+
+    tc_login = client.post(
+        "/api/v1/telecaller/auth/login",
+        json={
+            "username": settings.TELECALLER_USERNAME,
+            "password": settings.TELECALLER_PASSWORD,
+        },
+    )
+    assert tc_login.status_code == 200, tc_login.text
+    tc_headers = {"Authorization": f"Bearer {tc_login.json()['access_token']}"}
+
+    stats_res = client.get("/api/v1/feedback-forms/stats", headers=tc_headers)
+    assert stats_res.status_code == 200, stats_res.text
+
+    resp_res = client.get("/api/v1/feedback-forms/responses", headers=tc_headers)
+    assert resp_res.status_code == 200, resp_res.text
+    assert isinstance(resp_res.json(), list)
+
+    links_res = client.get("/api/v1/feedback-forms/links", headers=tc_headers)
+    assert links_res.status_code == 200, links_res.text
+
+    mgr_resp = client.get("/api/v1/feedback-forms/responses", headers=manager_auth_headers)
+    assert mgr_resp.status_code == 403

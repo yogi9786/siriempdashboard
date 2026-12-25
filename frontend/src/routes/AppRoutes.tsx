@@ -181,6 +181,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/telecaller/call-activities" element={<TelecallerCallActivitiesPage />} />
             <Route path="/telecaller/attended-calls" element={<TelecallerCallsListPage mode="ATTENDED" />} />
             <Route path="/telecaller/pending-calls" element={<TelecallerCallsListPage mode="PENDING" />} />
+            <Route path="/telecaller/feedback-responses" element={<FeedbackFormResponsesPage />} />
           </Route>
         </Route>
 

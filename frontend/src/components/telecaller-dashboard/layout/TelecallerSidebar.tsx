@@ -7,6 +7,7 @@ import {
   Clock,
   LogOut,
   Headphones,
+  ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { SignOutConfirmModal } from '../../shared/auth/SignOutConfirmModal';
@@ -40,6 +41,11 @@ export const TelecallerSidebar: React.FC<TelecallerSidebarProps> = ({ onCloseMob
       to: '/telecaller/pending-calls',
       label: 'Pending Calls',
       icon: Clock,
+    },
+    {
+      to: '/telecaller/feedback-responses',
+      label: 'Feedback Responses',
+      icon: ClipboardList,
     },
   ];
 

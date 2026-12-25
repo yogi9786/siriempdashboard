@@ -27,7 +27,7 @@ import { useToast } from '../../../context/ToastContext';
 import api from '../../../api/client';
 
 export const AdminCustomerPage: React.FC = () => {
-  const { branches, selectedBranchId } = useAdminBranch();
+  const { branches, selectedBranchId, setSelectedBranchId } = useAdminBranch();
   const { success, error: toastError } = useToast();
 
   const [customers, setCustomers] = useState<any[]>([]);
@@ -370,10 +370,28 @@ export const AdminCustomerPage: React.FC = () => {
         {isLoading ? (
           <LoadingSpinner message="Loading customer directory..." />
         ) : customers.length === 0 ? (
-          <EmptyState
-            title="No customers found"
-            description="No customer records matched your query."
-          />
+          <div className="space-y-3 text-center">
+            <EmptyState
+              title="No customers found"
+              description={
+                branchFilter !== 'all'
+                  ? `No customers found for ${branches.find((b) => b.id.toString() === branchFilter)?.name || 'this'} Showroom. Switch to All Branches to see all enterprise records.`
+                  : 'No customer records matched your query.'
+              }
+            />
+            {branchFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBranchFilter('all');
+                  setSelectedBranchId(null);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-black text-white text-xs font-bold hover:bg-[#27272A] cursor-pointer"
+              >
+                <span>Show All Branches (Enterprise)</span>
+              </button>
+            )}
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-xs border-collapse">

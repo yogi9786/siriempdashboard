@@ -32,7 +32,7 @@ import api from '../../../api/client';
 import { SCHEMES } from '../../../constants/schemes';
 
 export const AdminCustomerActivitiesPage: React.FC = () => {
-  const { branches, selectedBranchId } = useAdminBranch();
+  const { branches, selectedBranchId, setSelectedBranchId } = useAdminBranch();
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [activities, setActivities] = useState<CustomerActivity[]>([]);
@@ -419,10 +419,28 @@ export const AdminCustomerActivitiesPage: React.FC = () => {
         {isLoading ? (
           <LoadingSpinner message="Loading customer walk-in records..." />
         ) : activities.length === 0 ? (
-          <EmptyState
-            title="No activity records found"
-            description="No walk-in logs match your criteria."
-          />
+          <div className="space-y-3 text-center">
+            <EmptyState
+              title="No activity records found"
+              description={
+                branchFilter !== 'all'
+                  ? `No customer logs found for ${branches.find((b) => b.id.toString() === branchFilter)?.name || 'this'} Showroom. Switch to All Branches to see all enterprise records.`
+                  : 'No walk-in logs match your criteria.'
+              }
+            />
+            {branchFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBranchFilter('all');
+                  setSelectedBranchId(null);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-black text-white text-xs font-bold hover:bg-[#27272A] cursor-pointer"
+              >
+                <span>Show All Branches (Enterprise)</span>
+              </button>
+            )}
+          </div>
         ) : (
           <>
           {/* Mobile Card View (< md) */}

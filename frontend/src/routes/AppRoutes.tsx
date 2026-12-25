@@ -20,6 +20,7 @@ const GalleryPage = lazy(() => import('../pages/manager-dashboard/gallery/Galler
 const GoogleReviewsPage = lazy(() => import('../pages/manager-dashboard/reviews/GoogleReviewsPage').then(m => ({ default: m.GoogleReviewsPage })));
 const AttirePage = lazy(() => import('../pages/manager-dashboard/attire/AttirePage').then(m => ({ default: m.AttirePage })));
 const OutdoorMarketingPage = lazy(() => import('../pages/manager-dashboard/outdoor/OutdoorMarketingPage').then(m => ({ default: m.OutdoorMarketingPage })));
+const OutdoorDatabasePage = lazy(() => import('../pages/manager-dashboard/outdoor/OutdoorDatabasePage').then(m => ({ default: m.OutdoorDatabasePage })));
 const AccountSettingsPage = lazy(() => import('../pages/manager-dashboard/account/AccountSettingsPage').then(m => ({ default: m.AccountSettingsPage })));
 const ShowroomCustomerLogPage = lazy(() => import('../pages/manager-dashboard/customers/ShowroomCustomerLogPage').then(m => ({ default: m.ShowroomCustomerLogPage })));
 const OutdoorCustomerLeadsPage = lazy(() => import('../pages/manager-dashboard/outdoor/OutdoorCustomerLeadsPage').then(m => ({ default: m.OutdoorCustomerLeadsPage })));
@@ -119,6 +120,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/google-reviews" element={<GoogleReviewsPage />} />
             <Route path="/feedback-responses" element={<FeedbackFormResponsesPage />} />
             <Route path="/outdoor-marketing" element={<OutdoorMarketingPage />} />
+            <Route path="/outdoor-database" element={<OutdoorDatabasePage />} />
             <Route path="/outdoor-marketing/daily" element={<OutdoorMarketingPage />} />
             <Route path="/outdoor-customers" element={<Navigate to="/outdoor-marketing" replace />} />
             <Route path="/outdoor" element={<Navigate to="/outdoor-marketing" replace />} />

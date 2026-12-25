@@ -1834,8 +1834,8 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                   )}
 
                   {/* Outcome Status, Exchange Option, Sold Photo, Product ID & Product Value */}
-                  <div className="space-y-2.5 pt-0.5">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="space-y-3 pt-0.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {/* Status Dropdown: Sold, Exchange, Lost, Window Shopping, In Hold / Follow Up */}
                       <div>
                         <label className="text-[11px] font-bold text-[#1D1D1B] mb-1 flex items-center gap-1">
@@ -1930,97 +1930,42 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                           )}
                         </div>
                       )}
-
-                      {/* Product ID / Tag with Auto Stock Lookup (Primary Item) */}
-                      {(() => {
-                        const prodRows = getNormalizedProducts(item);
-                        const primary = prodRows[0];
-                        return (
-                          <>
-                            <ProductTagSelector
-                              productId={primary.product_id || ''}
-                              productName={primary.product_name || ''}
-                              productCategory={primary.product_category || ''}
-                              productType={primary.product_type || ''}
-                              onSelect={(prodId, prodName, prodCategory, prodType) => {
-                                handleUpdateProductRow(idx, 0, {
-                                  product_id: prodId,
-                                  product_name: prodName,
-                                  product_category: prodCategory || '',
-                                  product_type: prodType || '',
-                                });
-                              }}
-                              onClear={() => {
-                                handleUpdateProductRow(idx, 0, {
-                                  product_id: '',
-                                  product_name: '',
-                                  product_category: '',
-                                  product_type: '',
-                                });
-                              }}
-                              onChangeText={(txt) => {
-                                handleUpdateProductRow(idx, 0, {
-                                  product_id: txt,
-                                  ...(primary.product_name && txt !== primary.product_id
-                                    ? { product_name: '', product_category: '', product_type: '' }
-                                    : {}),
-                                });
-                              }}
-                            />
-
-                            {/* Product Value (₹) + Add Item (+) */}
-                            <div>
-                              <div className="flex items-center justify-between gap-1 mb-1">
-                                <label className="text-[11px] font-bold text-[#536B8A] flex items-center gap-1">
-                                  <IndianRupee className="w-3 h-3 text-[#21845F]" />
-                                  <span>
-                                    {prodRows.length > 1 ? 'Item #1 Value (₹)' : 'Value of Product (₹, Optional)'}
-                                  </span>
-                                </label>
-                                <button
-                                  type="button"
-                                  onClick={() => handleAddProductRow(idx)}
-                                  title="Add another Product ID & Value"
-                                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-[#E8F4EE] hover:bg-[#D1FAE5] text-[#15803D] border border-[#86EFAC] text-[10px] font-bold cursor-pointer transition-colors"
-                                >
-                                  <Plus className="w-3 h-3" />
-                                  <span>Add Item</span>
-                                </button>
-                              </div>
-                              <input
-                                type="number"
-                                min="0"
-                                step="any"
-                                value={primary.product_value ?? ''}
-                                onChange={(e) =>
-                                  handleUpdateProductRow(idx, 0, { product_value: e.target.value })
-                                }
-                                placeholder="Enter amount"
-                                className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2 font-mono"
-                              />
-                            </div>
-                          </>
-                        );
-                      })()}
                     </div>
 
-                    {/* Extra Products (+ Added Items) */}
-                    {getNormalizedProducts(item).length > 1 && (
-                      <div className="space-y-2 pt-1.5 border-t border-dashed border-[#E8E4D9]">
-                        {getNormalizedProducts(item)
-                          .slice(1)
-                          .map((extraProd, sliceIdx) => {
-                            const prodIdx = sliceIdx + 1;
-                            return (
+                    {/* Unified 1-Block Product ID & Product Value Section */}
+                    {(() => {
+                      const prodRows = getNormalizedProducts(item);
+                      return (
+                        <div className="rounded-xl border border-[#E8E4D9] bg-[#FAF8F3]/80 p-3 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-extrabold text-[#1D1D1B] flex items-center gap-1.5">
+                              <Tag className="w-3.5 h-3.5 text-[#D97706]" />
+                              <span>Product ID &amp; Product Value</span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleAddProductRow(idx)}
+                              title="Add another Product ID & Value"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E8F4EE] hover:bg-[#D1FAE5] text-[#15803D] border border-[#86EFAC] text-[10px] font-bold cursor-pointer transition-colors"
+                            >
+                              <Plus className="w-3 h-3" />
+                              <span>Add Item</span>
+                            </button>
+                          </div>
+
+                          <div className="space-y-2.5">
+                            {prodRows.map((prod, prodIdx) => (
                               <div
                                 key={prodIdx}
-                                className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 rounded-xl bg-[#FAF8F3] border border-[#E8E4D9] items-start"
+                                className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start ${
+                                  prodIdx > 0 ? 'pt-2.5 border-t border-dashed border-[#E0DACD]' : ''
+                                }`}
                               >
                                 <ProductTagSelector
-                                  productId={extraProd.product_id || ''}
-                                  productName={extraProd.product_name || ''}
-                                  productCategory={extraProd.product_category || ''}
-                                  productType={extraProd.product_type || ''}
+                                  productId={prod.product_id || ''}
+                                  productName={prod.product_name || ''}
+                                  productCategory={prod.product_category || ''}
+                                  productType={prod.product_type || ''}
                                   onSelect={(prodId, prodName, prodCategory, prodType) => {
                                     handleUpdateProductRow(idx, prodIdx, {
                                       product_id: prodId,
@@ -2040,52 +1985,63 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                                   onChangeText={(txt) => {
                                     handleUpdateProductRow(idx, prodIdx, {
                                       product_id: txt,
-                                      ...(extraProd.product_name && txt !== extraProd.product_id
+                                      ...(prod.product_name && txt !== prod.product_id
                                         ? { product_name: '', product_category: '', product_type: '' }
                                         : {}),
                                     });
                                   }}
                                 />
+
                                 <div>
                                   <div className="flex items-center justify-between gap-1 mb-1">
                                     <label className="text-[11px] font-bold text-[#536B8A] flex items-center gap-1">
                                       <IndianRupee className="w-3 h-3 text-[#21845F]" />
-                                      <span>Item #{prodIdx + 1} Value (₹)</span>
+                                      <span>
+                                        {prodRows.length > 1
+                                          ? `Item #${prodIdx + 1} Value (₹)`
+                                          : 'Value of Product (₹, Optional)'}
+                                      </span>
                                     </label>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleRemoveProductRow(idx, prodIdx)}
-                                      className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#DC2626] hover:underline cursor-pointer"
-                                    >
-                                      <Trash2 className="w-3 h-3" />
-                                      <span>Remove</span>
-                                    </button>
+                                    {prodIdx > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRemoveProductRow(idx, prodIdx)}
+                                        className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#DC2626] hover:underline cursor-pointer"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                        <span>Remove</span>
+                                      </button>
+                                    )}
                                   </div>
                                   <input
                                     type="number"
                                     min="0"
                                     step="any"
-                                    value={extraProd.product_value ?? ''}
+                                    value={prod.product_value ?? ''}
                                     onChange={(e) =>
                                       handleUpdateProductRow(idx, prodIdx, {
                                         product_value: e.target.value,
                                       })
                                     }
                                     placeholder="Enter amount"
-                                    className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2 font-mono"
+                                    className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2 font-mono bg-white"
                                   />
                                 </div>
                               </div>
-                            );
-                          })}
-                        <div className="flex items-center justify-between text-[11px] font-bold text-[#15803D] bg-[#E8F4EE]/60 px-3 py-1.5 rounded-lg border border-[#A7F3D0]">
-                          <span>Total Linked Product Value ({getNormalizedProducts(item).length} items)</span>
-                          <span className="font-mono">
-                            ₹{Number(item.product_value || 0).toLocaleString('en-IN')}
-                          </span>
+                            ))}
+                          </div>
+
+                          {prodRows.length > 1 && (
+                            <div className="flex items-center justify-between text-[11px] font-bold text-[#15803D] bg-[#E8F4EE]/70 px-3 py-1.5 rounded-lg border border-[#A7F3D0]">
+                              <span>Total Linked Product Value ({prodRows.length} items)</span>
+                              <span className="font-mono">
+                                ₹{Number(item.product_value || 0).toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          )}
                         </div>
-                      </div>
-                    )}
+                      );
+                    })()}
                   </div>
 
                   {/* Specific Individual Customer Notes */}

@@ -3,8 +3,14 @@ from datetime import date, timedelta
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
+from sqlalchemy import or_
+from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
+from backend.app.core.database import get_db
+from backend.app.models.activity import CustomerActivity
+from backend.app.models.branch import Branch
+from backend.app.models.employee import Employee
 from backend.app.services.auth_service import load_live_env_dict
 from backend.app.core.security import (
     check_login_rate_limit,
@@ -149,3 +155,78 @@ def compare_stock_sources(
         page=int(p.get("page") or 1),
         page_size=int(p.get("page_size") or 50),
     )
+
+
+@router.get("/customers", summary="Customer list across all showrooms for Developer Portal")
+def get_developer_customers(
+    branch_id: Optional[int] = Query(None),
+    status_filter: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+    from_date: Optional[date] = Query(None),
+    to_date: Optional[date] = Query(None),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=10, le=200),
+    db: Session = Depends(get_db),
+    current_dev: DeveloperIdentity = Depends(get_current_developer),
+):
+    branches = db.query(Branch).order_by(Branch.id.asc()).all()
+    branch_map = {b.id: b.name for b in branches}
+    emp_map = {e.id: e for e in db.query(Employee).all()}
+
+    q = db.query(CustomerActivity)
+    if branch_id:
+        q = q.filter(CustomerActivity.branch_id == branch_id)
+    if status_filter and status_filter.lower() != "all":
+        q = q.filter(CustomerActivity.status == status_filter)
+    if from_date:
+        q = q.filter(CustomerActivity.activity_date >= from_date)
+    if to_date:
+        q = q.filter(CustomerActivity.activity_date <= to_date)
+    if search and search.strip():
+        s = f"%{search.strip().lower()}%"
+        q = q.filter(
+            or_(
+                CustomerActivity.customer_name.ilike(s),
+                CustomerActivity.phone_number.ilike(s),
+                CustomerActivity.whatsapp_number.ilike(s),
+                CustomerActivity.product_id.ilike(s),
+            )
+        )
+
+    total = q.count()
+    total_pages = max(1, (total + page_size - 1) // page_size)
+    rows = (
+        q.order_by(CustomerActivity.activity_date.desc(), CustomerActivity.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+
+    items = []
+    for act in rows:
+        emp = emp_map.get(act.employee_id)
+        items.append({
+            "id": act.id,
+            "activity_date": act.activity_date.isoformat() if act.activity_date else None,
+            "customer_name": act.customer_name or "Customer",
+            "phone_number": act.phone_number or "",
+            "whatsapp_number": act.whatsapp_number or "",
+            "branch_id": act.branch_id,
+            "branch_name": branch_map.get(act.branch_id, "Showroom"),
+            "employee_name": emp.full_name if emp else "Staff",
+            "employee_code": emp.employee_code if emp else "",
+            "status": act.status or "",
+            "visit_source": getattr(act, "visit_source", "") or "",
+            "product_id": getattr(act, "product_id", "") or "",
+            "product_value": float(act.product_value or 0.0),
+            "approval_status": act.approval_status or "PENDING",
+            "notes": act.notes or "",
+        })
+
+    return {
+        "branches": [{"id": b.id, "name": b.name, "code": b.code} for b in branches],
+        "total": total,
+        "page": page,
+        "total_pages": total_pages,
+        "items": items,
+    }

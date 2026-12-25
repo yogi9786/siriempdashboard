@@ -22,6 +22,7 @@ from backend.app.services.aisensy_service import AiSensyService
 from backend.app.dependencies.auth import (
     get_current_manager,
     get_current_manager_or_admin,
+    get_current_manager_admin_or_developer,
     SuperAdminIdentity,
 )
 from backend.app.helpers.manager_dashboard.whatsapp_helpers import (
@@ -44,7 +45,7 @@ def list_templates(
     category: Optional[str] = Query(None, description="Filter by category"),
     search: Optional[str] = Query(None, description="Search by name or campaign"),
     db: Session = Depends(get_db),
-    _user=Depends(get_current_manager_or_admin),
+    _user=Depends(get_current_manager_admin_or_developer),
 ):
     _seed_default_templates_if_empty(db)
 
@@ -65,7 +66,7 @@ def list_templates(
 def create_template(
     template_in: WhatsAppTemplateCreate,
     db: Session = Depends(get_db),
-    _user=Depends(get_current_manager_or_admin),
+    _user=Depends(get_current_manager_admin_or_developer),
 ):
     existing = (
         db.query(WhatsAppTemplate)
@@ -98,7 +99,7 @@ def update_template(
     template_id: int,
     template_in: WhatsAppTemplateUpdate,
     db: Session = Depends(get_db),
-    _user=Depends(get_current_manager_or_admin),
+    _user=Depends(get_current_manager_admin_or_developer),
 ):
     tpl = db.query(WhatsAppTemplate).filter(WhatsAppTemplate.id == template_id).first()
     if not tpl:
@@ -128,7 +129,7 @@ def update_template(
 def delete_template(
     template_id: int,
     db: Session = Depends(get_db),
-    _user=Depends(get_current_manager_or_admin),
+    _user=Depends(get_current_manager_admin_or_developer),
 ):
     tpl = db.query(WhatsAppTemplate).filter(WhatsAppTemplate.id == template_id).first()
     if not tpl:
@@ -147,7 +148,7 @@ def delete_template(
 @router.post("/send-bulk", response_model=SendBulkWhatsAppResponse, summary="Send WhatsApp message to selected customers")
 def send_bulk_whatsapp(
     payload: SendBulkWhatsAppRequest,
-    current_user=Depends(get_current_manager_or_admin),
+    current_user=Depends(get_current_manager_admin_or_developer),
     db: Session = Depends(get_db),
 ):
     """
@@ -333,7 +334,7 @@ def list_whatsapp_logs(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
-    user=Depends(get_current_manager_or_admin),
+    user=Depends(get_current_manager_admin_or_developer),
 ):
     query = db.query(WhatsAppMessageLog)
 
@@ -364,7 +365,7 @@ def list_whatsapp_logs(
 def get_whatsapp_stats(
     branch_id: Optional[int] = Query(None, description="Filter by branch ID"),
     db: Session = Depends(get_db),
-    user=Depends(get_current_manager_or_admin),
+    user=Depends(get_current_manager_admin_or_developer),
 ):
     query = db.query(WhatsAppMessageLog)
 

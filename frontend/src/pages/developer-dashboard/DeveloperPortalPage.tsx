@@ -13,13 +13,16 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  Users,
+  MessageSquare,
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import logoImg from '../../assets/siri samruddhi logo.png';
+import { WhatsAppTemplatesPage } from '../manager-dashboard/whatsapp/WhatsAppTemplatesPage';
 
-type DevTab = 'FULL_STOCK' | 'BILLING_STOCK' | 'BILLING_SALES' | 'COMPARE';
+type DevTab = 'FULL_STOCK' | 'BILLING_STOCK' | 'BILLING_SALES' | 'COMPARE' | 'CUSTOMERS' | 'WHATSAPP';
 
 interface SegregatedBucket {
   name: string;
@@ -63,6 +66,54 @@ export const DeveloperPortalPage: React.FC = () => {
   const { error: toastError } = useToast();
 
   const [activeTab, setActiveTab] = useState<DevTab>('FULL_STOCK');
+
+  // --- Developer Customer List State ---
+  const [custSearch, setCustSearch] = useState('');
+  const [custBranchId, setCustBranchId] = useState('all');
+  const [custStatus, setCustStatus] = useState('all');
+  const [custFromDate, setCustFromDate] = useState('');
+  const [custToDate, setCustToDate] = useState('');
+  const [custPage, setCustPage] = useState(1);
+  const [custLoading, setCustLoading] = useState(false);
+  const [custData, setCustData] = useState<{
+    branches: Array<{ id: number; name: string; code: string }>;
+    total: number;
+    page: number;
+    total_pages: number;
+    items: Array<{
+      id: number;
+      activity_date: string | null;
+      customer_name: string;
+      phone_number: string;
+      whatsapp_number: string;
+      branch_name: string;
+      employee_name: string;
+      employee_code: string;
+      status: string;
+      visit_source: string;
+      product_id: string;
+      product_value: number;
+      approval_status: string;
+    }>;
+  } | null>(null);
+
+  const fetchDevCustomers = async (pageOverride?: number) => {
+    try {
+      setCustLoading(true);
+      const params: Record<string, any> = { page: pageOverride ?? custPage, page_size: 50 };
+      if (custBranchId !== 'all') params.branch_id = parseInt(custBranchId, 10);
+      if (custStatus !== 'all') params.status_filter = custStatus;
+      if (custSearch.trim()) params.search = custSearch.trim();
+      if (custFromDate) params.from_date = custFromDate;
+      if (custToDate) params.to_date = custToDate;
+      const res = await api.get('/api/v1/developer/customers', { params });
+      setCustData(res.data);
+    } catch {
+      toastError('Failed to fetch customer list.');
+    } finally {
+      setCustLoading(false);
+    }
+  };
 
   // --- Full Stock Excel State ---
   const [fsSearch, setFsSearch] = useState('');
@@ -368,6 +419,35 @@ export const DeveloperPortalPage: React.FC = () => {
           >
             <Package className="w-4 h-4" />
             <span>Compare Full Stock vs Billing API</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('CUSTOMERS');
+              if (!custData && !custLoading) fetchDevCustomers(1);
+            }}
+            className={`px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-2 transition-colors cursor-pointer ${
+              activeTab === 'CUSTOMERS'
+                ? 'bg-[#C6A45C] text-black'
+                : 'bg-[#27272A] text-[#D4D4D8] hover:bg-[#3F3F46]'
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>Customer List</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('WHATSAPP')}
+            className={`px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-2 transition-colors cursor-pointer ${
+              activeTab === 'WHATSAPP'
+                ? 'bg-[#C6A45C] text-black'
+                : 'bg-[#27272A] text-[#D4D4D8] hover:bg-[#3F3F46]'
+            }`}
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>WhatsApp Outreach</span>
           </button>
         </div>
 
@@ -1080,6 +1160,168 @@ export const DeveloperPortalPage: React.FC = () => {
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 5: CUSTOMER LIST ==================== */}
+        {activeTab === 'CUSTOMERS' && (
+          <div className="space-y-4">
+            <div className="bg-[#18181B] border border-[#27272A] rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-center">
+              <div className="relative lg:col-span-2">
+                <Search className="w-4 h-4 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={custSearch}
+                  onChange={(e) => setCustSearch(e.target.value)}
+                  placeholder="Search customer, phone, tag..."
+                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-black border border-[#3F3F46] text-xs text-white"
+                />
+              </div>
+              <select
+                value={custBranchId}
+                onChange={(e) => setCustBranchId(e.target.value)}
+                className="px-3 py-2 rounded-xl bg-black border border-[#3F3F46] text-xs text-white font-bold cursor-pointer"
+              >
+                <option value="all">All Showrooms</option>
+                {(custData?.branches || []).map((b) => (
+                  <option key={b.id} value={b.id.toString()}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={custStatus}
+                onChange={(e) => setCustStatus(e.target.value)}
+                className="px-3 py-2 rounded-xl bg-black border border-[#3F3F46] text-xs text-white font-bold cursor-pointer"
+              >
+                <option value="all">All Outcomes</option>
+                <option value="Sold">Sold</option>
+                <option value="Advance Paid">Advance Paid</option>
+                <option value="Exchange">Exchange</option>
+                <option value="Interested">Interested</option>
+                <option value="In Hold / Follow Up">In Hold / Follow Up</option>
+                <option value="Window Shopping">Window Shopping</option>
+                <option value="Lost">Lost</option>
+              </select>
+              <input
+                type="date"
+                value={custFromDate}
+                onChange={(e) => setCustFromDate(e.target.value)}
+                className="px-2.5 py-2 rounded-xl bg-black border border-[#3F3F46] text-xs text-white"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setCustPage(1);
+                  fetchDevCustomers(1);
+                }}
+                className="px-4 py-2 rounded-xl bg-[#C6A45C] text-black text-xs font-black cursor-pointer inline-flex items-center justify-center gap-1.5"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${custLoading ? 'animate-spin' : ''}`} />
+                <span>Load Customers</span>
+              </button>
+            </div>
+
+            <div className="bg-[#18181B] border border-[#27272A] rounded-2xl overflow-hidden">
+              <div className="md:hidden divide-y divide-[#27272A]">
+                {(custData?.items || []).map((c) => (
+                  <div key={c.id} className="p-4 space-y-1.5 text-xs">
+                    <div className="flex justify-between gap-2">
+                      <span className="font-bold text-white">{c.customer_name}</span>
+                      <span className="font-mono font-bold text-[#10B981]">
+                        ₹{c.product_value.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                    <p className="text-[#A1A1AA] font-mono">
+                      {c.phone_number || c.whatsapp_number || '—'} • {c.branch_name}
+                    </p>
+                    <p className="text-[#A1A1AA]">
+                      {c.activity_date || '—'} • {c.status} • {c.employee_name}
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full min-w-[900px] text-left text-xs border-collapse">
+                  <thead className="bg-black text-[#A1A1AA] uppercase font-bold text-[10px]">
+                    <tr>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3">Customer</th>
+                      <th className="px-4 py-3">Phone / WA</th>
+                      <th className="px-4 py-3">Showroom</th>
+                      <th className="px-4 py-3">Staff</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Product ID</th>
+                      <th className="px-4 py-3 text-right">Value</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#27272A]">
+                    {(custData?.items || []).length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="px-4 py-8 text-center text-[#71717A]">
+                          {custLoading ? 'Loading customers...' : 'No customers found.'}
+                        </td>
+                      </tr>
+                    ) : (
+                      (custData?.items || []).map((c) => (
+                        <tr key={c.id} className="hover:bg-white/5">
+                          <td className="px-4 py-3 font-mono text-[#A1A1AA]">{c.activity_date || '—'}</td>
+                          <td className="px-4 py-3 font-bold text-white">{c.customer_name}</td>
+                          <td className="px-4 py-3 font-mono text-[#D4D4D8]">{c.phone_number || c.whatsapp_number || '—'}</td>
+                          <td className="px-4 py-3 text-[#E5C378]">{c.branch_name}</td>
+                          <td className="px-4 py-3 text-[#D4D4D8]">{c.employee_name}</td>
+                          <td className="px-4 py-3 font-semibold text-[#34D399]">{c.status}</td>
+                          <td className="px-4 py-3 font-mono text-[#A1A1AA]">{c.product_id || '—'}</td>
+                          <td className="px-4 py-3 text-right font-mono font-bold text-[#10B981]">
+                            ₹{c.product_value.toLocaleString('en-IN')}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              {custData && (
+                <div className="px-4 py-3 bg-black/50 border-t border-[#27272A] flex items-center justify-between text-xs text-[#A1A1AA]">
+                  <span>
+                    Page {custData.page} of {custData.total_pages} ({custData.total.toLocaleString('en-IN')} customers)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={custData.page <= 1 || custLoading}
+                      onClick={() => {
+                        const p = Math.max(1, custData.page - 1);
+                        setCustPage(p);
+                        fetchDevCustomers(p);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#27272A] hover:bg-[#3F3F46] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1 text-white"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" /> Prev
+                    </button>
+                    <button
+                      type="button"
+                      disabled={custData.page >= custData.total_pages || custLoading}
+                      onClick={() => {
+                        const p = Math.min(custData.total_pages, custData.page + 1);
+                        setCustPage(p);
+                        fetchDevCustomers(p);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#27272A] hover:bg-[#3F3F46] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1 text-white"
+                    >
+                      Next <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ==================== TAB 6: WHATSAPP OUTREACH ==================== */}
+        {activeTab === 'WHATSAPP' && (
+          <div className="bg-[#FAF8F3] text-[#1D1D1B] rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+            <WhatsAppTemplatesPage />
           </div>
         )}
       </main>

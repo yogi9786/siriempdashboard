@@ -19,6 +19,7 @@ import {
   Phone,
   Mail,
   Calendar,
+  Edit2,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -36,6 +37,8 @@ import {
 } from 'recharts';
 import { AttireRecord, FormMedia } from '../../../types';
 import { getMediaUrl, triggerFileDownload } from '../../../utils/media';
+import api from '../../../api/client';
+import { useToast } from '../../../context/ToastContext';
 
 export interface EmployeePerformanceData {
   employee: {
@@ -219,8 +222,44 @@ export const EmployeeProfileTab: React.FC<EmployeeProfileTabProps> = ({
   isLoading,
   onRefresh,
 }) => {
+  const { success, error: toastError } = useToast();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState<string>('');
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+
+  const openEditProfile = () => {
+    setEditName(performance?.employee.full_name || '');
+    setEditPhone(performance?.employee.phone || '');
+    setEditEmail(performance?.employee.email || '');
+    setIsEditOpen(true);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editName.trim()) {
+      toastError('Full name is required.');
+      return;
+    }
+    try {
+      setIsSavingProfile(true);
+      await api.put('/api/v1/employee/profile', {
+        full_name: editName.trim(),
+        phone: editPhone.trim(),
+        email: editEmail.trim(),
+      });
+      success('Profile updated successfully.');
+      setIsEditOpen(false);
+      onRefresh();
+    } catch (err: any) {
+      toastError(err?.response?.data?.detail || 'Failed to update profile.');
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
 
   const pointsBreakdownData = useMemo(() => {
     if (!performance) return [];
@@ -262,6 +301,82 @@ export const EmployeeProfileTab: React.FC<EmployeeProfileTabProps> = ({
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {/* Edit Profile Modal (Employee Self-Service: Name, Phone, Email) */}
+      {isEditOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-[#E4DFD4] space-y-4 text-[#1D1D1B]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#EFEBE1] pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center">
+                  <Edit2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold">Edit My Profile</h3>
+                  <p className="text-[11px] text-[#6B6559]">Update your name, phone number, and email</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsEditOpen(false)}
+                className="p-1.5 rounded-lg text-[#8A8479] hover:text-[#1D1D1B] hover:bg-[#FAF8F3] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveProfile} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-bold text-[#1D1D1B] mb-1">Full Name</label>
+                <input
+                  type="text"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  required
+                  placeholder="Enter your full name"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-semibold focus:outline-none focus:border-[#C6A45C]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#1D1D1B] mb-1">Phone Number</label>
+                <input
+                  type="tel"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  placeholder="Enter phone number"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-mono font-semibold focus:outline-none focus:border-[#C6A45C]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#1D1D1B] mb-1">Email Address</label>
+                <input
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  placeholder="Enter email address"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-semibold focus:outline-none focus:border-[#C6A45C]"
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-bold text-[#6B6559] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingProfile}
+                  className="px-4 py-2 rounded-xl bg-[#18181B] hover:bg-[#27272A] disabled:opacity-50 text-[#E5C378] text-xs font-bold cursor-pointer"
+                >
+                  {isSavingProfile ? 'Updating...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* 1. Hero Profile & Overall Performance Score */}
       <div className="relative overflow-hidden bg-linear-to-br from-[#18181B] via-[#27272A] to-[#1E293B] border border-[#3F3F46] rounded-2xl sm:rounded-3xl p-4 sm:p-7 lg:p-8 text-white shadow-sm">
         <div className="pointer-events-none absolute -top-20 -right-14 w-64 h-64 rounded-full bg-[#C6A45C]/15 blur-3xl" />
@@ -295,9 +410,20 @@ export const EmployeeProfileTab: React.FC<EmployeeProfileTabProps> = ({
                 </span>
               </div>
 
-              <h2 className="text-xl sm:text-3xl font-black tracking-tight break-words leading-tight">
-                {performance?.employee.full_name || 'Employee Profile'}
-              </h2>
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                <h2 className="text-xl sm:text-3xl font-black tracking-tight break-words leading-tight">
+                  {performance?.employee.full_name || 'Employee Profile'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={openEditProfile}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[#E5C378] text-[11px] font-bold transition-colors cursor-pointer"
+                  title="Edit Name, Phone & Email"
+                >
+                  <Edit2 className="w-3 h-3" />
+                  <span>Edit Profile</span>
+                </button>
+              </div>
               <p className="text-xs sm:text-sm text-[#D4D4D8] font-medium">
                 {performance?.employee.designation} • {performance?.employee.department}
               </p>

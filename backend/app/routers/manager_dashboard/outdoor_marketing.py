@@ -1671,3 +1671,159 @@ def delete_outdoor_area(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to delete area: {str(e)}"
         )
+
+
+@router.get("/database", summary="Complete outdoor marketing database (who went, date, and all entries)")
+def get_outdoor_database(
+    from_date: Optional[date] = Query(None),
+    to_date: Optional[date] = Query(None),
+    employee_id: Optional[int] = Query(None),
+    search: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+):
+    branch_id = current_user.branch_id
+    emps = db.query(Employee).filter(Employee.branch_id == branch_id).all()
+    emp_map = {e.id: e for e in emps}
+
+    duty_q = db.query(OutdoorMarketingDuty).filter(OutdoorMarketingDuty.branch_id == branch_id)
+    cust_q = db.query(OutdoorMarketingCustomer).filter(OutdoorMarketingCustomer.branch_id == branch_id)
+    act_q = db.query(OutdoorMarketingActivity).filter(OutdoorMarketingActivity.branch_id == branch_id)
+    sch_q = db.query(OutdoorMarketingScheme).filter(OutdoorMarketingScheme.branch_id == branch_id)
+
+    if from_date:
+        duty_q = duty_q.filter(OutdoorMarketingDuty.date >= from_date)
+        cust_q = cust_q.filter(func.date(OutdoorMarketingCustomer.created_at) >= from_date)
+        act_q = act_q.filter(OutdoorMarketingActivity.date >= from_date)
+        sch_q = sch_q.filter(OutdoorMarketingScheme.date >= from_date)
+    if to_date:
+        duty_q = duty_q.filter(OutdoorMarketingDuty.date <= to_date)
+        cust_q = cust_q.filter(func.date(OutdoorMarketingCustomer.created_at) <= to_date)
+        act_q = act_q.filter(OutdoorMarketingActivity.date <= to_date)
+        sch_q = sch_q.filter(OutdoorMarketingScheme.date <= to_date)
+    if employee_id:
+        duty_q = duty_q.filter(OutdoorMarketingDuty.employee_id == employee_id)
+        cust_q = cust_q.filter(OutdoorMarketingCustomer.marketing_employee_id == employee_id)
+        act_q = act_q.filter(OutdoorMarketingActivity.employee_id == employee_id)
+        sch_q = sch_q.filter(OutdoorMarketingScheme.employee_id == employee_id)
+
+    duties = duty_q.order_by(OutdoorMarketingDuty.date.desc(), OutdoorMarketingDuty.id.desc()).all()
+    customers = cust_q.order_by(OutdoorMarketingCustomer.created_at.desc(), OutdoorMarketingCustomer.id.desc()).all()
+    activities = act_q.order_by(OutdoorMarketingActivity.date.desc(), OutdoorMarketingActivity.id.desc()).all()
+    schemes = sch_q.order_by(OutdoorMarketingScheme.date.desc(), OutdoorMarketingScheme.id.desc()).all()
+
+    duty_rows = []
+    for d in duties:
+        emp = emp_map.get(d.employee_id)
+        emp_name = emp.full_name if emp else "Staff"
+        emp_code = emp.employee_code if emp else ""
+        duty_customers = [
+            c for c in customers
+            if c.duty_id == d.id or (
+                c.duty_id is None
+                and c.marketing_employee_id == d.employee_id
+                and c.created_at
+                and c.created_at.date() == d.date
+            )
+        ]
+        duty_activities = [
+            a for a in activities
+            if a.employee_id == d.employee_id and a.date == d.date
+        ]
+        duty_schemes = [
+            s for s in schemes
+            if s.employee_id == d.employee_id and s.date == d.date
+        ]
+        duty_rows.append({
+            "id": d.id,
+            "date": d.date.isoformat() if d.date else None,
+            "employee_id": d.employee_id,
+            "employee_name": emp_name,
+            "employee_code": emp_code,
+            "area": d.area or "—",
+            "scheme_name": d.scheme_name or "",
+            "status": d.status or "Assigned",
+            "customers_attended_count": d.customers_attended_count or 0,
+            "converted_customers_count": d.converted_customers_count or 0,
+            "google_ratings_count": d.google_ratings_count or 0,
+            "notes": d.notes or "",
+            "customer_entries": [
+                {
+                    "id": c.id,
+                    "customer_name": c.customer_name,
+                    "phone": c.phone or "",
+                    "status": c.status,
+                    "interested_in": c.interested_in or "",
+                    "notes": c.notes or "",
+                    "follow_up_date": c.follow_up_date.isoformat() if c.follow_up_date else None,
+                }
+                for c in duty_customers
+            ],
+            "activity_entries": [
+                {
+                    "id": a.id,
+                    "area": a.area,
+                    "scheme_name": a.scheme_name or "",
+                    "customers_generated": a.customers_generated or 0,
+                    "customers_attended": a.customers_attended or 0,
+                    "converted_customers": a.converted_customers or 0,
+                    "notes": a.notes or "",
+                }
+                for a in duty_activities
+            ],
+            "scheme_entries": [
+                {
+                    "id": s.id,
+                    "scheme_name": s.scheme_name,
+                    "area": s.area,
+                    "notes": s.notes or "",
+                }
+                for s in duty_schemes
+            ],
+        })
+
+    customer_rows = []
+    for c in customers:
+        emp = emp_map.get(c.marketing_employee_id)
+        customer_rows.append({
+            "id": c.id,
+            "date": c.created_at.date().isoformat() if c.created_at else None,
+            "employee_id": c.marketing_employee_id,
+            "employee_name": emp.full_name if emp else "Staff",
+            "employee_code": emp.employee_code if emp else "",
+            "customer_name": c.customer_name,
+            "phone": c.phone or "",
+            "status": c.status,
+            "interested_in": c.interested_in or "",
+            "follow_up_date": c.follow_up_date.isoformat() if c.follow_up_date else None,
+            "notes": c.notes or "",
+        })
+
+    if search and search.strip():
+        q = search.strip().lower()
+        duty_rows = [
+            r for r in duty_rows
+            if q in (r["employee_name"] or "").lower()
+            or q in (r["employee_code"] or "").lower()
+            or q in (r["area"] or "").lower()
+            or q in (r["notes"] or "").lower()
+            or any(q in (ce["customer_name"] or "").lower() or q in (ce["phone"] or "").lower() for ce in r["customer_entries"])
+        ]
+        customer_rows = [
+            r for r in customer_rows
+            if q in (r["employee_name"] or "").lower()
+            or q in (r["customer_name"] or "").lower()
+            or q in (r["phone"] or "").lower()
+            or q in (r["notes"] or "").lower()
+        ]
+
+    return {
+        "summary": {
+            "total_duties": len(duty_rows),
+            "unique_employees": len({r["employee_id"] for r in duty_rows}),
+            "total_customer_entries": len(customer_rows),
+            "converted_count": sum(1 for r in customer_rows if (r["status"] or "").lower() in ("converted", "closed", "sold")),
+        },
+        "duties": duty_rows,
+        "customers": customer_rows,
+    }

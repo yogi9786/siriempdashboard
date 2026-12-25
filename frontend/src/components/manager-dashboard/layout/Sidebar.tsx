@@ -395,6 +395,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
           )}
         </NavLink>
 
+        {/* 4b. Outdoor Database (Below Outdoor Marketing) */}
+        <NavLink
+          to="/outdoor-database"
+          onClick={onCloseMobile}
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 relative group ${
+              isActive
+                ? 'bg-[#064E3B]/60 text-[#D1FAE5] font-bold border-l-[3px] border-l-[#10B981] border border-[#059669]/40 shadow-xs pl-2.5'
+                : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <div
+                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  isActive
+                    ? 'bg-[#065F46] text-[#A7F3D0] border border-[#10B981]/40 shadow-2xs'
+                    : 'bg-[#27272A] text-[#34D399] group-hover:bg-[#3F3F46]'
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+              </div>
+              <span className="truncate">Outdoor Database</span>
+              {isActive && (
+                <div className="w-1.5 h-1.5 rounded-full bg-[#10B981] ml-auto" />
+              )}
+            </>
+          )}
+        </NavLink>
+
         {/* 5. Daily Forms & Closing Sheets (Amber Terracotta on Dark Grey) */}
         <NavLink
           to="/gallery"
@@ -449,41 +480,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
           )}
         </NavLink>
 
-        {/* 8. WhatsApp Outreach Section (Emerald Green on Dark Grey) */}
-        <NavLink
-          to="/whatsapp"
-          onClick={onCloseMobile}
-          className={({ isActive }) =>
-            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 relative group ${
-              isActive
-                ? 'bg-[#064E3B]/70 text-[#D1FAE5] font-bold border-l-[3px] border-l-[#10B981] border border-[#059669]/40 shadow-xs pl-2.5'
-                : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
-            }`
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <div
-                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-                  isActive
-                    ? 'bg-[#065F46] text-[#A7F3D0] border border-[#10B981]/50 shadow-2xs'
-                    : 'bg-[#27272A] text-[#34D399] group-hover:bg-[#3F3F46]'
-                }`}
-              >
-                <MessageSquare className="w-3.5 h-3.5" />
-              </div>
-              <div className="flex-1 flex items-center justify-between min-w-0">
-                <span className="truncate">WhatsApp Outreach</span>
-                <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-[#065F46]/60 text-[#A7F3D0] border border-[#10B981]/30 font-semibold uppercase tracking-wider ml-1 shrink-0">
-                  AiSensy
-                </span>
-              </div>
-              {isActive && (
-                <div className="w-1.5 h-1.5 rounded-full bg-[#34D399] ml-1 shrink-0" />
-              )}
-            </>
-          )}
-        </NavLink>
       </nav>
 
       {/* Manager User Footer on Dark Grey */}

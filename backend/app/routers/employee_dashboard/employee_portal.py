@@ -316,6 +316,47 @@ ALLOWED_IMAGE_MIMES = {
 }
 
 
+@router.put("/profile", summary="Update logged-in employee's own name, phone, and email")
+def update_own_employee_profile(
+    payload: dict = Body(...),
+    current_emp: Employee = Depends(get_current_employee),
+    db: Session = Depends(get_db),
+):
+    full_name = payload.get("full_name")
+    phone = payload.get("phone")
+    email = payload.get("email")
+
+    if full_name is not None:
+        cleaned_name = str(full_name).strip()
+        if not cleaned_name:
+            raise HTTPException(status_code=400, detail="Full name cannot be empty.")
+        current_emp.full_name = cleaned_name[:150]
+
+    if phone is not None:
+        current_emp.phone = str(phone).strip()[:20]
+
+    if email is not None:
+        cleaned_email = str(email).strip()[:100]
+        current_emp.email = cleaned_email or None
+
+    try:
+        db.commit()
+        db.refresh(current_emp)
+        cache.invalidate_activity_scopes(branch_id=current_emp.branch_id, employee_id=current_emp.id)
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to update profile: {str(exc)}")
+
+    return {
+        "id": current_emp.id,
+        "employee_code": current_emp.employee_code,
+        "full_name": current_emp.full_name,
+        "phone": current_emp.phone or "",
+        "email": current_emp.email or "",
+        "message": "Profile updated successfully.",
+    }
+
+
 @router.get("/dashboard", response_model=EmployeeDashboardSummary, summary="Get summary statistics for the logged in employee")
 def get_employee_dashboard(
     current_emp: Employee = Depends(get_current_employee),

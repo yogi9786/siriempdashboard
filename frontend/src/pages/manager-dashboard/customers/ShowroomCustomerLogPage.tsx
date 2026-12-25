@@ -110,6 +110,7 @@ export const ShowroomCustomerLogPage: React.FC = () => {
   const [rejectTarget, setRejectTarget] = useState<FlattenedCustomerRow | null>(null);
   const [rejectReason, setRejectReason] = useState<string>('');
   const [isReviewing, setIsReviewing] = useState<boolean>(false);
+  const [showLogFilters, setShowLogFilters] = useState<boolean>(false);
 
   const fetchData = async () => {
     try {
@@ -583,92 +584,26 @@ export const ShowroomCustomerLogPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Approval Status Filter Row */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F2EEE9]">
-          <span className="text-[11px] font-bold text-[#8A8479]">Approval Status:</span>
-          {(
-            [
-              { id: 'ALL', label: 'All', active: 'bg-[#1D1D1B] text-white border-[#1D1D1B]', inactive: 'bg-[#FAF8F3] text-[#5E5A52] border-[#E4DFD4] hover:bg-white' },
-              { id: 'PENDING', label: 'Pending', active: 'bg-[#D97706] text-white border-[#D97706]', inactive: 'bg-[#FEF3C7]/60 text-[#92400E] border-[#FDE68A] hover:bg-[#FEF3C7]' },
-              { id: 'APPROVED', label: 'Approved', active: 'bg-[#21845F] text-white border-[#21845F]', inactive: 'bg-[#E8F4EE]/70 text-[#166534] border-[#C5E3D5] hover:bg-[#E8F4EE]' },
-              { id: 'REJECTED', label: 'Rejected', active: 'bg-[#DC2626] text-white border-[#DC2626]', inactive: 'bg-[#FEE2E2]/60 text-[#991B1B] border-[#FECACA] hover:bg-[#FEE2E2]' },
-            ] as const
-          ).map((f) => {
-            const count =
-              f.id === 'ALL'
-                ? allCustomerRows.length
-                : allCustomerRows.filter(
-                    (r) => ((r.parentActivity as any)?.approval_status || 'PENDING').toUpperCase() === f.id
-                  ).length;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setApprovalFilter(f.id)}
-                className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border transition-all cursor-pointer ${
-                  approvalFilter === f.id ? f.active : f.inactive
-                }`}
-              >
-                {f.label} ({count})
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Date Filter & Clear row */}
+        {/* Compact Filter Toggle Bar for Approval Status & Date Period */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#F2EEE9]">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-bold text-[#8A8479]">Date Period:</span>
-            {['all', 'today', 'yesterday', 'this_week', 'this_month'].map((df) => (
-              <button
-                key={df}
-                onClick={() => {
-                  setDateFilter(df);
-                  setFromDate('');
-                  setToDate('');
-                }}
-                className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border transition-all cursor-pointer ${
-                  dateFilter === df && !fromDate
-                    ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-2xs'
-                    : 'bg-[#FAF8F3] border-[#E4DFD4] text-[#5E5A52] hover:bg-white'
-                }`}
-              >
-                {df === 'all'
-                  ? 'All Time'
-                  : df === 'today'
-                  ? 'Today'
-                  : df === 'yesterday'
-                  ? 'Yesterday'
-                  : df === 'this_week'
-                  ? 'This Week'
-                  : 'This Month'}
-              </button>
-            ))}
-
-            {/* Custom Range */}
-            <div className="flex items-center gap-1 ml-2">
-              <input
-                type="date"
-                value={fromDate}
-                onChange={(e) => {
-                  setFromDate(e.target.value);
-                  setDateFilter('custom');
-                }}
-                className="px-2 py-1 text-xs bg-[#FAF8F3] border border-[#E4DFD4] rounded-lg font-medium text-[#1D1D1B]"
-                placeholder="From"
-              />
-              <span className="text-xs text-[#8A8479]">to</span>
-              <input
-                type="date"
-                value={toDate}
-                onChange={(e) => {
-                  setToDate(e.target.value);
-                  setDateFilter('custom');
-                }}
-                className="px-2 py-1 text-xs bg-[#FAF8F3] border border-[#E4DFD4] rounded-lg font-medium text-[#1D1D1B]"
-                placeholder="To"
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowLogFilters((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                showLogFilters || approvalFilter !== 'ALL' || dateFilter !== 'all' || fromDate || toDate
+                  ? 'bg-[#18181B] text-[#E5C378] border-[#3F3F46] shadow-2xs'
+                  : 'bg-[#FAF8F3] text-[#1D1D1B] border-[#E4DFD4] hover:bg-white'
+              }`}
+            >
+              <Filter className="w-3.5 h-3.5" />
+              <span>{showLogFilters ? 'Hide Filters' : 'Filters'}</span>
+              {(approvalFilter !== 'ALL' || dateFilter !== 'all' || fromDate || toDate) && (
+                <span className="px-1.5 py-0.2 rounded-full bg-[#C6A45C] text-black text-[10px] font-black">
+                  Active
+                </span>
+              )}
+            </button>
           </div>
 
           <div className="flex items-center gap-2">
@@ -686,6 +621,97 @@ export const ShowroomCustomerLogPage: React.FC = () => {
             )}
           </div>
         </div>
+
+        {showLogFilters && (
+          <div className="space-y-3 pt-3 border-t border-[#F2EEE9]">
+            {/* Approval Status Filter Row */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold text-[#8A8479]">Approval Status:</span>
+              {(
+                [
+                  { id: 'ALL', label: 'All', active: 'bg-[#1D1D1B] text-white border-[#1D1D1B]', inactive: 'bg-[#FAF8F3] text-[#5E5A52] border-[#E4DFD4] hover:bg-white' },
+                  { id: 'PENDING', label: 'Pending', active: 'bg-[#D97706] text-white border-[#D97706]', inactive: 'bg-[#FEF3C7]/60 text-[#92400E] border-[#FDE68A] hover:bg-[#FEF3C7]' },
+                  { id: 'APPROVED', label: 'Approved', active: 'bg-[#21845F] text-white border-[#21845F]', inactive: 'bg-[#E8F4EE]/70 text-[#166534] border-[#C5E3D5] hover:bg-[#E8F4EE]' },
+                  { id: 'REJECTED', label: 'Rejected', active: 'bg-[#DC2626] text-white border-[#DC2626]', inactive: 'bg-[#FEE2E2]/60 text-[#991B1B] border-[#FECACA] hover:bg-[#FEE2E2]' },
+                ] as const
+              ).map((f) => {
+                const count =
+                  f.id === 'ALL'
+                    ? allCustomerRows.length
+                    : allCustomerRows.filter(
+                        (r) => ((r.parentActivity as any)?.approval_status || 'PENDING').toUpperCase() === f.id
+                      ).length;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setApprovalFilter(f.id)}
+                    className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border transition-all cursor-pointer ${
+                      approvalFilter === f.id ? f.active : f.inactive
+                    }`}
+                  >
+                    {f.label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Date Period Row */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold text-[#8A8479]">Date Period:</span>
+              {['all', 'today', 'yesterday', 'this_week', 'this_month'].map((df) => (
+                <button
+                  key={df}
+                  type="button"
+                  onClick={() => {
+                    setDateFilter(df);
+                    setFromDate('');
+                    setToDate('');
+                  }}
+                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border transition-all cursor-pointer ${
+                    dateFilter === df && !fromDate
+                      ? 'bg-[#0284C7] border-[#0284C7] text-white shadow-2xs'
+                      : 'bg-[#FAF8F3] border-[#E4DFD4] text-[#5E5A52] hover:bg-white'
+                  }`}
+                >
+                  {df === 'all'
+                    ? 'All Time'
+                    : df === 'today'
+                    ? 'Today'
+                    : df === 'yesterday'
+                    ? 'Yesterday'
+                    : df === 'this_week'
+                    ? 'This Week'
+                    : 'This Month'}
+                </button>
+              ))}
+
+              <div className="flex items-center gap-1.5 ml-0 sm:ml-2">
+                <input
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => {
+                    setFromDate(e.target.value);
+                    setDateFilter('custom');
+                  }}
+                  className="px-2 py-1 text-xs bg-[#FAF8F3] border border-[#E4DFD4] rounded-lg font-medium text-[#1D1D1B]"
+                  placeholder="From"
+                />
+                <span className="text-xs text-[#8A8479]">to</span>
+                <input
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => {
+                    setToDate(e.target.value);
+                    setDateFilter('custom');
+                  }}
+                  className="px-2 py-1 text-xs bg-[#FAF8F3] border border-[#E4DFD4] rounded-lg font-medium text-[#1D1D1B]"
+                  placeholder="To"
+                />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 4. Customer Rows Table */}

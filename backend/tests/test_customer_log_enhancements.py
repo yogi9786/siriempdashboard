@@ -142,6 +142,10 @@ def test_telecaller_feedback_form_responses_access(client, manager_auth_headers)
 
 def test_hr_reports_leave_approval_note_and_password_change(client, hr_auth_headers, employee_auth_headers):
     from backend.app.core.config import settings
+    from backend.app.main import app
+    from backend.app.core.database import get_db
+    from backend.app.models.activity import SchemeRecord
+    from backend.app.models.employee import Employee
 
     # 1. Employee submits a leave, HR approves with a note
     lv = client.post(
@@ -183,11 +187,32 @@ def test_hr_reports_leave_approval_note_and_password_change(client, hr_auth_head
         ef_rows = emp_filtered.json()["employees"]
         assert len(ef_rows) == 1 and ef_rows[0]["employee_id"] == first_emp["employee_id"]
 
+    # Create a SchemeRecord row directly so the schemes-report loop over SchemeRecord rows is exercised
+    db = next(app.dependency_overrides[get_db]())
+    try:
+        emp = db.query(Employee).filter(Employee.employee_code == "EMP-YEL-008").first()
+        assert emp is not None
+        db.add(
+            SchemeRecord(
+                branch_id=emp.branch_id,
+                employee_id=emp.id,
+                customer_name="Scheme Test Customer",
+                customers_count=1,
+                scheme_name="SIRISAMRUDDHI GOLDEN DREAMS",
+                amount=5000.0,
+                notes="Test enrollment",
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
     sch_rep = client.get("/api/v1/hr/schemes-report", headers=hr_auth_headers)
     assert sch_rep.status_code == 200, sch_rep.text
     sc_data = sch_rep.json()
-    assert "summary" in sc_data and "total_schemes_closed" in sc_data["summary"]
+    assert "summary" in sc_data and sc_data["summary"]["total_schemes_closed"] >= 1
     assert isinstance(sc_data["employees"], list) and isinstance(sc_data["entries"], list)
+    assert any(e["scheme_amount"] == 5000.0 for e in sc_data["entries"])
     if sc_data["employees"]:
         first_emp = sc_data["employees"][0]
         sch_filtered = client.get(

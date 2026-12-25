@@ -1739,8 +1739,9 @@ def get_hr_schemes_report(
             if branch_id and emp.branch_id != branch_id:
                 continue
         b_name = branches_map.get(rec.branch_id or emp.branch_id, "Showroom")
-        s_name = (rec.scheme_name or "").strip()
-        amt = float(rec.scheme_amount or 0.0)
+        s_name = str(rec.scheme_name or "").strip()
+        amt = float(getattr(rec, "amount", None) or 0.0)
+        phone_val = str(getattr(rec, "phone_number", None) or "").strip()
         pts = SCHEME_POINTS_MAP.get(s_name, 2)
 
         if search and search.strip():
@@ -1749,7 +1750,7 @@ def get_hr_schemes_report(
                 q_low in (emp.full_name or "").lower()
                 or q_low in (emp.employee_code or "").lower()
                 or q_low in (rec.customer_name or "").lower()
-                or q_low in (rec.phone_number or "").lower()
+                or q_low in phone_val.lower()
                 or q_low in s_name.lower()
             ):
                 continue
@@ -1774,7 +1775,7 @@ def get_hr_schemes_report(
             "employee_code": emp.employee_code,
             "branch_name": b_name,
             "customer_name": rec.customer_name or "Customer",
-            "phone_number": rec.phone_number or "",
+            "phone_number": phone_val,
             "scheme_name": s_name,
             "scheme_amount": round(amt, 2),
             "scheme_points": pts,

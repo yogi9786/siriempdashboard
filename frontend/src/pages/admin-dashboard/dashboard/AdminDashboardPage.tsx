@@ -50,8 +50,6 @@ export const AdminDashboardPage: React.FC = () => {
       const params: Record<string, any> = {};
       if (rankingBranchFilter !== 'all') {
         params.branch_id = parseInt(rankingBranchFilter, 10);
-      } else if (selectedBranchId) {
-        params.branch_id = selectedBranchId;
       }
       const res = await api.get<EmployeePointsRanking[]>('/api/v1/admin/employees/points-ranking', { params });
       setPointsRanking(res.data);

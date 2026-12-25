@@ -2899,240 +2899,189 @@ export const EmployeePortalPage: React.FC = () => {
               }
 
               return (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filtered.map((item) => {
-                    const isApproved = item.approvalStatus === 'APPROVED' || (item.approvalStatus as string) === 'VERIFIED';
-                    const isPending = item.approvalStatus === 'PENDING';
-                    const isRejected = item.approvalStatus === 'REJECTED';
-
-                    return (
-                      <div
-                        key={item.id}
-                        className="bg-white border border-[#E6E1D6] hover:border-[#536B8A] rounded-3xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-3.5"
-                      >
-                        <div className="space-y-3">
-                          {/* Card Header: Type badge & Points Earned */}
-                          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#F0ECE1]">
-                            {item.reviewType === 'SOLD' ? (
-                              <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5] flex items-center gap-1.5">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-[#21845F]" />
-                                Sold Product (+2 pts)
-                              </span>
-                            ) : item.reviewType === 'REFERRED' ? (
-                              <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#EDF2F8] text-[#3B5574] border border-[#C6D4E3] flex items-center gap-1.5">
-                                <Users className="w-3.5 h-3.5 text-[#526F91]" />
-                                Referred Customer (+2 pts)
-                              </span>
-                            ) : (
-                              <span className="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#F4EEDC] text-[#7D6124] border border-[#DFCFA6] flex items-center gap-1.5">
-                                <Award className="w-3.5 h-3.5 text-[#B8943D]" />
-                                {item.reviewText || 'Scheme Closed'}
-                              </span>
-                            )}
-
-                            {/* Points Indicator */}
+                <>
+                  {/* Mobile / Tablet Card View */}
+                  <div className="md:hidden space-y-3">
+                    {filtered.map((item) => {
+                      const isApproved = item.approvalStatus === 'APPROVED' || (item.approvalStatus as string) === 'VERIFIED';
+                      const isPending = item.approvalStatus === 'PENDING';
+                      return (
+                        <div
+                          key={item.id}
+                          className="bg-white border border-[#E6E1D6] rounded-2xl p-4 shadow-xs space-y-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
                             <span
-                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-black border flex items-center gap-1 ${
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border inline-flex items-center gap-1 ${
+                                item.reviewType === 'SOLD'
+                                  ? 'bg-[#E8F4EE] text-[#21845F] border-[#C5E3D5]'
+                                  : item.reviewType === 'REFERRED'
+                                  ? 'bg-[#EDF2F8] text-[#3B5574] border-[#C6D4E3]'
+                                  : 'bg-[#F4EEDC] text-[#7D6124] border-[#DFCFA6]'
+                              }`}
+                            >
+                              {item.reviewType === 'SOLD'
+                                ? 'Sold Product'
+                                : item.reviewType === 'REFERRED'
+                                ? 'Referred Customer'
+                                : item.reviewText || 'Scheme Closed'}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
                                 isApproved
                                   ? 'bg-[#E8F4EE] text-[#21845F] border-[#C5E3D5]'
                                   : isPending
                                   ? 'bg-[#FEFCE8] text-[#854D0E] border-[#FEF08A]'
-                                  : 'bg-red-50 text-[#C24141] border-red-200'
+                                  : 'bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]'
                               }`}
                             >
-                              <Trophy className="w-3 h-3" />
-                              {isApproved
-                                ? `+${item.pointsEarned} Pt${item.pointsEarned > 1 ? 's' : ''} Credited`
-                                : isPending
-                                ? `+${item.pointsEarned} Pt${item.pointsEarned > 1 ? 's' : ''} (Pending)`
-                                : '0 Pts (Rejected)'}
+                              {isApproved ? `+${item.pointsEarned} Pts` : isPending ? `+${item.pointsEarned} Pending` : '0 Pts'}
                             </span>
                           </div>
 
-                          {/* Customer Details & Date */}
-                          <div>
-                            <div className="flex items-start justify-between gap-2">
-                              <h4 className="text-sm font-black text-[#1D1D1B] truncate flex items-center gap-1">
-                                <User className="w-3.5 h-3.5 text-[#B97855] shrink-0" />
-                                <span>{item.customerName}</span>
-                              </h4>
-                              <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                                  item.customerStatus === 'Sold'
-                                    ? 'bg-[#E8F4EE] text-[#21845F] border-[#C5E3D5]'
-                                    : item.customerStatus === 'Interested'
-                                    ? 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
-                                    : item.customerStatus === 'Lost'
-                                    ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
-                                    : 'bg-[#FAF8F5] text-[#6B6559] border-[#E6E1D6]'
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="font-bold text-sm text-[#1D1D1B] truncate">{item.customerName}</p>
+                              <p className="text-[11px] font-mono text-[#6B6559]">
+                                {item.phoneNumber || 'No phone'} • {item.activityDate}
+                              </p>
+                            </div>
+                            <span className="font-mono font-bold text-sm text-[#21845F] shrink-0">
+                              {item.productValue && Number(item.productValue) > 0
+                                ? `₹${Number(item.productValue).toLocaleString('en-IN')}`
+                                : '—'}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#F0ECE1]">
+                            <span className="text-[11px] font-bold text-[#5E5A52]">
+                              {isApproved ? 'Approved' : isPending ? 'Pending Review' : 'Rejected'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setViewingActivity(item.rawActivity)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#18181B] hover:bg-[#27272A] text-[#E5C378] border border-[#3F3F46] text-xs font-bold cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>View Details</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Table View (Matching Customer Logs Table) */}
+                  <div className="hidden md:block bg-white border border-[#D6D0C4] rounded-2xl overflow-hidden shadow-xs">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs text-[#1D1D1B] border-collapse">
+                        <thead className="bg-black text-white uppercase font-bold text-[11px] tracking-wider border-b border-[#27272A]">
+                          <tr className="divide-x divide-[#27272A]">
+                            <th className="px-4 py-3.5 whitespace-nowrap">Date</th>
+                            <th className="px-4 py-3.5">Customer &amp; Phone</th>
+                            <th className="px-4 py-3.5 whitespace-nowrap">Point Category</th>
+                            <th className="px-4 py-3.5 whitespace-nowrap">Value (₹)</th>
+                            <th className="px-4 py-3.5 whitespace-nowrap">Approval &amp; Points</th>
+                            <th className="px-4 py-3.5 text-right whitespace-nowrap">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#D6D0C4]">
+                          {filtered.map((item) => {
+                            const isApproved = item.approvalStatus === 'APPROVED' || (item.approvalStatus as string) === 'VERIFIED';
+                            const isPending = item.approvalStatus === 'PENDING';
+
+                            return (
+                              <tr
+                                key={item.id}
+                                className={`divide-x divide-[#E6E1D6] align-middle transition-colors ${
+                                  isApproved
+                                    ? 'bg-[#F0FDF4]/55 hover:bg-[#DCFCE7]/55'
+                                    : isPending
+                                    ? 'bg-[#FFFBEB]/55 hover:bg-[#FEF3C7]/55'
+                                    : 'bg-[#FEF2F2]/55 hover:bg-[#FEE2E2]/55'
                                 }`}
                               >
-                                {item.customerStatus}
-                              </span>
-                            </div>
+                                <td className="px-4 py-3 whitespace-nowrap">
+                                  <div className="flex items-center gap-1.5 font-bold text-[#1D1D1B]">
+                                    <Calendar className="w-3.5 h-3.5 text-[#526F91] shrink-0" />
+                                    <span>{item.activityDate}</span>
+                                  </div>
+                                  <span className="text-[10px] text-[#8A8479] ml-5 font-mono">#{item.activityId}</span>
+                                </td>
 
-                            <div className="flex items-center gap-2 mt-1 text-[11px] text-[#8A8479]">
-                              <span className="flex items-center gap-1">
-                                <Calendar className="w-3.5 h-3.5 text-[#7E22CE]" />
-                                <span>{item.activityDate}</span>
-                              </span>
-                              <span>•</span>
-                              <span className="font-mono">#{item.activityId}</span>
-                              {item.phoneNumber && (
-                                <>
-                                  <span>•</span>
-                                  <span className="font-mono">{item.phoneNumber}</span>
-                                </>
-                              )}
-                            </div>
-                          </div>
+                                <td className="px-4 py-3">
+                                  <div className="font-bold text-[#1D1D1B] flex items-center gap-1.5">
+                                    <User className="w-3.5 h-3.5 text-[#B97855] shrink-0" />
+                                    <span className="truncate max-w-[200px]">{item.customerName}</span>
+                                  </div>
+                                  <div className="text-[11px] text-[#6B6559] mt-0.5 font-mono">
+                                    {item.phoneNumber || 'No phone'}
+                                  </div>
+                                </td>
 
-                          {/* Product ID & Value Info (if present) */}
-                          {(item.productId || (item.productValue && Number(item.productValue) > 0)) && (
-                            <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#FAF8F5] border border-[#E6E1D6] rounded-xl text-xs">
-                              {item.productId ? (
-                                <div className="flex items-center gap-1 font-mono font-bold text-[#7E22CE]">
-                                  <Sparkles className="w-3 h-3 text-[#D97706]" />
-                                  <span>Tag: {item.productId}</span>
-                                </div>
-                              ) : (
-                                <span className="text-[11px] text-[#8A8479]">Product Details</span>
-                              )}
-                              {item.productValue && Number(item.productValue) > 0 ? (
-                                <div className="flex items-center gap-0.5 font-mono font-bold text-[#21845F]">
-                                  <IndianRupee className="w-3 h-3" />
-                                  <span>{Number(item.productValue).toLocaleString('en-IN')}</span>
-                                </div>
-                              ) : null}
-                            </div>
-                          )}
+                                <td className="px-4 py-3 whitespace-nowrap">
+                                  {item.reviewType === 'SOLD' ? (
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5] inline-flex items-center gap-1">
+                                      <CheckCircle2 className="w-3 h-3" />
+                                      Sold Product (+2 pts)
+                                    </span>
+                                  ) : item.reviewType === 'REFERRED' ? (
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EDF2F8] text-[#3B5574] border border-[#C6D4E3] inline-flex items-center gap-1">
+                                      <Users className="w-3 h-3" />
+                                      Referred Customer (+2 pts)
+                                    </span>
+                                  ) : (
+                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F4EEDC] text-[#7D6124] border border-[#DFCFA6] inline-flex items-center gap-1">
+                                      <Award className="w-3 h-3" />
+                                      {item.reviewText || 'Scheme Closed'}
+                                    </span>
+                                  )}
+                                </td>
 
-                          {/* Points Entry Details */}
-                          {item.reviewType === 'SOLD' ? (
-                            <div className="space-y-1 bg-[#F0FDF4] p-2.5 rounded-xl border border-[#BBF7D0]">
-                              <div className="text-xs font-bold text-[#166534] flex items-center gap-1.5">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-[#21845F] shrink-0" />
-                                <span>Sold Product Conversion • +{item.pointsEarned} Pts</span>
-                              </div>
-                              {item.notes && (
-                                <p className="text-[11px] text-[#374151] line-clamp-2">{item.notes}</p>
-                              )}
-                            </div>
-                          ) : item.reviewType === 'REFERRED' ? (
-                            <div className="space-y-1 bg-[#EDF2F8] p-2.5 rounded-xl border border-[#C6D4E3]">
-                              <div className="text-xs font-bold text-[#3B5574] flex items-center gap-1.5">
-                                <Users className="w-3.5 h-3.5 text-[#526F91] shrink-0" />
-                                <span>Referred to Other Counter (Sold) • +{item.pointsEarned} Pts</span>
-                              </div>
-                              {item.reviewText && (
-                                <p className="text-[11px] text-[#374151] line-clamp-2">{item.reviewText}</p>
-                              )}
-                            </div>
-                          ) : (
-                            <div className="space-y-1 bg-[#FAF8F5] p-2.5 rounded-xl border border-[#F0ECE1]">
-                              <div className="text-xs font-bold text-[#1D1D1B] flex items-center gap-1.5">
-                                <Award className="w-3.5 h-3.5 text-[#B8943D] shrink-0" />
-                                <span className="truncate">{item.reviewText || 'Gold Scheme'}</span>
-                              </div>
-                              <span className="text-[10px] text-[#9A782F] font-bold block">
-                                +{item.pointsEarned} Scheme Points
-                              </span>
-                            </div>
-                          )}
+                                <td className="px-4 py-3 whitespace-nowrap font-mono font-bold text-sm text-[#21845F]">
+                                  {item.productValue && Number(item.productValue) > 0
+                                    ? `₹${Number(item.productValue).toLocaleString('en-IN')}`
+                                    : '—'}
+                                </td>
 
-                          {/* Photo Proof Preview (Click to open lightbox) */}
-                          {item.photoProofUrl ? (
-                            <div
-                              onClick={() => setViewProofUrl(getMediaUrl(item.photoProofUrl))}
-                              className="relative rounded-2xl overflow-hidden border border-[#E6E1D6] group cursor-pointer bg-black/5 h-28 flex items-center justify-center transition-all hover:border-[#D97706]"
-                            >
-                              <img
-                                src={getMediaUrl(item.photoProofUrl)}
-                                alt="Photo Proof"
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                              />
-                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-1.5">
-                                <Eye className="w-4 h-4" />
-                                <span>View Photo Proof</span>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="rounded-xl border border-dashed border-[#CBD5E1] p-2.5 text-center text-[11px] text-[#8A8479] bg-[#FAF8F5]">
-                              No photo proof uploaded
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Status Footer & Actions (Requirement 4: Edit & Delete for Employee) */}
-                        <div className="pt-3 border-t border-[#F0ECE1] space-y-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            {isApproved ? (
-                              <span className="text-[11px] font-extrabold text-[#21845F] flex items-center gap-1">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-[#21845F]" />
-                                Approved{item.reviewedByName ? ` by ${item.reviewedByName}` : ' by Manager'}
-                              </span>
-                            ) : isPending ? (
-                              <span className="text-[11px] font-bold text-[#854D0E] flex items-center gap-1">
-                                <Clock className="w-3.5 h-3.5 text-[#B45309]" />
-                                Awaiting Manager Verification
-                              </span>
-                            ) : (
-                              <div className="flex flex-col">
-                                <span className="text-[11px] font-extrabold text-[#C24141] flex items-center gap-1">
-                                  <XCircle className="w-3.5 h-3.5 text-[#C24141]" />
-                                  Rejected{item.reviewedByName ? ` by ${item.reviewedByName}` : ''}
-                                </span>
-                                {item.rejectionReason && (
-                                  <span className="text-[10px] text-[#C24141]/80 line-clamp-1" title={item.rejectionReason}>
-                                    Reason: {item.rejectionReason}
+                                <td className="px-4 py-3 whitespace-nowrap">
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                                      isApproved
+                                        ? 'bg-[#F0FDF4] border-[#BBF7D0] text-[#166534]'
+                                        : isPending
+                                        ? 'bg-[#FEFCE8] border-[#FEF08A] text-[#854D0E]'
+                                        : 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
+                                    }`}
+                                  >
+                                    <Trophy className="w-3 h-3" />
+                                    {isApproved
+                                      ? `+${item.pointsEarned} Pts • Approved`
+                                      : isPending
+                                      ? `+${item.pointsEarned} Pts • Pending`
+                                      : '0 Pts • Rejected'}
                                   </span>
-                                )}
-                              </div>
-                            )}
+                                </td>
 
-                            {/* WhatsApp Button (hidden once approved) */}
-                            {!isApproved && item.phoneNumber && (
-                              <a
-                                href={`https://wa.me/91${item.phoneNumber.replace(/[^0-9]/g, '').slice(-10)}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-1.5 rounded-lg bg-white border border-[#A6E7B9] text-[#1E7E34] hover:bg-[#E8F8EE] shadow-2xs cursor-pointer"
-                                title="WhatsApp customer"
-                              >
-                                <WhatsAppIcon className="w-3.5 h-3.5" />
-                              </a>
-                            )}
-                          </div>
-
-                          {/* Edit & Delete Action Buttons (hidden once approved) */}
-                          {!isApproved && (
-                            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#F0ECE1]/60">
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEditCustomer(item.rawActivity)}
-                                className="px-2.5 py-1.5 rounded-xl bg-white border border-[#E6E1D6] hover:bg-[#F3E8FF] hover:border-[#D8B4FE] text-[#7E22CE] text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1.5"
-                                title="Update customer log details"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                                <span>Update</span>
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteCustomerActivity(item.activityId)}
-                                className="px-2.5 py-1.5 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-[#C24141] hover:text-red-700 text-xs font-bold transition-all cursor-pointer shadow-2xs flex items-center justify-center gap-1.5"
-                                title="Delete customer log"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                <span>Delete</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                                <td className="px-4 py-3 text-right whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewingActivity(item.rawActivity)}
+                                    title="View Customer Details"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#18181B] hover:bg-[#27272A] text-[#E5C378] border border-[#3F3F46] text-[11px] font-bold cursor-pointer shadow-2xs"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    <span>View</span>
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
               );
             })()}
           </div>
@@ -3742,7 +3691,7 @@ export const EmployeePortalPage: React.FC = () => {
         employeeName={dashboardSummary?.employee_name || user?.full_name}
         initialData={editingActivity}
         apiBaseUrl="/api/v1/employee/customers"
-        defaultCustomerCount={0}
+        defaultCustomerCount={1}
       />
 
       {/* ------------------------------------------------------------------- */}

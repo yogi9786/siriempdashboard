@@ -1105,13 +1105,16 @@ def get_hr_leaves(
     return results
 
 
-@router.get("/leaves/assignees", summary="List valid assignees (Admin, HR, all Managers) for leave requests")
+@router.get("/leaves/assignees", summary="List valid assignees (Admin, all Managers) for HR leave requests")
 def get_hr_leave_assignees(
     db: Session = Depends(get_db),
     current_hr: User = Depends(get_current_hr),
 ):
     from backend.app.services.leave_service import list_leave_assignees
-    return list_leave_assignees(db)
+    return [
+        a for a in list_leave_assignees(db)
+        if str(a.get("role") or "").upper() != "HR"
+    ]
 
 
 @router.post("/leaves/{leave_id}/assign", summary="Assign a pending leave request by HR")

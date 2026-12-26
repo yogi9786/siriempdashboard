@@ -158,8 +158,10 @@ export interface CustomerDetailItem {
     product_value?: number | string;
   }>;
   notes?: string;
+  note_notification_date?: string;
   supported_by_type?: string;
   supported_by_note?: string;
+  supported_by_photo?: string;
   referred_to_other_counter?: boolean;
   referred_counter_note?: string;
   is_random_visit?: boolean;

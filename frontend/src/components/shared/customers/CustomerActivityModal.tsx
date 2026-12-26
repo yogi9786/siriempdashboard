@@ -386,6 +386,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
   const [uploadingVideoProofIdx, setUploadingVideoProofIdx] = useState<number | null>(null);
   const [uploadingFeedbackProofIdx, setUploadingFeedbackProofIdx] = useState<number | null>(null);
   const [uploadingSoldPhotoIdx, setUploadingSoldPhotoIdx] = useState<number | null>(null);
+  const [uploadingSupportPhotoIdx, setUploadingSupportPhotoIdx] = useState<number | null>(null);
   const [uploadingReportImgIdx, setUploadingReportImgIdx] = useState<number | null>(null);
   const [animatedPlaceholder, setAnimatedPlaceholder] = useState<string>('');
   const [referenceStaff, setReferenceStaff] = useState<
@@ -554,6 +555,36 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       toastError(err.response?.data?.detail || 'Failed to upload photo.');
     } finally {
       setUploadingSoldPhotoIdx(null);
+    }
+  };
+
+  const handleSupportPhotoUpload = async (idx: number, file: File) => {
+    if (!file) return;
+    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!validTypes.includes(file.type.toLowerCase())) {
+      toastError('Please upload a valid image (PNG, JPG, or WebP).');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toastError('Image file size must be less than 10MB.');
+      return;
+    }
+
+    try {
+      setUploadingSupportPhotoIdx(idx);
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await api.post('/api/v1/customers/upload-photo', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const url = res.data.photo_url || res.data.url;
+      handleCustomerFieldChange(idx, 'supported_by_photo', url);
+      success('Support proof photo attached.');
+    } catch (err: any) {
+      console.error('Failed to upload support proof photo:', err);
+      toastError(err.response?.data?.detail || 'Failed to upload support photo.');
+    } finally {
+      setUploadingSupportPhotoIdx(null);
     }
   };
 
@@ -2044,21 +2075,49 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                     })()}
                   </div>
 
-                  {/* Specific Individual Customer Notes */}
-                  <div>
-                    <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
-                      <FileText className="w-3 h-3 text-[#536B8A]" />
-                      <span>Customer Notes / Inquired Item Details (Optional)</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={item.notes || ''}
-                      onChange={(e) =>
-                        handleCustomerFieldChange(idx, 'notes', e.target.value)
-                      }
-                      placeholder="Enter inquiry or product details..."
-                      className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2"
-                    />
+                  {/* Specific Individual Customer Notes & Reminder Date */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-start">
+                    <div className="sm:col-span-2">
+                      <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
+                        <FileText className="w-3 h-3 text-[#536B8A]" />
+                        <span>Customer Notes / Inquired Item Details (Optional)</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={item.notes || ''}
+                        onChange={(e) =>
+                          handleCustomerFieldChange(idx, 'notes', e.target.value)
+                        }
+                        placeholder="Enter inquiry or product details..."
+                        className="w-full text-xs input-luxury-beige rounded-xl px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] font-bold text-[#536B8A] flex items-center gap-1">
+                          <Calendar className="w-3 h-3 text-[#2563EB]" />
+                          <span>Reminder Date (Optional)</span>
+                        </label>
+                        {(item as any).note_notification_date && (
+                          <button
+                            type="button"
+                            onClick={() => handleCustomerFieldChange(idx, 'note_notification_date', '')}
+                            className="text-[10px] font-bold text-[#DC2626] hover:underline cursor-pointer"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="date"
+                        value={(item as any).note_notification_date || ''}
+                        onChange={(e) =>
+                          handleCustomerFieldChange(idx, 'note_notification_date', e.target.value)
+                        }
+                        className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2 font-mono cursor-pointer"
+                        title="Set a reminder date for this customer note"
+                      />
+                    </div>
                   </div>
 
                   {/* 1. Jewellery Savings Schemes (3 Schemes + None to Deselect) */}
@@ -2223,7 +2282,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                       </div>
                       <div>
                         <label className="block text-[11px] font-bold text-[#1D1D1B] mb-1">
-                          Support Note (Who supported &amp; which jewellery closed)
+                          Support Note (Who supported &amp; which jewellery was closed)
                         </label>
                         <input
                           type="text"
@@ -2231,10 +2290,58 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                           onChange={(e) =>
                             handleCustomerFieldChange(idx, 'supported_by_note', e.target.value)
                           }
-                          placeholder="Enter who supported and which jewellery closed"
+                          placeholder="Enter who supported and which jewellery was closed"
                           className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
                         />
                       </div>
+                    </div>
+
+                    {/* Support Proof Photo (Optional) */}
+                    <div>
+                      <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
+                        <UploadCloud className="w-3 h-3 text-[#7E22CE]" />
+                        <span>Support Proof Photo (Optional)</span>
+                      </label>
+                      {(item as any).supported_by_photo ? (
+                        <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-[#E4DFD4]">
+                          <img
+                            src={getMediaUrl((item as any).supported_by_photo)}
+                            alt="Support Proof"
+                            onClick={() => setPreviewProofUrl(getMediaUrl((item as any).supported_by_photo))}
+                            className="w-10 h-10 rounded-lg object-cover cursor-pointer border border-[#D8B4FE] hover:opacity-80"
+                            title="Click to enlarge"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <span className="text-[11px] font-bold text-[#1D1D1B] block">Support Photo Attached</span>
+                            <button
+                              type="button"
+                              onClick={() => handleCustomerFieldChange(idx, 'supported_by_photo', '')}
+                              className="text-[10px] font-bold text-[#DC2626] hover:underline cursor-pointer"
+                            >
+                              Remove Photo
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#FAF5FF] border border-[#D8B4FE] text-[#7E22CE] text-[11px] font-bold cursor-pointer transition-colors shadow-2xs">
+                          {uploadingSupportPhotoIdx === idx ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#7E22CE]" />
+                          ) : (
+                            <UploadCloud className="w-3.5 h-3.5 text-[#7E22CE]" />
+                          )}
+                          <span>{uploadingSupportPhotoIdx === idx ? 'Uploading...' : '+ Upload Support Proof Photo'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            disabled={uploadingSupportPhotoIdx === idx}
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handleSupportPhotoUpload(idx, f);
+                            }}
+                          />
+                        </label>
+                      )}
                     </div>
 
                     <div className="pt-0.5">
@@ -2249,10 +2356,10 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                         />
                         <div>
                           <span className="text-xs font-bold text-[#1D1D1B] block">
-                            Referred Customer to Other Counter
+                            Referred Customer to Saree Section (Only if Sold)
                           </span>
-                          <span className="text-[10px] text-[#7E22CE] font-semibold">
-                            +2 Points only if converted to Sold (otherwise 0 pts)
+                          <span className="text-[10px] text-[#7E22CE] font-semibold block">
+                            Only Saree section referrals are allowed. Check this box only if the referral resulted in a Sold purchase (+2 Points on Sold; otherwise 0 pts).
                           </span>
                         </div>
                       </label>
@@ -2261,7 +2368,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                     {item.referred_to_other_counter && (
                       <div>
                         <label className="block text-[11px] font-bold text-[#7E22CE] mb-1">
-                          Other Counter Referral Details *
+                          Saree Section Referral Details *
                         </label>
                         <input
                           type="text"
@@ -2269,7 +2376,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                           onChange={(e) =>
                             handleCustomerFieldChange(idx, 'referred_counter_note', e.target.value)
                           }
-                          placeholder="Enter counter & customer referral details"
+                          placeholder="Enter Saree section referral details and bill/tag reference"
                           className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2"
                         />
                       </div>

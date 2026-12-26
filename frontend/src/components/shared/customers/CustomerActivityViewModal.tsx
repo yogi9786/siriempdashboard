@@ -598,8 +598,9 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
                   {/* Per-Customer Support & Counter Referral */}
                   {(cust.supported_by_type ||
                     cust.supported_by_note ||
+                    (cust as any).supported_by_photo ||
                     cust.referred_to_other_counter) && (
-                    <div className="p-2.5 rounded-xl bg-[#FAF5FF] border border-[#E9D5FF] space-y-1 text-xs">
+                    <div className="p-2.5 rounded-xl bg-[#FAF5FF] border border-[#E9D5FF] space-y-1.5 text-xs">
                       {(cust.supported_by_type || cust.supported_by_note) && (
                         <div>
                           <span className="font-bold text-[#7E22CE]">Supported By: </span>
@@ -607,6 +608,19 @@ export const CustomerActivityViewModal: React.FC<CustomerActivityViewModalProps>
                             {cust.supported_by_type || 'Staff'}
                             {cust.supported_by_note ? ` — ${cust.supported_by_note}` : ''}
                           </span>
+                        </div>
+                      )}
+                      {(cust as any).supported_by_photo && (
+                        <div className="pt-1">
+                          <span className="text-[10.5px] font-bold text-[#7E22CE] block mb-1">
+                            Support Proof Photo:
+                          </span>
+                          <img
+                            src={getMediaUrl((cust as any).supported_by_photo)}
+                            alt="Support Proof"
+                            onClick={() => setLightboxUrl(getMediaUrl((cust as any).supported_by_photo))}
+                            className="w-20 h-20 object-cover rounded-lg border border-[#D8B4FE] cursor-pointer hover:opacity-85"
+                          />
                         </div>
                       )}
                       {cust.referred_to_other_counter && (

@@ -1237,9 +1237,19 @@ export const EmployeeSchemesTab: React.FC<EmployeeSchemesTabProps> = ({
                         </div>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] text-[11px] font-bold">
-                          +{row.scheme_points ?? 2} pts
-                        </span>
+                        {appStatus === 'APPROVED' ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] text-[11px] font-bold">
+                            +{row.scheme_points ?? 0} pts
+                          </span>
+                        ) : appStatus === 'REJECTED' ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] text-[11px] font-bold">
+                            0 pts
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] text-[11px] font-bold">
+                            0 pts (Pending)
+                          </span>
+                        )}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         {appStatus === 'APPROVED' ? (

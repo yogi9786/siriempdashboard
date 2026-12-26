@@ -408,9 +408,19 @@ export const SchemeManagementPage: React.FC<SchemeManagementPageProps> = ({ port
                         <div className="text-[11px] text-[#6B665D] flex flex-wrap items-center gap-1.5 mt-0.5">
                           <span className="font-mono">{row.employee_code}</span>
                           <span>• {row.branch_name}</span>
-                          <span className="px-1.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-bold text-[10px]">
-                            +{row.scheme_points} pts
-                          </span>
+                          {appStat === 'APPROVED' ? (
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-bold text-[10px]">
+                              +{row.scheme_points} pts
+                            </span>
+                          ) : appStat === 'REJECTED' ? (
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#FEF2F2] text-[#DC2626] font-bold text-[10px]">
+                              0 pts
+                            </span>
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#FFFBEB] text-[#B45309] font-bold text-[10px]">
+                              0 pts (Pending)
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="px-4 py-3">

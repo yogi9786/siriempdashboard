@@ -241,7 +241,7 @@ def list_employee_schemes(
             "introducer_name": meta.get("introducer_name") or "",
             "home_collect": meta.get("home_collect") or "No",
             "kyc": meta.get("kyc") or "",
-            "scheme_points": get_scheme_points(scheme_name, 1),
+            "scheme_points": get_scheme_points(scheme_name, 1) if (a.approval_status or "").upper() == "APPROVED" else 0,
             "activity_date": a.activity_date.isoformat() if a.activity_date else None,
             "status": a.status or "Sold",
             "approval_status": a.approval_status or "PENDING",

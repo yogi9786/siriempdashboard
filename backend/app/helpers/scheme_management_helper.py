@@ -123,7 +123,7 @@ def query_scheme_management_entries(
         except Exception:
             total_amt = amt
 
-        pts = get_scheme_points(s_name, 1)
+        pts = get_scheme_points(s_name, 1) if app_stat == "APPROVED" else 0
 
         row = {
             "id": act.id,
@@ -205,7 +205,6 @@ def query_scheme_management_entries(
 
         emp = emp_map.get(sr.employee_id)
         s_name = str(sr.scheme_name or "SAMRUDDHI GOLDEN DREAM").strip()
-        pts = get_scheme_points(s_name, sr.customers_count or 1)
         amt = float(sr.amount or 0)
         app_stat = "APPROVED"
         phone_val = ""
@@ -214,6 +213,7 @@ def query_scheme_management_entries(
             if la:
                 app_stat = str(la.approval_status or "APPROVED").upper()
                 phone_val = la.phone_number or ""
+        pts = get_scheme_points(s_name, sr.customers_count or 1) if app_stat == "APPROVED" else 0
 
         entries.append({
             "id": linked_id or (1000000 + sr.id),
@@ -308,7 +308,7 @@ def query_scheme_management_entries(
         filtered.append(r)
 
     total_amount = sum(float(r["total_amount"] or 0) for r in filtered)
-    total_points = sum(int(r["scheme_points"] or 0) for r in filtered if r["approval_status"] != "REJECTED")
+    total_points = sum(int(r["scheme_points"] or 0) for r in filtered if r["approval_status"] == "APPROVED")
     pending_count = sum(1 for r in filtered if r["approval_status"] == "PENDING")
     approved_count = sum(1 for r in filtered if r["approval_status"] == "APPROVED")
     nidhi_count = sum(1 for r in filtered if "NIDHI" in (r["scheme_name"] or "").upper())

@@ -74,6 +74,11 @@ const getSubrecordDetails = (breakdownStr?: string | null) => {
   let productCategory = '';
   let productType = '';
   let noteNotificationDate = '';
+  let supportedByType = '';
+  let supportedByNote = '';
+  let supportedByPhoto = '';
+  let referredToOtherCounter = false;
+  let referredCounterNote = '';
   const allPhotos: string[] = [];
   const customerItems: any[] = [];
 
@@ -129,6 +134,19 @@ const getSubrecordDetails = (breakdownStr?: string | null) => {
 
         if (!exchangeType && item.exchange_type) exchangeType = item.exchange_type;
         if (!noteNotificationDate && item.note_notification_date) noteNotificationDate = item.note_notification_date;
+        if (!supportedByType && item.supported_by_type) supportedByType = item.supported_by_type;
+        if (!supportedByNote && item.supported_by_note) supportedByNote = item.supported_by_note;
+        if (item.supported_by_photo) {
+          if (!supportedByPhoto) supportedByPhoto = item.supported_by_photo;
+          addPhoto(item.supported_by_photo);
+        }
+        if (item.referred_to_other_counter) {
+          referredToOtherCounter = true;
+          if (!referredCounterNote && item.referred_counter_note) referredCounterNote = item.referred_counter_note;
+        }
+        if (Array.isArray(item.report_images)) {
+          item.report_images.forEach((u: string) => addPhoto(u));
+        }
 
         if (!hasScheme && (item.has_scheme || item.scheme_name || item.goldScheme?.enrolled)) {
           hasScheme = true;
@@ -200,6 +218,11 @@ const getSubrecordDetails = (breakdownStr?: string | null) => {
     productCategory,
     productType,
     noteNotificationDate,
+    supportedByType,
+    supportedByNote,
+    supportedByPhoto,
+    referredToOtherCounter,
+    referredCounterNote,
     customerItems,
   };
 };
@@ -1908,6 +1931,56 @@ export const PendingCustomerActivityPage: React.FC = () => {
                       </div>
                     )}
 
+                    {/* Note Reminder Date */}
+                    {b.noteNotificationDate && (
+                      <div className="p-3 rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] flex items-center gap-2 text-xs font-bold text-[#B45309]">
+                        <Clock className="w-4 h-4 text-[#D97706]" />
+                        <span>Customer Note Reminder Date: {b.noteNotificationDate}</span>
+                      </div>
+                    )}
+
+                    {/* Supported By (Manager / Others) & Support Proof Photo */}
+                    {(b.supportedByType || b.supportedByNote || b.supportedByPhoto || b.referredToOtherCounter) && (
+                      <div className="p-3.5 rounded-2xl bg-[#FAF5FF] border border-[#E9D5FF] space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-[#7E22CE]">
+                            Supported By &amp; Saree Section Referral
+                          </span>
+                        </div>
+                        {b.supportedByType && (
+                          <div className="text-xs">
+                            <span className="font-bold text-[#7E22CE]">Supported By: </span>
+                            <span className="text-[#1D1D1B] font-semibold">
+                              {b.supportedByType}
+                              {b.supportedByNote ? ` — ${b.supportedByNote}` : ''}
+                            </span>
+                          </div>
+                        )}
+                        {b.supportedByPhoto && (
+                          <div>
+                            <span className="text-[11px] font-bold text-[#7E22CE] block mb-1.5">
+                              Support Proof Photo:
+                            </span>
+                            <div className="w-full max-w-xs rounded-xl overflow-hidden border border-[#D8B4FE] bg-white p-1">
+                              <img
+                                src={getMediaUrl(b.supportedByPhoto)}
+                                alt="Support Proof"
+                                onClick={() => setViewProofUrl(getMediaUrl(b.supportedByPhoto))}
+                                className="w-full max-h-52 object-contain rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
+                                title="Click to view full image"
+                              />
+                            </div>
+                          </div>
+                        )}
+                        {b.referredToOtherCounter && (
+                          <div className="text-xs">
+                            <span className="font-bold text-[#7E22CE]">Referred Customer to Saree Section (+2 Pts if Sold): </span>
+                            <span className="text-[#1D1D1B]">{b.referredCounterNote || 'Yes'}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     {/* Video Review Card */}
                     {b.hasVideoReview && (
                       <div className="p-3.5 rounded-2xl bg-[#FAF5FF] border border-[#E9D5FF] space-y-2.5">
@@ -2053,7 +2126,7 @@ export const PendingCustomerActivityPage: React.FC = () => {
                     {/* Any Other Attached Employee Photos / Proofs */}
                     {(() => {
                       const shown = new Set(
-                        [b.soldImageUrl, b.fieldPhotoUrl, b.videoScreenshot, b.reviewScreenshot, b.feedbackScreenshot].filter(Boolean)
+                        [b.soldImageUrl, b.fieldPhotoUrl, b.supportedByPhoto, b.videoScreenshot, b.reviewScreenshot, b.feedbackScreenshot].filter(Boolean)
                       );
                       const extraPhotos = b.allPhotos.filter((u) => !shown.has(u));
                       if (extraPhotos.length === 0) return null;

@@ -1206,6 +1206,10 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         toastError(`Please write a description or query in the Report section for customer ${item.name ? `"${item.name}"` : `#${i + 1}`}.`);
         return;
       }
+      if ((item.supported_by_type || '').trim() && !(item.supported_by_photo || '').trim()) {
+        toastError(`Support Proof Photo is required for customer ${item.name ? `"${item.name}"` : `#${i + 1}`} when Supported By (${item.supported_by_type}) is selected.`);
+        return;
+      }
     }
 
     const hasValidPhone = customerItems.some(
@@ -2296,11 +2300,13 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                       </div>
                     </div>
 
-                    {/* Support Proof Photo (Optional) */}
+                    {/* Support Proof Photo (Required when Supported By is selected) */}
                     <div>
                       <label className="text-[11px] font-bold text-[#536B8A] mb-1 flex items-center gap-1">
                         <UploadCloud className="w-3 h-3 text-[#7E22CE]" />
-                        <span>Support Proof Photo (Optional)</span>
+                        <span>
+                          Support Proof Photo {item.supported_by_type ? '*' : '(Required if Supported By selected)'}
+                        </span>
                       </label>
                       {(item as any).supported_by_photo ? (
                         <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-[#E4DFD4]">

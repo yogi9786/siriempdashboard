@@ -155,7 +155,7 @@ export const SchemeManagementPage: React.FC<SchemeManagementPageProps> = ({ port
     if (!row.activity_id) return;
     try {
       setActionBusyId(row.id);
-      await api.post(`/api/v1/customers/${row.activity_id}/approve`, {
+      await api.post(`/api/v1/customers/${row.activity_id}/review`, {
         action,
       });
       success(`Scheme entry ${action === 'APPROVE' ? 'approved' : 'rejected'} successfully.`);

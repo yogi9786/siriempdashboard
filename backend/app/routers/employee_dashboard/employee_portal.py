@@ -1864,7 +1864,12 @@ def get_employee_performance(
     # Smooth scoring benchmark: 50 pts = 100%
     points_component_score = round(min(100.0, (total_points / 50.0) * 100.0), 1) if total_points > 0 else 0.0
 
-    # 4. Leaves Calculation
+    # 4. Leaves Calculation (using IST current month)
+    from datetime import timezone as _tz
+    _ist_tz = _tz(timedelta(hours=5, minutes=30))
+    _today_ist = datetime.now(_ist_tz).date()
+    _ist_month_start = _today_ist.replace(day=1)
+
     leaves = (
         db.query(EmployeeLeaveRequest)
         .filter(EmployeeLeaveRequest.employee_id == current_emp.id)
@@ -1874,28 +1879,41 @@ def get_employee_performance(
     approved_leaves_count = 0
     pending_leaves_count = 0
     rejected_leaves_count = 0
-    total_approved_leave_days = 0
-    month_leave_days = 0
-    year_leave_days = 0
+    total_approved_leave_days = 0.0
+    month_leave_days = 0.0
+    month_pending_leaves = 0
+    year_leave_days = 0.0
 
     for lv in leaves:
         st_u = (lv.status or "PENDING").strip().upper()
-        days_cnt = max(1, int(lv.days_count or 1))
+        lt_low = (lv.leave_type or "").strip().lower()
+        if "half" in lt_low:
+            days_cnt = 0.5
+        elif "hourly" in lt_low:
+            days_cnt = 0.25
+        else:
+            days_cnt = float(max(1, int(lv.days_count or 1)))
+        lv_date = lv.from_date or _today_ist
         if st_u == "APPROVED":
             approved_leaves_count += 1
             total_approved_leave_days += days_cnt
-            lv_date = lv.from_date or today
-            if lv_date.year == today.year:
+            if lv_date.year == _today_ist.year:
                 year_leave_days += days_cnt
-            if lv_date >= month_start:
+            if lv_date >= _ist_month_start and lv_date.month == _today_ist.month and lv_date.year == _today_ist.year:
                 month_leave_days += days_cnt
             mk = lv_date.strftime("%Y-%m")
             if mk in trend_map:
                 trend_map[mk]["leave_days"] += days_cnt
         elif st_u == "PENDING":
             pending_leaves_count += 1
+            if lv_date >= _ist_month_start and lv_date.month == _today_ist.month and lv_date.year == _today_ist.year:
+                month_pending_leaves += 1
         elif st_u == "REJECTED":
             rejected_leaves_count += 1
+
+    monthly_leave_quota = 1.0
+    month_leave_days = round(month_leave_days, 2)
+    month_remaining_leaves = round(max(0.0, monthly_leave_quota - month_leave_days), 2)
 
     # Fair leave discipline score based on current month approved leave days (0=100, 1=95, 2=88, 3=78, 4=66, ...)
     if month_leave_days == 0:
@@ -2053,9 +2071,12 @@ def get_employee_performance(
             "approved_leaves": approved_leaves_count,
             "pending_leaves": pending_leaves_count,
             "rejected_leaves": rejected_leaves_count,
-            "total_approved_days": total_approved_leave_days,
+            "total_approved_days": round(total_approved_leave_days, 2),
             "month_leave_days": month_leave_days,
-            "year_leave_days": year_leave_days,
+            "month_pending_leaves": month_pending_leaves,
+            "monthly_quota": monthly_leave_quota,
+            "month_remaining_leaves": month_remaining_leaves,
+            "year_leave_days": round(year_leave_days, 2),
         },
         "attire": {
             "total_checks": total_attire,
@@ -2673,6 +2694,28 @@ def get_my_payslips(
 # -------------------------------------------------------------------------
 # Employee Self-Service: Leave Requests
 # -------------------------------------------------------------------------
+def _format_ist_timestamp(dt: Optional[datetime]) -> str:
+    if not dt:
+        return ""
+    from datetime import timedelta, timezone as _tz
+    ist_tz = _tz(timedelta(hours=5, minutes=30))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=_tz.utc)
+    return dt.astimezone(ist_tz).strftime("%d %b %Y, %I:%M %p IST")
+
+
+def _format_time_12h(raw: str) -> str:
+    val = (raw or "").strip()
+    if not val:
+        return ""
+    for fmt in ("%H:%M", "%H:%M:%S", "%I:%M %p"):
+        try:
+            return datetime.strptime(val, fmt).strftime("%I:%M %p")
+        except Exception:
+            continue
+    return val
+
+
 @router.get("/leaves", summary="Get leave requests submitted by current employee")
 def get_my_leaves(
     current_emp: Employee = Depends(get_current_employee),
@@ -2702,6 +2745,7 @@ def get_my_leaves(
             "reviewed_by_name": r.reviewed_by_name,
             "rejection_reason": r.rejection_reason,
             "created_at": r.created_at.isoformat() if r.created_at else "",
+            "created_at_ist": _format_ist_timestamp(r.created_at),
             "updated_at": r.updated_at.isoformat() if r.updated_at else "",
         }
         for r in reqs
@@ -2718,9 +2762,12 @@ def submit_my_leave_request(
     message = (payload.get("message") or payload.get("reason") or "").strip()
     if not message and subject:
         message = f"Leave application: {subject}"
-    leave_type = (payload.get("leave_type") or "Casual Leave").strip()
+    leave_duration_type = (payload.get("leave_duration_type") or "").strip()
+    leave_type = (leave_duration_type or payload.get("leave_type") or "Casual Leave").strip()[:50]
     from_date_str = (payload.get("from_date") or "").strip()
     to_date_str = (payload.get("to_date") or "").strip()
+    from_time_raw = (payload.get("from_time") or "").strip()
+    to_time_raw = (payload.get("to_time") or "").strip()
 
     if not subject:
         raise HTTPException(status_code=400, detail="Leave subject is required.")
@@ -2734,24 +2781,42 @@ def submit_my_leave_request(
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid from_date format. Use YYYY-MM-DD.")
 
-    if to_date_str:
-        try:
-            to_d = datetime.strptime(to_date_str[:10], "%Y-%m-%d").date()
-        except Exception:
-            to_d = from_d
-    else:
+    is_partial = leave_duration_type.lower() in ("half day", "hourly leave")
+    if is_partial:
         to_d = from_d
+        if not from_time_raw or not to_time_raw:
+            raise HTTPException(
+                status_code=400,
+                detail=f"From time and To time (IST) are required for {leave_duration_type}.",
+            )
+        t_start = _format_time_12h(from_time_raw)
+        t_end = _format_time_12h(to_time_raw)
+        timing_tag = f"[{leave_duration_type} | {t_start} - {t_end} IST]"
+        if timing_tag not in message:
+            message = f"{timing_tag} {message}"
+        days_count = 1
+    else:
+        if to_date_str:
+            try:
+                to_d = datetime.strptime(to_date_str[:10], "%Y-%m-%d").date()
+            except Exception:
+                to_d = from_d
+        else:
+            to_d = from_d
 
-    if to_d < from_d:
-        raise HTTPException(status_code=400, detail="End date cannot be earlier than start date.")
+        if to_d < from_d:
+            raise HTTPException(status_code=400, detail="End date cannot be earlier than start date.")
 
-    # Calculate days count (inclusive)
-    days_count = max(1, (to_d - from_d).days + 1)
-    if payload.get("days_count"):
-        try:
-            days_count = int(payload.get("days_count"))
-        except Exception:
-            pass
+        days_count = max(1, (to_d - from_d).days + 1)
+        if payload.get("days_count"):
+            try:
+                days_count = int(payload.get("days_count"))
+            except Exception:
+                pass
+        if leave_duration_type:
+            timing_tag = f"[{leave_duration_type}]"
+            if timing_tag not in message:
+                message = f"{timing_tag} {message}"
 
     leave_req = EmployeeLeaveRequest(
         branch_id=current_emp.branch_id,
@@ -2778,5 +2843,6 @@ def submit_my_leave_request(
         "to_date": leave_req.to_date.isoformat(),
         "days_count": leave_req.days_count,
         "status": leave_req.status,
+        "created_at_ist": _format_ist_timestamp(leave_req.created_at),
         "message": "Leave request submitted successfully. It will be reviewed by your Branch Manager and HR.",
     }

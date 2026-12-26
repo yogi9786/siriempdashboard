@@ -297,3 +297,40 @@ def test_today_production_endpoints(client, employee_auth_headers, manager_auth_
     dev_wa = client.get("/api/v1/whatsapp/templates", headers=dev_hdrs)
     assert dev_wa.status_code == 200, dev_wa.text
     assert isinstance(dev_wa.json(), list)
+
+    # 4. Employee Half Day / Hourly Leave with IST timings + monthly leave quota in performance
+    half_lv = client.post(
+        "/api/v1/employee/leaves",
+        json={
+            "leave_duration_type": "Half Day",
+            "subject": "Doctor Visit",
+            "message": "Morning clinic appointment",
+            "from_date": str(date.today()),
+            "to_date": str(date.today()),
+            "from_time": "10:00",
+            "to_time": "14:00",
+        },
+        headers=employee_auth_headers,
+    )
+    assert half_lv.status_code in (200, 201), half_lv.text
+    assert half_lv.json()["leave_type"] == "Half Day"
+    assert "IST" in (half_lv.json().get("created_at_ist") or "")
+
+    # Missing timings for Hourly Leave should return 400
+    bad_hourly = client.post(
+        "/api/v1/employee/leaves",
+        json={
+            "leave_duration_type": "Hourly Leave",
+            "subject": "Errand",
+            "message": "Bank work",
+            "from_date": str(date.today()),
+        },
+        headers=employee_auth_headers,
+    )
+    assert bad_hourly.status_code == 400
+
+    perf_after = client.get("/api/v1/employee/performance", headers=employee_auth_headers)
+    assert perf_after.status_code == 200, perf_after.text
+    lv_stats = perf_after.json()["leaves"]
+    assert lv_stats["monthly_quota"] == 1.0
+    assert "month_remaining_leaves" in lv_stats and "month_pending_leaves" in lv_stats

@@ -96,6 +96,9 @@ export interface EmployeePerformanceData {
     rejected_leaves: number;
     total_approved_days: number;
     month_leave_days: number;
+    month_pending_leaves?: number;
+    monthly_quota?: number;
+    month_remaining_leaves?: number;
     year_leave_days: number;
   };
   attire: {
@@ -577,15 +580,19 @@ export const EmployeeProfileTab: React.FC<EmployeeProfileTabProps> = ({
             </div>
           </div>
           <div className="text-2xl font-black text-[#1D1D1B] font-mono">
-            {performance?.leaves.total_approved_days ?? 0}{' '}
-            <span className="text-xs font-bold text-[#8A8479]">days approved</span>
+            {performance?.leaves.month_leave_days ?? 0} / {performance?.leaves.monthly_quota ?? 1}{' '}
+            <span className="text-xs font-bold text-[#8A8479]">this month</span>
           </div>
-          <div className="flex items-center justify-between text-[11px] text-[#6B6559] pt-1 border-t border-[#F0ECE3]">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#6B6559] pt-1 border-t border-[#F0ECE3]">
             <span>
-              <strong className="text-[#1D1D1B]">{performance?.leaves.month_leave_days ?? 0}</strong> this mo
+              <strong className="text-[#21845F]">
+                {performance?.leaves.month_remaining_leaves ??
+                  Math.max(0, 1 - (performance?.leaves.month_leave_days ?? 0))}
+              </strong>{' '}
+              left
             </span>
-            <span className="font-bold text-[#526F91]">
-              {performance?.leaves.pending_leaves ?? 0} pending
+            <span className="font-bold text-[#D97706]">
+              {performance?.leaves.month_pending_leaves ?? performance?.leaves.pending_leaves ?? 0} pending
             </span>
           </div>
         </div>

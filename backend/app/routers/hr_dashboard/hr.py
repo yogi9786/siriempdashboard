@@ -1686,11 +1686,7 @@ def get_hr_schemes_report(
     current_hr: User = Depends(get_current_hr),
 ):
     from backend.app.models.activity import SchemeRecord
-    SCHEME_POINTS_MAP = {
-        "SIRISAMRUDDHI GOLDEN DREAMS": 5,
-        "SIRISAMRUDDHI GOLDEN AMBARI": 3,
-        "SIRISAMRUDDHI GOLDEN NIDHI": 2,
-    }
+    from backend.app.services.points_service import get_scheme_points
 
     start_dt, end_dt = _resolve_hr_date_bounds(date_filter, from_date, to_date)
 
@@ -1745,7 +1741,7 @@ def get_hr_schemes_report(
         s_name = str(rec.scheme_name or "").strip()
         amt = float(getattr(rec, "amount", None) or 0.0)
         phone_val = str(getattr(rec, "phone_number", None) or "").strip()
-        pts = SCHEME_POINTS_MAP.get(s_name, 2)
+        pts = get_scheme_points(s_name, 1)
 
         if search and search.strip():
             q_low = search.strip().lower()
@@ -1763,7 +1759,7 @@ def get_hr_schemes_report(
             st["schemes_count"] += 1
             st["total_amount"] += amt
             st["scheme_points"] += pts
-            if "DREAMS" in s_name.upper():
+            if "DREAM" in s_name.upper():
                 st["dreams_count"] += 1
             elif "AMBARI" in s_name.upper():
                 st["ambari_count"] += 1
@@ -1804,10 +1800,42 @@ def get_hr_schemes_report(
         "total_schemes_closed": len(entries),
         "total_scheme_amount": round(sum(e["scheme_amount"] for e in entries), 2),
         "total_scheme_points": sum(e["scheme_points"] for e in entries),
-        "dreams_count": sum(1 for e in entries if "DREAMS" in e["scheme_name"].upper()),
+        "dreams_count": sum(1 for e in entries if "DREAM" in e["scheme_name"].upper()),
         "ambari_count": sum(1 for e in entries if "AMBARI" in e["scheme_name"].upper()),
         "nidhi_count": sum(1 for e in entries if "NIDHI" in e["scheme_name"].upper()),
     }
 
     return {"summary": summary, "employees": emp_rows, "entries": entries}
+
+
+@router.get("/scheme-management", summary="Organization-wide scheme management records for HR")
+def get_hr_scheme_management(
+    branch_id: Optional[int] = Query(None),
+    employee_id: Optional[int] = Query(None),
+    scheme_name: Optional[str] = Query(None),
+    group_code: Optional[str] = Query(None),
+    member_type: Optional[str] = Query(None),
+    approval_status: Optional[str] = Query(None),
+    date_filter: Optional[str] = Query("all"),
+    from_date: Optional[date] = Query(None),
+    to_date: Optional[date] = Query(None),
+    search: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_hr: User = Depends(get_current_hr),
+):
+    from backend.app.helpers.scheme_management_helper import query_scheme_management_entries
+
+    return query_scheme_management_entries(
+        db,
+        branch_id=branch_id,
+        employee_id=employee_id,
+        scheme_name=scheme_name,
+        group_code=group_code,
+        member_type=member_type,
+        approval_status=approval_status,
+        date_filter=date_filter,
+        from_date=from_date,
+        to_date=to_date,
+        search=search,
+    )
 

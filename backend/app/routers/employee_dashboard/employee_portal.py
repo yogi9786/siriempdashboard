@@ -175,6 +175,9 @@ def list_employee_schemes(
     current_emp: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
+    from backend.app.helpers.scheme_management_helper import extract_scheme_payload_from_activity
+    from backend.app.services.points_service import get_scheme_points
+
     activities = (
         db.query(CustomerActivity)
         .filter(
@@ -182,43 +185,69 @@ def list_employee_schemes(
             CustomerActivity.visit_source == "Scheme Entry",
         )
         .order_by(CustomerActivity.activity_date.desc(), CustomerActivity.id.desc())
-        .limit(150)
+        .limit(200)
         .all()
     )
     out = []
     for a in activities:
-        scheme_name = None
-        scheme_amount = float(a.product_value or 0)
-        scheme_reminder_date = None
-        if a.breakdown:
-            try:
-                parsed = json.loads(a.breakdown)
-                if isinstance(parsed, list) and parsed:
-                    first = parsed[0]
-                    if isinstance(first, dict):
-                        scheme_name = first.get("scheme_name")
-                        if first.get("scheme_amount"):
-                            try:
-                                scheme_amount = float(first.get("scheme_amount"))
-                            except Exception:
-                                pass
-                        scheme_reminder_date = first.get("scheme_reminder_date") or None
-            except Exception:
-                pass
+        meta = extract_scheme_payload_from_activity(a)
+        scheme_name = str(meta.get("scheme_name") or "SAMRUDDHI GOLDEN DREAM").strip()
+        try:
+            scheme_amount = float(meta.get("scheme_amount") or a.product_value or 0)
+        except Exception:
+            scheme_amount = float(a.product_value or 0)
+        try:
+            total_amount = float(meta.get("total_amount") or scheme_amount or 0)
+        except Exception:
+            total_amount = scheme_amount
+
         out.append({
             "id": a.id,
             "customer_name": a.customer_name,
             "phone_number": a.phone_number,
             "whatsapp_number": a.whatsapp_number,
-            "scheme_name": scheme_name or "SIRISAMRUDDHI GOLDEN DREAMS",
+            "scheme_name": scheme_name,
             "scheme_amount": scheme_amount,
-            "scheme_reminder_date": scheme_reminder_date,
+            "total_amount": total_amount,
+            "scheme_reminder_date": meta.get("scheme_reminder_date") or None,
+            "member_type": meta.get("member_type") or "New",
+            "group_code": meta.get("group_code") or "",
+            "reg_no": meta.get("reg_no") or "",
+            "no_of_instalments": meta.get("no_of_instalments") or "1",
+            "gold_rate": meta.get("gold_rate") or "",
+            "gold_weight": meta.get("gold_weight") or "",
+            "pur_date": meta.get("pur_date") or "",
+            "pur_no": meta.get("pur_no") or "",
+            "payment_mode": meta.get("payment_mode") or "Cash",
+            "father_spouse_name": meta.get("father_spouse_name") or "",
+            "door_no": meta.get("door_no") or "",
+            "street_details": meta.get("street_details") or "",
+            "area": meta.get("area") or "",
+            "city": meta.get("city") or "",
+            "state": meta.get("state") or "",
+            "country": meta.get("country") or "",
+            "pincode": meta.get("pincode") or "",
+            "phone_1": meta.get("phone_1") or "",
+            "phone_2": meta.get("phone_2") or "",
+            "mobile_1": meta.get("mobile_1") or a.phone_number or "",
+            "mobile_2": meta.get("mobile_2") or "",
+            "email_id": meta.get("email_id") or "",
+            "pan_no": meta.get("pan_no") or "",
+            "need_sms_1": bool(meta.get("need_sms_1", True)),
+            "need_sms_2": bool(meta.get("need_sms_2", False)),
+            "need_email": bool(meta.get("need_email", False)),
+            "neft": bool(meta.get("neft", False)),
+            "introducer_id": meta.get("introducer_id") or "",
+            "introducer_name": meta.get("introducer_name") or "",
+            "home_collect": meta.get("home_collect") or "No",
+            "kyc": meta.get("kyc") or "",
+            "scheme_points": get_scheme_points(scheme_name, 1),
             "activity_date": a.activity_date.isoformat() if a.activity_date else None,
             "status": a.status or "Sold",
             "approval_status": a.approval_status or "PENDING",
             "whatsapp_sent": bool(getattr(a, "whatsapp_sent", False)),
             "whatsapp_status": getattr(a, "whatsapp_status", None) or "Queued (Sold)",
-            "notes": a.notes,
+            "notes": meta.get("notes") or a.notes,
         })
     return out
 
@@ -230,20 +259,28 @@ def create_employee_scheme_entry(
     db: Session = Depends(get_db),
 ):
     customer_name = (payload.get("customer_name") or "").strip()
-    phone_number = (payload.get("phone_number") or "").strip()
+    phone_number = (payload.get("phone_number") or payload.get("mobile_1") or "").strip()
     whatsapp_number = (payload.get("whatsapp_number") or phone_number).strip()
-    scheme_name = (payload.get("scheme_name") or "SIRISAMRUDDHI GOLDEN DREAMS").strip()
+    scheme_name = (payload.get("scheme_name") or "SAMRUDDHI GOLDEN DREAM").strip()
     notes = (payload.get("notes") or "").strip()
     rem_date_raw = (payload.get("scheme_reminder_date") or "").strip()
     try:
         scheme_amount = float(payload.get("scheme_amount") or 0)
     except Exception:
         scheme_amount = 0.0
+    try:
+        total_amount = float(payload.get("total_amount") or scheme_amount or 0)
+    except Exception:
+        total_amount = scheme_amount
 
     if not customer_name:
         raise HTTPException(status_code=400, detail="Customer name is required.")
     if not phone_number:
-        raise HTTPException(status_code=400, detail="Phone number is required.")
+        raise HTTPException(status_code=400, detail="Mobile / Phone number is required.")
+
+    group_code = str(payload.get("group_code") or "").strip().upper()
+    reg_no = str(payload.get("reg_no") or "").strip()
+    member_type = str(payload.get("member_type") or "New").strip()
 
     breakdown_items = [
         {
@@ -254,10 +291,43 @@ def create_employee_scheme_entry(
             "has_scheme": True,
             "scheme_name": scheme_name,
             "scheme_amount": str(scheme_amount) if scheme_amount else "",
+            "total_amount": str(total_amount) if total_amount else "",
             "scheme_reminder_date": rem_date_raw,
+            "member_type": member_type,
+            "group_code": group_code,
+            "reg_no": reg_no,
+            "no_of_instalments": str(payload.get("no_of_instalments") or "1").strip(),
+            "gold_rate": str(payload.get("gold_rate") or "").strip(),
+            "gold_weight": str(payload.get("gold_weight") or "").strip(),
+            "pur_date": str(payload.get("pur_date") or "").strip(),
+            "pur_no": str(payload.get("pur_no") or "").strip(),
+            "payment_mode": str(payload.get("payment_mode") or "Cash").strip(),
+            "father_spouse_name": str(payload.get("father_spouse_name") or "").strip(),
+            "door_no": str(payload.get("door_no") or "").strip(),
+            "street_details": str(payload.get("street_details") or "").strip(),
+            "area": str(payload.get("area") or "").strip(),
+            "city": str(payload.get("city") or "").strip(),
+            "state": str(payload.get("state") or "").strip(),
+            "country": str(payload.get("country") or "INDIA").strip(),
+            "pincode": str(payload.get("pincode") or "").strip(),
+            "phone_1": str(payload.get("phone_1") or "").strip(),
+            "phone_2": str(payload.get("phone_2") or "").strip(),
+            "mobile_1": phone_number,
+            "mobile_2": str(payload.get("mobile_2") or "").strip(),
+            "email_id": str(payload.get("email_id") or "").strip(),
+            "pan_no": str(payload.get("pan_no") or "").strip().upper(),
+            "need_sms_1": bool(payload.get("need_sms_1", True)),
+            "need_sms_2": bool(payload.get("need_sms_2", False)),
+            "need_email": bool(payload.get("need_email", False)),
+            "neft": bool(payload.get("neft", False)),
+            "introducer_id": str(payload.get("introducer_id") or "").strip(),
+            "introducer_name": str(payload.get("introducer_name") or "").strip(),
+            "home_collect": str(payload.get("home_collect") or "No").strip(),
+            "kyc": str(payload.get("kyc") or "").strip(),
             "notes": notes,
         }
     ]
+    note_summary = notes or f"Scheme Entry: {scheme_name}" + (f" | Group: {group_code}" if group_code else "") + (f" | Reg: {reg_no}" if reg_no else "")
     record = CustomerActivity(
         branch_id=current_emp.branch_id,
         employee_id=current_emp.id,
@@ -266,10 +336,10 @@ def create_employee_scheme_entry(
         phone_number=phone_number,
         whatsapp_number=whatsapp_number,
         visit_source="Scheme Entry",
-        product_value=scheme_amount,
+        product_value=total_amount or scheme_amount,
         activity_date=date.today(),
         status="Sold",
-        notes=notes or f"Scheme Entry: {scheme_name}",
+        notes=note_summary,
         breakdown=json.dumps(breakdown_items),
         approval_status="PENDING",
         created_by_role="EMPLOYEE",

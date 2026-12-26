@@ -1131,3 +1131,35 @@ def review_branch_leave(
             "message": f"Leave request #{req.id} {decision.lower()} successfully.",
         }
 
+
+@router.get("/scheme-management", summary="Branch scheme management records for Manager")
+def get_manager_scheme_management(
+    employee_id: Optional[int] = Query(None),
+    scheme_name: Optional[str] = Query(None),
+    group_code: Optional[str] = Query(None),
+    member_type: Optional[str] = Query(None),
+    approval_status: Optional[str] = Query(None),
+    date_filter: Optional[str] = Query("all"),
+    from_date: Optional[date] = Query(None),
+    to_date: Optional[date] = Query(None),
+    search: Optional[str] = Query(None),
+    current_manager: User = Depends(get_current_manager),
+    db: Session = Depends(get_db),
+):
+    from backend.app.helpers.scheme_management_helper import query_scheme_management_entries
+
+    return query_scheme_management_entries(
+        db,
+        branch_id=current_manager.branch_id,
+        employee_id=employee_id,
+        scheme_name=scheme_name,
+        group_code=group_code,
+        member_type=member_type,
+        approval_status=approval_status,
+        date_filter=date_filter,
+        from_date=from_date,
+        to_date=to_date,
+        search=search,
+    )
+
+

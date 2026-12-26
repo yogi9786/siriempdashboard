@@ -39,6 +39,7 @@ const HrCustomersPage = lazy(() => import('../pages/hr-dashboard/HrCustomersPage
 const HrLeavesPage = lazy(() => import('../pages/hr-dashboard/HrLeavesPage').then(m => ({ default: m.HrLeavesPage })));
 const HrSalesReportPage = lazy(() => import('../pages/hr-dashboard/HrSalesReportPage').then(m => ({ default: m.HrSalesReportPage })));
 const HrSchemesReportPage = lazy(() => import('../pages/hr-dashboard/HrSchemesReportPage').then(m => ({ default: m.HrSchemesReportPage })));
+const SchemeManagementPage = lazy(() => import('../components/shared/schemes/SchemeManagementPage').then(m => ({ default: m.SchemeManagementPage })));
 
 // Employee Module Pages & Guard
 import { EmployeeProtectedRoute } from './EmployeeProtectedRoute';
@@ -108,6 +109,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/reports" element={<ManagerReportsPage />} />
             <Route path="/pending-customer-activity" element={<PendingCustomerActivityPage />} />
             <Route path="/leave-requests" element={<ManagerLeavesPage />} />
+            <Route path="/scheme-management" element={<SchemeManagementPage portalRole="MANAGER" />} />
             <Route path="/customers" element={<CustomerActivityPage />} />
             <Route path="/customer-activity" element={<Navigate to="/customer-logs" replace />} />
             <Route path="/whatsapp" element={<Navigate to="/dashboard" replace />} />
@@ -145,6 +147,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/hr/leaves" element={<HrLeavesPage />} />
             <Route path="/hr/sales-report" element={<HrSalesReportPage />} />
             <Route path="/hr/schemes-report" element={<HrSchemesReportPage />} />
+            <Route path="/hr/scheme-management" element={<SchemeManagementPage portalRole="HR" />} />
           </Route>
         </Route>
 
@@ -165,6 +168,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/admin/customer-activities" element={<AdminCustomerActivitiesPage />} />
             <Route path="/admin/customer-logs" element={<ShowroomCustomerLogPage />} />
             <Route path="/admin/gold-schemes" element={<AdminGoldSchemesPage />} />
+            <Route path="/admin/scheme-management" element={<SchemeManagementPage portalRole="ADMIN" />} />
             <Route path="/admin/outdoor-marketing" element={<AdminOutdoorMarketingPage />} />
             <Route path="/admin/outdoor-customers" element={<OutdoorCustomerLeadsPage />} />
             <Route path="/admin/google-reviews" element={<AdminGoogleReviewsPage />} />

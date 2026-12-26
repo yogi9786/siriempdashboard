@@ -2433,6 +2433,38 @@ def get_admin_gold_schemes(
     }
 
 
+@router.get("/scheme-management", summary="Organization-wide scheme management records for Admin")
+def get_admin_scheme_management(
+    branch_id: Optional[int] = Query(None),
+    employee_id: Optional[int] = Query(None),
+    scheme_name: Optional[str] = Query(None),
+    group_code: Optional[str] = Query(None),
+    member_type: Optional[str] = Query(None),
+    approval_status: Optional[str] = Query(None),
+    date_filter: Optional[str] = Query("all"),
+    from_date: Optional[date] = Query(None),
+    to_date: Optional[date] = Query(None),
+    search: Optional[str] = Query(None),
+    current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
+    db: Session = Depends(get_db),
+):
+    from backend.app.helpers.scheme_management_helper import query_scheme_management_entries
+
+    return query_scheme_management_entries(
+        db,
+        branch_id=branch_id,
+        employee_id=employee_id,
+        scheme_name=scheme_name,
+        group_code=group_code,
+        member_type=member_type,
+        approval_status=approval_status,
+        date_filter=date_filter,
+        from_date=from_date,
+        to_date=to_date,
+        search=search,
+    )
+
+
 # =========================================================================
 # 9. Outdoor Marketing APIs
 # =========================================================================

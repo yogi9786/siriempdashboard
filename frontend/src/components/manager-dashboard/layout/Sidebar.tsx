@@ -299,6 +299,42 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
           )}
         </NavLink>
 
+        {/* 3b3. Scheme Management */}
+        <NavLink
+          to="/scheme-management"
+          onClick={onCloseMobile}
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 relative group ${
+              isActive
+                ? 'bg-[#78350F]/60 text-[#FEF3C7] font-bold border-l-[3px] border-l-[#F59E0B] border border-[#D97706]/40 shadow-xs pl-2.5'
+                : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <div
+                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  isActive
+                    ? 'bg-[#92400E] text-[#FDE68A] border border-[#F59E0B]/60 shadow-2xs'
+                    : 'bg-[#27272A] text-[#FBBF24] group-hover:bg-[#3F3F46]'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+              </div>
+              <div className="flex-1 flex items-center justify-between min-w-0">
+                <span className="truncate">Scheme Management</span>
+                <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-[#78350F]/60 text-[#FDE68A] border border-[#F59E0B]/30 font-bold uppercase tracking-wider ml-1 shrink-0">
+                  Schemes
+                </span>
+              </div>
+              {isActive && (
+                <div className="w-1.5 h-1.5 rounded-full bg-[#FBBF24] ml-1 shrink-0" />
+              )}
+            </>
+          )}
+        </NavLink>
+
         {/* 3c. Reviews & Employee Points Verification (Warm Amber / Gold on Dark Grey) */}
         <NavLink
           to="/google-reviews"

@@ -14,10 +14,10 @@ CONVERTED_STATUSES: Set[str] = {"SOLD", "CLOSED", "CONVERTED", "EXCHANGE"}
 
 
 def get_scheme_points(scheme_name: str, count: int = 1) -> int:
-    """Return points for a closed/converted scheme: Dreams=5, Ambari=3, Nidhi=2."""
+    """Return points for a closed/converted scheme: Dream/Dreams=5, Ambari=3, Nidhi=2."""
     name_u = (scheme_name or "").upper()
     qty = max(1, int(count or 1))
-    if "DREAMS" in name_u:
+    if "DREAM" in name_u:
         return 5 * qty
     if "AMBARI" in name_u:
         return 3 * qty

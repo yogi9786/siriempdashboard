@@ -349,6 +349,21 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({ onCloseMobile }) => 
           </NavLink>
 
           <NavLink
+            to="/admin/scheme-management"
+            onClick={onCloseMobile}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                isActive
+                  ? 'bg-[#78350F]/70 text-[#FEF3C7] font-bold border-l-[3px] border-l-[#F59E0B] border border-[#D97706]/40'
+                  : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+              }`
+            }
+          >
+            <Award className="w-4 h-4 text-[#FBBF24] shrink-0" />
+            <span className="truncate">Scheme Management</span>
+          </NavLink>
+
+          <NavLink
             to="/admin/revenue"
             onClick={onCloseMobile}
             className={({ isActive }) =>

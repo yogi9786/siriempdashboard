@@ -180,8 +180,10 @@ export const EmployeeSchemesTab: React.FC<EmployeeSchemesTabProps> = ({
 }) => {
   const { success, error: toastError } = useToast();
 
-  const [customerCount, setCustomerCount] = useState<number>(0);
-  const [customerRows, setCustomerRows] = useState<SchemeCustomerRow[]>([]);
+  const [customerCount, setCustomerCount] = useState<number>(1);
+  const [customerRows, setCustomerRows] = useState<SchemeCustomerRow[]>(() => [
+    createEmptySchemeRow(),
+  ]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Tracker Filters
@@ -304,8 +306,8 @@ export const EmployeeSchemesTab: React.FC<EmployeeSchemesTabProps> = ({
       success(
         `${customerRows.length} scheme ${customerRows.length > 1 ? 'entries' : 'entry'} saved (Sold status) and queued for WhatsApp.`
       );
-      setCustomerCount(0);
-      setCustomerRows([]);
+      setCustomerCount(1);
+      setCustomerRows([createEmptySchemeRow()]);
       onRefresh();
     } catch (err: any) {
       toastError(err?.response?.data?.detail || 'Failed to save scheme entry.');

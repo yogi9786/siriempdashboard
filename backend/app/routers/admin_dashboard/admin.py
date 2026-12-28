@@ -1023,7 +1023,10 @@ def list_admin_employees(
             )
         )
 
+    from backend.app.helpers.employee_sort import employee_code_sort_key
+
     employees = q.order_by(Employee.branch_id.asc(), Employee.id.asc()).all()
+    employees.sort(key=employee_code_sort_key)
     results: List[AdminEmployeeResponse] = []
 
     for emp in employees:

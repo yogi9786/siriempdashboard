@@ -57,7 +57,10 @@ def list_employees(
             )
         )
 
+    from backend.app.helpers.employee_sort import employee_code_sort_key
+
     employees = query.order_by(Employee.id.asc()).all()
+    employees.sort(key=employee_code_sort_key)
 
     # Calculate review, scheme, and conversion points for each branch employee/manager
     from backend.app.services.points_service import calculate_employee_points

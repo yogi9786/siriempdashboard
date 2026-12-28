@@ -201,7 +201,10 @@ def get_hr_employees(
             )
         )
 
+    from backend.app.helpers.employee_sort import employee_code_sort_key
+
     employees = query.order_by(Employee.branch_id, Employee.full_name).all()
+    employees.sort(key=employee_code_sort_key)
 
     # Enrich with branch info
     branches_map = {b.id: b for b in db.query(Branch).all()}

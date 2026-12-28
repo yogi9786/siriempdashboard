@@ -92,6 +92,7 @@ const ProductTagSelector: React.FC<{
         setIsSearching(true);
         const res = await api.get<ProductLookupItem[]>('/api/v1/products/lookup', {
           params: { q: trimmed, limit: 10 },
+          headers: { 'X-Silent-Error': '1' },
         });
         setSuggestions(res.data || []);
         setShowDropdown(true);
@@ -411,7 +412,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       ? '/api/v1/employee/reference-staff'
       : '/api/v1/customers/reference-staff';
     api
-      .get(staffEndpoint)
+      .get(staffEndpoint, { headers: { 'X-Silent-Error': '1' } })
       .then((res) => {
         if (!cancelled && Array.isArray(res.data)) {
           setReferenceStaff(res.data);

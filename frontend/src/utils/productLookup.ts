@@ -31,7 +31,10 @@ export const fetchProductMetaByTag = async (tagNo?: string | null): Promise<Prod
   if (existing) return existing;
 
   const req = api
-    .get('/api/v1/products/by-tag', { params: { tag_no: clean } })
+    .get('/api/v1/products/by-tag', {
+      params: { tag_no: clean },
+      headers: { 'X-Silent-Error': '1' },
+    })
     .then((res) => {
       const data = res.data;
       if (data?.item_name) {

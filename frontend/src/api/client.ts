@@ -24,7 +24,7 @@ export const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 15000,
+  timeout: 30000,
 });
 
 // Request Interceptor: Attach JWT Token
@@ -53,6 +53,7 @@ api.interceptors.response.use(
             ? data.message
             : 'An unexpected server error occurred.';
 
+      const isSilent = Boolean(error.config?.headers?.['X-Silent-Error']);
       if (status === 401) {
         // Clear expired token and redirect to appropriate login if not already on login or root
         const pathname = window.location.pathname;
@@ -74,10 +75,10 @@ api.interceptors.response.use(
               ? '/telecaller/login'
               : '/login';
         }
-      } else if (status >= 400 && status !== 404 && typeof window !== 'undefined') {
+      } else if (!isSilent && status >= 400 && status !== 404 && typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('api:error', { detail: { message: errorMsg } }));
       }
-    } else if (error.request && typeof window !== 'undefined') {
+    } else if (!error.config?.headers?.['X-Silent-Error'] && error.request && typeof window !== 'undefined') {
       window.dispatchEvent(
         new CustomEvent('api:error', {
           detail: { message: 'Unable to connect to backend server. Please verify backend is running.' },

@@ -645,26 +645,30 @@ def create_employee_customer_activity(
     current_emp: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
+    import math
+    raw_val = float(activity_data.product_value or 0.0)
+    safe_val = raw_val if math.isfinite(raw_val) else 0.0
+
     record = CustomerActivity(
         branch_id=current_emp.branch_id,
         employee_id=current_emp.id,
         customers_count=activity_data.customers_count if activity_data.customers_count is not None else 1,
         breakdown=activity_data.breakdown,
-        customer_name=(activity_data.customer_name or "Customer Interaction").strip(),
-        phone_number=(activity_data.phone_number or "").strip(),
-        whatsapp_number=(activity_data.whatsapp_number or "").strip(),
-        visit_source=(activity_data.visit_source or "").strip() or None,
+        customer_name=(activity_data.customer_name or "Customer Interaction").strip()[:150],
+        phone_number=(activity_data.phone_number or "").strip()[:50],
+        whatsapp_number=(activity_data.whatsapp_number or "").strip()[:50],
+        visit_source=((activity_data.visit_source or "").strip()[:100]) or None,
         visit_source_note=(activity_data.visit_source_note or "").strip() or None,
         dob=activity_data.dob,
         anniversary=activity_data.anniversary,
-        product_value=activity_data.product_value or 0.0,
+        product_value=safe_val,
         activity_date=activity_data.activity_date or date.today(),
-        status=activity_data.status or "Walkin",
+        status=(activity_data.status or "Walkin").strip()[:100],
         approval_status="PENDING",  # Employee additions start in PENDING approval status
         created_by_role="EMPLOYEE",
         created_by_id=current_emp.id,
         notes=activity_data.notes,
-        supported_by_type=(activity_data.supported_by_type or "").strip() or None,
+        supported_by_type=((activity_data.supported_by_type or "").strip()[:50]) or None,
         supported_by_note=(activity_data.supported_by_note or "").strip() or None,
         referred_to_other_counter=bool(getattr(activity_data, "referred_to_other_counter", False)),
         referred_counter_note=(activity_data.referred_counter_note or "").strip() or None,
@@ -677,7 +681,7 @@ def create_employee_customer_activity(
             else None
         ),
         report_followup_date=activity_data.report_followup_date if getattr(activity_data, "has_report", False) else None,
-        report_followup_status=(activity_data.report_followup_status or "Pending").strip() if getattr(activity_data, "has_report", False) else "Pending",
+        report_followup_status=((activity_data.report_followup_status or "Pending").strip()[:30]) if getattr(activity_data, "has_report", False) else "Pending",
     )
     try:
         db.add(record)

@@ -147,6 +147,14 @@ const getSubrecordDetails = (breakdownStr?: string | null) => {
         if (Array.isArray(item.report_images)) {
           item.report_images.forEach((u: string) => addPhoto(u));
         }
+        if (Array.isArray(item.products)) {
+          item.products.forEach((p: any) => {
+            if (p?.sold_image_url) {
+              if (!soldImageUrl) soldImageUrl = p.sold_image_url;
+              addPhoto(p.sold_image_url);
+            }
+          });
+        }
 
         if (!hasScheme && (item.has_scheme || item.scheme_name || item.goldScheme?.enrolled)) {
           hasScheme = true;

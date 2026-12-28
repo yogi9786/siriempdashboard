@@ -156,6 +156,7 @@ export interface CustomerDetailItem {
     product_category?: string;
     product_type?: string;
     product_value?: number | string;
+    sold_image_url?: string;
   }>;
   notes?: string;
   note_notification_date?: string;

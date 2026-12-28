@@ -385,7 +385,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
   const [previewProofUrl, setPreviewProofUrl] = useState<string | null>(null);
   const [uploadingVideoProofIdx, setUploadingVideoProofIdx] = useState<number | null>(null);
   const [uploadingFeedbackProofIdx, setUploadingFeedbackProofIdx] = useState<number | null>(null);
-  const [uploadingSoldPhotoIdx, setUploadingSoldPhotoIdx] = useState<number | null>(null);
+  const [uploadingSoldPhotoIdx, setUploadingSoldPhotoIdx] = useState<string | null>(null);
   const [uploadingSupportPhotoIdx, setUploadingSupportPhotoIdx] = useState<number | null>(null);
   const [uploadingReportImgIdx, setUploadingReportImgIdx] = useState<number | null>(null);
   const [animatedPlaceholder, setAnimatedPlaceholder] = useState<string>('');
@@ -528,7 +528,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
   };
 
   
-  const handleSoldPhotoUpload = async (idx: number, file: File) => {
+  const handleSoldPhotoUpload = async (custIdx: number, prodIdx: number, file: File) => {
     if (!file) return;
     const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
     if (!validTypes.includes(file.type.toLowerCase())) {
@@ -540,15 +540,16 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       return;
     }
 
+    const uploadKey = `${custIdx}-${prodIdx}`;
     try {
-      setUploadingSoldPhotoIdx(idx);
+      setUploadingSoldPhotoIdx(uploadKey);
       const formData = new FormData();
       formData.append('file', file);
       const res = await api.post('/api/v1/customers/upload-photo', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       const url = res.data.photo_url || res.data.url;
-      handleCustomerFieldChange(idx, 'sold_image_url', url);
+      handleUpdateProductRow(custIdx, prodIdx, { sold_image_url: url });
       success('Sold item photo attached.');
     } catch (err: any) {
       console.error('Failed to upload sold item photo:', err);
@@ -877,7 +878,11 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
 
   const getNormalizedProducts = (item: CustomerDetailItem): ProductRow[] => {
     if (Array.isArray(item.products) && item.products.length > 0) {
-      return item.products;
+      return item.products.map((p, pIdx) =>
+        pIdx === 0 && !p.sold_image_url && item.sold_image_url
+          ? { ...p, sold_image_url: item.sold_image_url }
+          : p
+      );
     }
     return [
       {
@@ -886,12 +891,13 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         product_category: item.product_category || '',
         product_type: item.product_type || '',
         product_value: item.product_value ?? '',
+        sold_image_url: item.sold_image_url || '',
       },
     ];
   };
 
   const syncCustomerProducts = (row: CustomerDetailItem, nextProducts: ProductRow[]): CustomerDetailItem => {
-    const first = nextProducts[0] || { product_id: '', product_name: '', product_category: '', product_type: '', product_value: '' };
+    const first = nextProducts[0] || { product_id: '', product_name: '', product_category: '', product_type: '', product_value: '', sold_image_url: '' };
     const joinedIds = nextProducts
       .map((p) => (p.product_id || '').trim())
       .filter(Boolean)
@@ -901,6 +907,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       const n = parseFloat(String(p.product_value ?? ''));
       return sum + (Number.isFinite(n) ? n : 0);
     }, 0);
+    const firstPhoto = nextProducts.find((p) => (p.sold_image_url || '').trim())?.sold_image_url || '';
     return {
       ...row,
       products: nextProducts,
@@ -909,6 +916,7 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
       product_category: first.product_category || '',
       product_type: first.product_type || '',
       product_value: hasAnyValue ? totalVal : '',
+      sold_image_url: firstPhoto,
     };
   };
 
@@ -1198,9 +1206,13 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
         toastError(`Please enter a valid 10-digit WhatsApp number for customer ${item.name ? `"${item.name}"` : `#${i + 1}`}.`);
         return;
       }
-      if ((item.status || '').trim().toUpperCase() === 'SOLD' && !(item.sold_image_url || '').trim()) {
-        toastError(`Photo proof is required for customer ${item.name ? `"${item.name}"` : `#${i + 1}`} when status is Sold.`);
-        return;
+      if ((item.status || '').trim().toUpperCase() === 'SOLD') {
+        const prodRows = getNormalizedProducts(item);
+        const missingIdx = prodRows.findIndex((p) => !(p.sold_image_url || '').trim());
+        if (missingIdx !== -1 && (prodRows.length > 1 || !(item.sold_image_url || '').trim())) {
+          toastError(`Photo proof is required for customer ${item.name ? `"${item.name}"` : `#${i + 1}`} (Item #${missingIdx + 1}) when status is Sold.`);
+          return;
+        }
       }
       if (item.has_report && !(item.report_description || '').trim()) {
         toastError(`Please write a description or query in the Report section for customer ${item.name ? `"${item.name}"` : `#${i + 1}`}.`);
@@ -1912,60 +1924,12 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                         </div>
                       )}
 
-                      {/* Beside Outcome: If Sold, show Add Image button beside/with sold option */}
-                      {item.status === 'Sold' && (
-                        <div>
-                          <label className="text-[11px] font-bold text-[#166534] mb-1 flex items-center gap-1">
-                            <UploadCloud className="w-3 h-3 text-[#166534]" />
-                            <span>Sold Item Photo Proof * (+2 Pts)</span>
-                          </label>
-                          {item.sold_image_url ? (
-                            <div className="flex items-center gap-2 p-1.5 rounded-xl bg-[#E8F4EE] border border-[#A7F3D0]">
-                              <img
-                                src={getMediaUrl(item.sold_image_url)}
-                                alt="Sold Item"
-                                onClick={() => setPreviewProofUrl(getMediaUrl(item.sold_image_url))}
-                                className="w-8 h-8 rounded-lg object-cover cursor-pointer border border-[#86EFAC] hover:opacity-80"
-                                title="Click to enlarge"
-                              />
-                              <div className="min-w-0 flex-1">
-                                <span className="text-[10px] font-bold text-[#166534] block truncate">Photo Attached</span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleCustomerFieldChange(idx, 'sold_image_url', '')}
-                                  className="text-[9px] font-bold text-[#DC2626] hover:underline cursor-pointer"
-                                >
-                                  Remove
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <label className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#E8F4EE] hover:bg-[#D1FAE5] border border-[#A7F3D0] text-[#166534] text-[11px] font-bold cursor-pointer transition-colors shadow-2xs">
-                              {uploadingSoldPhotoIdx === idx ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#166534]" />
-                              ) : (
-                                <UploadCloud className="w-3.5 h-3.5 text-[#166534]" />
-                              )}
-                              <span>{uploadingSoldPhotoIdx === idx ? 'Uploading...' : '+ Add Sold Photo'}</span>
-                              <input
-                                type="file"
-                                accept="image/*"
-                                className="hidden"
-                                disabled={uploadingSoldPhotoIdx === idx}
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0];
-                                  if (f) handleSoldPhotoUpload(idx, f);
-                                }}
-                              />
-                            </label>
-                          )}
-                        </div>
-                      )}
                     </div>
 
                     {/* Unified 1-Block Product ID & Product Value Section */}
                     {(() => {
                       const prodRows = getNormalizedProducts(item);
+                      const isSoldOutcome = (item.status || '').trim() === 'Sold';
                       return (
                         <div className="rounded-xl border border-[#E8E4D9] bg-[#FAF8F3]/80 p-3 space-y-2.5">
                           <div className="flex items-center justify-between gap-2">
@@ -1973,103 +1937,172 @@ export const CustomerActivityModal: React.FC<CustomerActivityModalProps> = ({
                               <Tag className="w-3.5 h-3.5 text-[#D97706]" />
                               <span>Product ID &amp; Product Value</span>
                             </span>
+                            {prodRows.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveProductRow(idx, prodRows.length - 1)}
+                                title="Remove last Product Item"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA] text-[10px] font-bold cursor-pointer transition-colors"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                <span>Remove</span>
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="space-y-2.5">
+                            {prodRows.map((prod, prodIdx) => {
+                              const uploadKey = `${idx}-${prodIdx}`;
+                              const prodPhoto = prod.sold_image_url || (prodIdx === 0 ? item.sold_image_url : '');
+                              return (
+                                <div
+                                  key={prodIdx}
+                                  className={`grid grid-cols-1 ${
+                                    isSoldOutcome ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+                                  } gap-2.5 items-start ${
+                                    prodIdx > 0 ? 'pt-2.5 border-t border-dashed border-[#E0DACD]' : ''
+                                  }`}
+                                >
+                                  <ProductTagSelector
+                                    productId={prod.product_id || ''}
+                                    productName={prod.product_name || ''}
+                                    productCategory={prod.product_category || ''}
+                                    productType={prod.product_type || ''}
+                                    onSelect={(prodId, prodName, prodCategory, prodType) => {
+                                      handleUpdateProductRow(idx, prodIdx, {
+                                        product_id: prodId,
+                                        product_name: prodName,
+                                        product_category: prodCategory || '',
+                                        product_type: prodType || '',
+                                      });
+                                    }}
+                                    onClear={() => {
+                                      handleUpdateProductRow(idx, prodIdx, {
+                                        product_id: '',
+                                        product_name: '',
+                                        product_category: '',
+                                        product_type: '',
+                                      });
+                                    }}
+                                    onChangeText={(txt) => {
+                                      handleUpdateProductRow(idx, prodIdx, {
+                                        product_id: txt,
+                                        ...(prod.product_name && txt !== prod.product_id
+                                          ? { product_name: '', product_category: '', product_type: '' }
+                                          : {}),
+                                      });
+                                    }}
+                                  />
+
+                                  <div>
+                                    <div className="flex items-center justify-between gap-1 mb-1">
+                                      <label className="text-[11px] font-bold text-[#536B8A] flex items-center gap-1">
+                                        <IndianRupee className="w-3 h-3 text-[#21845F]" />
+                                        <span>
+                                          {prodRows.length > 1
+                                            ? `Item #${prodIdx + 1} Value (₹)`
+                                            : 'Value of Product (₹, Optional)'}
+                                        </span>
+                                      </label>
+                                    </div>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      step="any"
+                                      value={prod.product_value ?? ''}
+                                      onChange={(e) =>
+                                        handleUpdateProductRow(idx, prodIdx, {
+                                          product_value: e.target.value,
+                                        })
+                                      }
+                                      placeholder="Enter amount"
+                                      className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2 font-mono bg-white"
+                                    />
+                                  </div>
+
+                                  {isSoldOutcome && (
+                                    <div>
+                                      <label className="text-[11px] font-bold text-[#166534] mb-1 flex items-center gap-1">
+                                        <UploadCloud className="w-3 h-3 text-[#166534]" />
+                                        <span>
+                                          {prodRows.length > 1
+                                            ? `Item #${prodIdx + 1} Sold Photo *`
+                                            : 'Sold Item Photo Proof * (+2 Pts)'}
+                                        </span>
+                                      </label>
+                                      {prodPhoto ? (
+                                        <div className="flex items-center gap-2 p-1.5 rounded-xl bg-[#E8F4EE] border border-[#A7F3D0]">
+                                          <img
+                                            src={getMediaUrl(prodPhoto)}
+                                            alt={`Sold Item #${prodIdx + 1}`}
+                                            onClick={() => setPreviewProofUrl(getMediaUrl(prodPhoto))}
+                                            className="w-8 h-8 rounded-lg object-cover cursor-pointer border border-[#86EFAC] hover:opacity-80"
+                                            title="Click to enlarge"
+                                          />
+                                          <div className="min-w-0 flex-1">
+                                            <span className="text-[10px] font-bold text-[#166534] block truncate">
+                                              Photo Attached
+                                            </span>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                handleUpdateProductRow(idx, prodIdx, { sold_image_url: '' })
+                                              }
+                                              className="text-[9px] font-bold text-[#DC2626] hover:underline cursor-pointer"
+                                            >
+                                              Remove
+                                            </button>
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <label className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#E8F4EE] hover:bg-[#D1FAE5] border border-[#A7F3D0] text-[#166534] text-[11px] font-bold cursor-pointer transition-colors shadow-2xs">
+                                          {uploadingSoldPhotoIdx === uploadKey ? (
+                                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#166534]" />
+                                          ) : (
+                                            <UploadCloud className="w-3.5 h-3.5 text-[#166534]" />
+                                          )}
+                                          <span>
+                                            {uploadingSoldPhotoIdx === uploadKey ? 'Uploading...' : '+ Add Sold Photo'}
+                                          </span>
+                                          <input
+                                            type="file"
+                                            accept="image/*"
+                                            className="hidden"
+                                            disabled={uploadingSoldPhotoIdx === uploadKey}
+                                            onChange={(e) => {
+                                              const f = e.target.files?.[0];
+                                              if (f) handleSoldPhotoUpload(idx, prodIdx, f);
+                                            }}
+                                          />
+                                        </label>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                             <button
                               type="button"
                               onClick={() => handleAddProductRow(idx)}
                               title="Add another Product ID & Value"
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E8F4EE] hover:bg-[#D1FAE5] text-[#15803D] border border-[#86EFAC] text-[10px] font-bold cursor-pointer transition-colors"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#E8F4EE] hover:bg-[#D1FAE5] text-[#15803D] border border-[#86EFAC] text-[11px] font-bold cursor-pointer transition-colors"
                             >
-                              <Plus className="w-3 h-3" />
+                              <Plus className="w-3.5 h-3.5" />
                               <span>Add Item</span>
                             </button>
-                          </div>
 
-                          <div className="space-y-2.5">
-                            {prodRows.map((prod, prodIdx) => (
-                              <div
-                                key={prodIdx}
-                                className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start ${
-                                  prodIdx > 0 ? 'pt-2.5 border-t border-dashed border-[#E0DACD]' : ''
-                                }`}
-                              >
-                                <ProductTagSelector
-                                  productId={prod.product_id || ''}
-                                  productName={prod.product_name || ''}
-                                  productCategory={prod.product_category || ''}
-                                  productType={prod.product_type || ''}
-                                  onSelect={(prodId, prodName, prodCategory, prodType) => {
-                                    handleUpdateProductRow(idx, prodIdx, {
-                                      product_id: prodId,
-                                      product_name: prodName,
-                                      product_category: prodCategory || '',
-                                      product_type: prodType || '',
-                                    });
-                                  }}
-                                  onClear={() => {
-                                    handleUpdateProductRow(idx, prodIdx, {
-                                      product_id: '',
-                                      product_name: '',
-                                      product_category: '',
-                                      product_type: '',
-                                    });
-                                  }}
-                                  onChangeText={(txt) => {
-                                    handleUpdateProductRow(idx, prodIdx, {
-                                      product_id: txt,
-                                      ...(prod.product_name && txt !== prod.product_id
-                                        ? { product_name: '', product_category: '', product_type: '' }
-                                        : {}),
-                                    });
-                                  }}
-                                />
-
-                                <div>
-                                  <div className="flex items-center justify-between gap-1 mb-1">
-                                    <label className="text-[11px] font-bold text-[#536B8A] flex items-center gap-1">
-                                      <IndianRupee className="w-3 h-3 text-[#21845F]" />
-                                      <span>
-                                        {prodRows.length > 1
-                                          ? `Item #${prodIdx + 1} Value (₹)`
-                                          : 'Value of Product (₹, Optional)'}
-                                      </span>
-                                    </label>
-                                    {prodIdx > 0 && (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleRemoveProductRow(idx, prodIdx)}
-                                        className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#DC2626] hover:underline cursor-pointer"
-                                      >
-                                        <Trash2 className="w-3 h-3" />
-                                        <span>Remove</span>
-                                      </button>
-                                    )}
-                                  </div>
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    step="any"
-                                    value={prod.product_value ?? ''}
-                                    onChange={(e) =>
-                                      handleUpdateProductRow(idx, prodIdx, {
-                                        product_value: e.target.value,
-                                      })
-                                    }
-                                    placeholder="Enter amount"
-                                    className="w-full text-xs input-luxury-beige rounded-xl px-2.5 py-2 font-mono bg-white"
-                                  />
-                                </div>
+                            {prodRows.length > 1 && (
+                              <div className="flex items-center gap-2 text-[11px] font-bold text-[#15803D] bg-[#E8F4EE]/70 px-3 py-1.5 rounded-lg border border-[#A7F3D0]">
+                                <span>Total ({prodRows.length} items):</span>
+                                <span className="font-mono">
+                                  ₹{Number(item.product_value || 0).toLocaleString('en-IN')}
+                                </span>
                               </div>
-                            ))}
+                            )}
                           </div>
-
-                          {prodRows.length > 1 && (
-                            <div className="flex items-center justify-between text-[11px] font-bold text-[#15803D] bg-[#E8F4EE]/70 px-3 py-1.5 rounded-lg border border-[#A7F3D0]">
-                              <span>Total Linked Product Value ({prodRows.length} items)</span>
-                              <span className="font-mono">
-                                ₹{Number(item.product_value || 0).toLocaleString('en-IN')}
-                              </span>
-                            </div>
-                          )}
                         </div>
                       );
                     })()}

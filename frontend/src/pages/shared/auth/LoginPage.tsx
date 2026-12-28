@@ -362,7 +362,7 @@ export const LoginPage: React.FC = () => {
   return (
     <div
       onMouseMove={handleMouseMove}
-      className="min-h-screen bg-[#F6F3EC] flex flex-col justify-center items-center p-4 sm:p-6 text-[#1D1D1B] relative overflow-hidden select-none transition-colors duration-500"
+      className="min-h-screen bg-[#F6F3EC] flex flex-col items-center p-4 sm:p-6 text-[#1D1D1B] relative overflow-hidden select-none transition-colors duration-500"
     >
       {/* -------------------------------------------------------------
           1. DYNAMIC INTERACTIVE BACKGROUND WITH MOUSE-HOVER SPOTLIGHTS
@@ -386,7 +386,7 @@ export const LoginPage: React.FC = () => {
       {/* -------------------------------------------------------------
           2. MAIN LUXURY LOGIN CARD
       ------------------------------------------------------------- */}
-      <div className="w-full max-w-lg bg-white/95 backdrop-blur-xl border border-[#E4DFD4] rounded-3xl shadow-[0_20px_60px_rgba(40,35,25,0.08)] p-6 sm:p-9 relative z-10 space-y-6 transition-all duration-300 hover:shadow-[0_25px_70px_rgba(126,34,206,0.12)]">
+      <div className="w-full max-w-lg my-auto bg-white/95 backdrop-blur-xl border border-[#E4DFD4] rounded-3xl shadow-[0_20px_60px_rgba(40,35,25,0.08)] p-6 sm:p-9 relative z-10 space-y-6 transition-all duration-300 hover:shadow-[0_25px_70px_rgba(126,34,206,0.12)]">
         {/* Subtle Top Purple Accent Line */}
         <div className="absolute top-0 left-0 right-0 h-0.75 bg-linear-to-r from-transparent via-[#7E22CE] to-transparent rounded-t-3xl opacity-80" />
 
@@ -788,6 +788,21 @@ export const LoginPage: React.FC = () => {
           </div>
         </form>
       </div>
+
+      {/* Bottom Footer — Only on Login Page */}
+      <footer className="relative z-10 w-full text-center pt-6 pb-2">
+        <p className="text-[11px] font-semibold text-[#6B665D] tracking-wide">
+          Developed by{' '}
+          <a
+            href="https://tekhportal.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-[#7E22CE] hover:text-[#581C87] underline underline-offset-2 transition-colors"
+          >
+            TekhPortal
+          </a>
+        </p>
+      </footer>
     </div>
   );
 

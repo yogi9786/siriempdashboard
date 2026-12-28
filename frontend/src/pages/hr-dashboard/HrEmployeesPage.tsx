@@ -1084,6 +1084,7 @@ export const HrEmployeesPage: React.FC = () => {
         message={`Are you sure you want to permanently delete employee "${deleteTargetEmp?.full_name}" (${deleteTargetEmp?.employee_code}) from ${deleteTargetEmp?.branch_name || deleteTargetEmp?.branch_code}? This will remove their record from showroom rosters.`}
         confirmText="Delete Employee"
         variant="danger"
+        requiredInput="delete"
         isLoading={isDeletingEmp}
         onConfirm={handleConfirmDelete}
         onClose={() => setDeleteTargetEmp(null)}

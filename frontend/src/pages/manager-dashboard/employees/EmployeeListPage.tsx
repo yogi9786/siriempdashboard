@@ -439,6 +439,7 @@ export const EmployeeListPage: React.FC = () => {
         confirmText="Delete Employee"
         cancelText="Cancel"
         variant="danger"
+        requiredInput="delete"
         isLoading={isDeleting}
         onConfirm={handleDelete}
         onClose={() => setDeleteTarget(null)}

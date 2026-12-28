@@ -1,0 +1,1 @@
+import{a as e,n as t}from"./createLucideIcon-CiB7ZnoG.js";import{t as n}from"./CustomerReportsView-CoZMymIC.js";e();var r=t(),i=()=>(0,r.jsx)(n,{mode:`manager`});export{i as ManagerReportsPage};

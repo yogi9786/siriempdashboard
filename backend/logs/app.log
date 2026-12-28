@@ -11132,3 +11132,20 @@ UnboundLocalError: cannot access local variable 'timedelta' where it is not asso
 2026-12-28 19:22:09,341 | INFO     | httpx:_send_single_request:1025 - HTTP Request: POST http://testserver/api/v1/admin/backups/run "HTTP/1.1 200 OK"
 2026-12-28 19:22:09,347 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/admin/backups -> 200 (3.9ms)
 2026-12-28 19:22:09,348 | INFO     | httpx:_send_single_request:1025 - HTTP Request: GET http://testserver/api/v1/admin/backups "HTTP/1.1 200 OK"
+2026-12-28 19:22:44,052 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/hr/stats -> 200 (13.3ms)
+2026-12-28 19:22:44,069 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/hr/stats -> 200 (15.1ms)
+2026-12-28 19:22:44,083 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/hr/stats -> 200 (12.1ms)
+2026-12-28 19:24:44,057 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/hr/stats -> 200 (24.5ms)
+2026-12-28 19:24:44,076 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/hr/stats -> 200 (17.2ms)
+2026-12-28 19:24:44,095 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/hr/stats -> 200 (16.7ms)
+2026-12-28 19:25:01,792 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] OPTIONS /api/v1/hr/leaves -> 200 (0.3ms)
+2026-12-28 19:25:01,794 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] OPTIONS /api/v1/hr/leaves/assignees -> 200 (0.3ms)
+2026-12-28 19:25:01,812 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/hr/leaves/assignees -> 200 (12.8ms)
+2026-12-28 19:25:01,815 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/hr/leaves -> 200 (18.1ms)
+2026-12-28 20:07:34,007 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/auth/hr-accounts -> 200 (413.7ms)
+2026-12-28 20:07:34,016 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/auth/branches -> 200 (423.9ms)
+2026-12-28 20:07:34,314 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/auth/hr-accounts -> 200 (299.7ms)
+2026-12-28 20:07:34,449 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/auth/branches -> 200 (429.5ms)
+2026-12-28 20:07:34,456 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/auth/branches/YELAHANKA/employees -> 200 (423.8ms)
+2026-12-28 20:07:34,605 | INFO     | siri_palace_dashboard:log_and_secure_requests:185 - [HTTP] GET /api/v1/auth/branches/YELAHANKA/employees -> 200 (147.6ms)
+2026-12-28 20:07:55,829 | INFO     | siri_palace_dashboard:lifespan:114 - Shutting down Siri Samruddhi Gold Palace Management Dashboard...

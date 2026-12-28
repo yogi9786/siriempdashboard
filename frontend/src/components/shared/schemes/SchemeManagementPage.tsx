@@ -379,8 +379,88 @@ export const SchemeManagementPage: React.FC<SchemeManagementPageProps> = ({ port
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <>
+            {/* Mobile Card View */}
+            <div className="md:hidden divide-y divide-[#F0ECE1]">
+              {entries.map((row) => {
+                const appStat = (row.approval_status || 'PENDING').toUpperCase();
+                return (
+                  <div key={`m-${row.source_type}-${row.id}`} className="p-4 space-y-2.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm text-[#1D1D1B] truncate">{row.customer_name}</p>
+                        <p className="text-[11px] font-mono text-[#6B665D]">
+                          {row.phone_number || 'No mobile'} • {row.record_date || '—'}
+                        </p>
+                      </div>
+                      <span className="font-mono font-extrabold text-sm text-[#15803D] shrink-0">
+                        ₹{Number(row.total_amount || row.amount || 0).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
+                        {row.scheme_name}
+                      </span>
+                      <span className="text-[11px] font-mono text-[#5E5A52]">
+                        {row.group_code ? `Grp: ${row.group_code}` : ''}
+                        {row.reg_no ? ` • Reg: ${row.reg_no}` : ''}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="text-[#5E5A52]">
+                        Staff: <strong className="text-[#1D1D1B]">{row.employee_name}</strong> ({row.branch_name})
+                      </span>
+                      <span className="font-bold">
+                        {appStat === 'APPROVED' ? (
+                          <span className="text-[#15803D]">Approved (+{row.scheme_points} pts)</span>
+                        ) : appStat === 'REJECTED' ? (
+                          <span className="text-[#DC2626]">Rejected (0 pts)</span>
+                        ) : (
+                          <span className="text-[#D97706]">Pending (0 pts)</span>
+                        )}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setViewing(row)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FAF8F3] hover:bg-[#EFECE3] border border-[#D6D0C4] text-[11px] font-bold text-[#1D1D1B] cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>View</span>
+                      </button>
+                      {portalRole === 'MANAGER' && appStat === 'PENDING' && row.activity_id && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={actionBusyId === row.id}
+                            onClick={() => handleManagerApproval(row, 'APPROVE')}
+                            className="px-3 py-1.5 rounded-lg bg-[#15803D] hover:bg-[#166534] text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            disabled={actionBusyId === row.id}
+                            onClick={() => handleManagerApproval(row, 'REJECT')}
+                            className="px-3 py-1.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-black text-white text-[11px] font-bold uppercase tracking-wider">
                   <th className="px-4 py-3">Date</th>
@@ -510,6 +590,7 @@ export const SchemeManagementPage: React.FC<SchemeManagementPageProps> = ({ port
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

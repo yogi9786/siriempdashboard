@@ -8,8 +8,6 @@ import {
   Clock,
   ArrowUpDown,
   Users,
-  ChevronDown,
-  ChevronRight,
   GitBranch,
 } from 'lucide-react';
 import api from '../../api/client';
@@ -69,7 +67,6 @@ export const HrSalesReportPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [summary, setSummary] = useState<any>(null);
   const [employees, setEmployees] = useState<EmployeeSalesRow[]>([]);
-  const [expandedEmpId, setExpandedEmpId] = useState<number | null>(null);
 
   useEffect(() => {
     api.get<Branch[]>('/api/v1/auth/branches').then((r) => setBranches(r.data || [])).catch(() => {});
@@ -284,89 +281,45 @@ export const HrSalesReportPage: React.FC = () => {
           <>
             {/* Mobile / Tablet Card View */}
             <div className="md:hidden divide-y divide-[#E6E1D6]">
-              {employees.map((emp) => {
-                const isExpanded = expandedEmpId === emp.employee_id;
-                return (
-                  <div key={emp.employee_id} className="p-4 space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="font-bold text-sm text-[#1D1D1B] truncate">{emp.full_name}</p>
-                        <p className="text-[11px] font-mono text-[#536B8A]">
-                          {emp.employee_code} • {emp.branch_name}
-                        </p>
-                      </div>
-                      <span className="font-mono font-extrabold text-sm text-[#15803D] shrink-0">
-                        ₹{Number(emp.total_sales_value || 0).toLocaleString('en-IN')}
-                      </span>
+              {employees.map((emp) => (
+                <div key={emp.employee_id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm text-[#1D1D1B] truncate">{emp.full_name}</p>
+                      <p className="text-[11px] font-mono text-[#536B8A]">
+                        {emp.employee_code} • {emp.branch_name}
+                      </p>
                     </div>
-
-                    <div className="grid grid-cols-4 gap-2 text-center bg-[#FAF8F3] rounded-xl p-2 border border-[#ECE7DC]">
-                      <div>
-                        <p className="text-[9px] font-bold uppercase text-[#8A8479]">Sold</p>
-                        <p className="text-xs font-extrabold text-[#21845F]">{emp.sold_count}</p>
-                      </div>
-                      <div>
-                        <p className="text-[9px] font-bold uppercase text-[#8A8479]">Advance</p>
-                        <p className="text-xs font-extrabold text-[#B45309]">{emp.advance_paid_count}</p>
-                      </div>
-                      <div>
-                        <p className="text-[9px] font-bold uppercase text-[#8A8479]">Exch.</p>
-                        <p className="text-xs font-extrabold text-[#2563EB]">{emp.exchange_count}</p>
-                      </div>
-                      <div>
-                        <p className="text-[9px] font-bold uppercase text-[#8A8479]">Referred</p>
-                        <p className="text-xs font-extrabold text-[#7E22CE]">{emp.referred_to_other_sections_count}</p>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setExpandedEmpId(isExpanded ? null : emp.employee_id)}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#FAF8F3] hover:bg-[#EFEBE1] border border-[#E4DFD4] text-xs font-bold cursor-pointer"
-                    >
-                      {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                      <span>{isExpanded ? 'Hide' : 'View'} Sales Details ({emp.sales_items.length})</span>
-                    </button>
-
-                    {isExpanded && (
-                      <div className="space-y-2 pt-1">
-                        {emp.sales_items.length === 0 ? (
-                          <p className="text-xs text-[#8A8479] italic">No sales or referrals logged for this period.</p>
-                        ) : (
-                          emp.sales_items.map((it, idx) => (
-                            <div
-                              key={`${it.activity_id}-${idx}`}
-                              className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs space-y-1"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-bold text-[#1D1D1B]">{it.customer_name}</span>
-                                <span className="font-mono font-bold text-[#15803D]">
-                                  ₹{Number(it.product_value || 0).toLocaleString('en-IN')}
-                                </span>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5E5A52]">
-                                <span className="font-mono">{it.activity_date || '—'}</span>
-                                <span>• {it.status}</span>
-                                {it.product_id && <span className="font-mono text-[#536B8A]">• Tag: {it.product_id}</span>}
-                              </div>
-                              {it.referred_to_other_counter && (
-                                <p className="text-[11px] text-[#7E22CE] font-bold">
-                                  Referred Section{it.referred_counter_note ? `: ${it.referred_counter_note}` : ''}
-                                </p>
-                              )}
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    )}
+                    <span className="font-mono font-extrabold text-sm text-[#15803D] shrink-0">
+                      ₹{Number(emp.total_sales_value || 0).toLocaleString('en-IN')}
+                    </span>
                   </div>
-                );
-              })}
+
+                  <div className="grid grid-cols-4 gap-2 text-center bg-[#FAF8F3] rounded-xl p-2 border border-[#ECE7DC]">
+                    <div>
+                      <p className="text-[9px] font-bold uppercase text-[#8A8479]">Sold</p>
+                      <p className="text-xs font-extrabold text-[#21845F]">{emp.sold_count}</p>
+                    </div>
+                    <div>
+                      <p className="text-[9px] font-bold uppercase text-[#8A8479]">Advance</p>
+                      <p className="text-xs font-extrabold text-[#B45309]">{emp.advance_paid_count}</p>
+                    </div>
+                    <div>
+                      <p className="text-[9px] font-bold uppercase text-[#8A8479]">Exch.</p>
+                      <p className="text-xs font-extrabold text-[#2563EB]">{emp.exchange_count}</p>
+                    </div>
+                    <div>
+                      <p className="text-[9px] font-bold uppercase text-[#8A8479]">Referred</p>
+                      <p className="text-xs font-extrabold text-[#7E22CE]">{emp.referred_to_other_sections_count}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
 
             {/* Desktop Table View */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="w-full min-w-[880px] text-left text-xs border-collapse">
+              <table className="w-full min-w-[780px] text-left text-xs border-collapse">
               <thead className="bg-black text-white uppercase font-bold text-[11px]">
                 <tr>
                   <th className="px-4 py-3">Employee</th>
@@ -376,94 +329,29 @@ export const HrSalesReportPage: React.FC = () => {
                   <th className="px-4 py-3 text-center">Exchange</th>
                   <th className="px-4 py-3 text-center">Referred to Other Sections</th>
                   <th className="px-4 py-3 text-right">Total Sales Value</th>
-                  <th className="px-4 py-3 text-right">Details</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E6E1D6]">
-                {employees.map((emp) => {
-                  const isExpanded = expandedEmpId === emp.employee_id;
-                  return (
-                    <React.Fragment key={emp.employee_id}>
-                      <tr className="hover:bg-[#FAF8F3]">
-                        <td className="px-4 py-3">
-                          <p className="font-bold text-[#1D1D1B]">{emp.full_name}</p>
-                          <p className="text-[10px] font-mono text-[#536B8A]">{emp.employee_code}</p>
-                        </td>
-                        <td className="px-4 py-3 text-[#5E5A52] font-semibold">{emp.branch_name}</td>
-                        <td className="px-4 py-3 text-center font-bold text-[#21845F]">{emp.sold_count}</td>
-                        <td className="px-4 py-3 text-center font-bold text-[#B45309]">{emp.advance_paid_count}</td>
-                        <td className="px-4 py-3 text-center font-bold text-[#2563EB]">{emp.exchange_count}</td>
-                        <td className="px-4 py-3 text-center">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F3E8FF] text-[#7E22CE] border border-[#D8B4FE] font-bold">
-                            {emp.referred_to_other_sections_count}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right font-mono font-extrabold text-[#15803D]">
-                          ₹{Number(emp.total_sales_value || 0).toLocaleString('en-IN')}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => setExpandedEmpId(isExpanded ? null : emp.employee_id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF8F3] hover:bg-[#EFEBE1] border border-[#E4DFD4] text-[11px] font-bold cursor-pointer"
-                          >
-                            {isExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                            <span>Sales ({emp.sales_items.length})</span>
-                          </button>
-                        </td>
-                      </tr>
-                      {isExpanded && (
-                        <tr>
-                          <td colSpan={8} className="bg-[#FAF8F3] px-6 py-4">
-                            {emp.sales_items.length === 0 ? (
-                              <p className="text-xs text-[#8A8479] italic">No sales or referrals logged for this period.</p>
-                            ) : (
-                              <div className="overflow-x-auto rounded-xl border border-[#E4DFD4] bg-white">
-                                <table className="w-full text-left text-[11px]">
-                                  <thead className="bg-[#F4F1EA] text-[#5E5A52] uppercase font-bold">
-                                    <tr>
-                                      <th className="px-3 py-2">Date</th>
-                                      <th className="px-3 py-2">Customer</th>
-                                      <th className="px-3 py-2">Status</th>
-                                      <th className="px-3 py-2">Product ID</th>
-                                      <th className="px-3 py-2">Referred Section</th>
-                                      <th className="px-3 py-2 text-right">Value (₹)</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-[#F0ECE1]">
-                                    {emp.sales_items.map((it, idx) => (
-                                      <tr key={`${it.activity_id}-${idx}`}>
-                                        <td className="px-3 py-2 font-mono text-[#5E5A52]">{it.activity_date || '—'}</td>
-                                        <td className="px-3 py-2 font-bold text-[#1D1D1B]">
-                                          {it.customer_name}
-                                          {it.phone_number ? <span className="text-[#8A8479] font-mono ml-1.5">({it.phone_number})</span> : null}
-                                        </td>
-                                        <td className="px-3 py-2 font-semibold">{it.status}</td>
-                                        <td className="px-3 py-2 font-mono text-[#536B8A]">{it.product_id || '—'}</td>
-                                        <td className="px-3 py-2">
-                                          {it.referred_to_other_counter ? (
-                                            <span className="text-[#7E22CE] font-bold">
-                                              Yes{it.referred_counter_note ? ` (${it.referred_counter_note})` : ''}
-                                            </span>
-                                          ) : (
-                                            '—'
-                                          )}
-                                        </td>
-                                        <td className="px-3 py-2 text-right font-mono font-bold text-[#15803D]">
-                                          ₹{Number(it.product_value || 0).toLocaleString('en-IN')}
-                                        </td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
+                {employees.map((emp) => (
+                  <tr key={emp.employee_id} className="hover:bg-[#FAF8F3]">
+                    <td className="px-4 py-3">
+                      <p className="font-bold text-[#1D1D1B]">{emp.full_name}</p>
+                      <p className="text-[10px] font-mono text-[#536B8A]">{emp.employee_code}</p>
+                    </td>
+                    <td className="px-4 py-3 text-[#5E5A52] font-semibold">{emp.branch_name}</td>
+                    <td className="px-4 py-3 text-center font-bold text-[#21845F]">{emp.sold_count}</td>
+                    <td className="px-4 py-3 text-center font-bold text-[#B45309]">{emp.advance_paid_count}</td>
+                    <td className="px-4 py-3 text-center font-bold text-[#2563EB]">{emp.exchange_count}</td>
+                    <td className="px-4 py-3 text-center">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F3E8FF] text-[#7E22CE] border border-[#D8B4FE] font-bold">
+                        {emp.referred_to_other_sections_count}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono font-extrabold text-[#15803D]">
+                      ₹{Number(emp.total_sales_value || 0).toLocaleString('en-IN')}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

@@ -88,13 +88,11 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onToggleMobile }) => {
 
   useEffect(() => {
     fetchAdminNotifications();
-    const interval = setInterval(fetchAdminNotifications, 15000);
     const onInstantRefresh = () => {
       fetchAdminNotifications();
     };
     window.addEventListener('admin-notifications-refresh', onInstantRefresh);
     return () => {
-      clearInterval(interval);
       window.removeEventListener('admin-notifications-refresh', onInstantRefresh);
     };
   }, [selectedBranchId, user?.id]);

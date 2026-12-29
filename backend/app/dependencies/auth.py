@@ -7,8 +7,8 @@ from sqlalchemy import func
 from backend.app.core.security import decode_access_token
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
-from backend.app.models.branch import User, Branch
-from backend.app.models.employee import Employee
+from backend.app.models.shared.branch import User, Branch
+from backend.app.models.shared.employee import Employee
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
@@ -76,7 +76,7 @@ def get_current_manager(
         ).first()
 
     if user is None and token_username:
-        from backend.app.services.auth_service import get_env_manager_by_username
+        from backend.app.services.shared.auth_service import get_env_manager_by_username
         from backend.app.core.security import get_password_hash
 
         env_mgr = get_env_manager_by_username(token_username)

@@ -7,8 +7,8 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
-from backend.app.models.feedback_form import CustomerFeedbackFormLink
-from backend.app.services.aisensy_service import AiSensyService
+from backend.app.models.shared.feedback_form import CustomerFeedbackFormLink
+from backend.app.services.shared.aisensy_service import AiSensyService
 
 logger = logging.getLogger("feedback_form_service")
 
@@ -47,7 +47,7 @@ def create_feedback_link(
 
     if branch_id is None and branch_name and branch_name.strip():
         from sqlalchemy import func
-        from backend.app.models.branch import Branch
+        from backend.app.models.shared.branch import Branch
         b_row = db.query(Branch).filter(func.lower(Branch.name) == branch_name.strip().lower()).first()
         if b_row:
             branch_id = b_row.id

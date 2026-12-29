@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date as DateType, datetime
 from typing import Optional, List, Any
 from pydantic import BaseModel, Field, field_validator
 
@@ -10,7 +10,7 @@ class OutdoorAreaCreate(BaseModel):
     area_name: str = Field(..., min_length=2, max_length=150)
     location: str = Field(..., min_length=2, max_length=255)
     assigned_employee_id: Optional[int] = None
-    activity_date: Optional[date] = None
+    activity_date: Optional[DateType] = None
     status: str = Field(default="Planned", pattern="^(Planned|Active|Completed)$")
     notes: Optional[str] = None
 
@@ -19,7 +19,7 @@ class OutdoorAreaUpdate(BaseModel):
     area_name: Optional[str] = None
     location: Optional[str] = None
     assigned_employee_id: Optional[int] = None
-    activity_date: Optional[date] = None
+    activity_date: Optional[DateType] = None
     status: Optional[str] = Field(default=None, pattern="^(Planned|Active|Completed)$")
     notes: Optional[str] = None
 
@@ -31,7 +31,7 @@ class OutdoorAreaResponse(BaseModel):
     location: str
     assigned_employee_id: Optional[int] = None
     assigned_employee_name: Optional[str] = None
-    activity_date: date
+    activity_date: DateType
     status: str
     notes: Optional[str] = None
     created_at: datetime
@@ -48,9 +48,9 @@ class OutdoorCustomerDetail(BaseModel):
     id: Optional[int] = None
     customer_name: str
     phone: Optional[str] = None
-    dob: Optional[date] = None
-    anniversary_date: Optional[date] = None
-    follow_up_date: Optional[date] = None
+    dob: Optional[DateType] = None
+    anniversary_date: Optional[DateType] = None
+    follow_up_date: Optional[DateType] = None
     photo_url: Optional[str] = None
     is_converted: bool = False
     has_google_review: bool = False
@@ -69,18 +69,18 @@ class OutdoorCustomerDetail(BaseModel):
     area_name: Optional[str] = None
     interested_in: Optional[str] = None
     notes: Optional[str] = None
-    note_notification_date: Optional[date] = None
+    note_notification_date: Optional[DateType] = None
     updated_by_manager: bool = False
 
     @field_validator("dob", "anniversary_date", "follow_up_date", "note_notification_date", mode="before")
     @classmethod
-    def parse_optional_dates(cls, v: Any) -> Optional[date]:
+    def parse_optional_dates(cls, v: Any) -> Optional[DateType]:
         if v is None or v == "" or (isinstance(v, str) and not v.strip()):
             return None
         if isinstance(v, str):
             try:
                 clean = v.strip().split("T")[0]
-                return date.fromisoformat(clean)
+                return DateType.fromisoformat(clean)
             except Exception:
                 return None
         return v
@@ -91,16 +91,16 @@ class OutdoorCustomerCreate(BaseModel):
     duty_id: Optional[int] = None
     customer_name: str = Field(..., min_length=2, max_length=150)
     phone: Optional[str] = None
-    dob: Optional[date] = None
-    anniversary_date: Optional[date] = None
-    follow_up_date: Optional[date] = None
+    dob: Optional[DateType] = None
+    anniversary_date: Optional[DateType] = None
+    follow_up_date: Optional[DateType] = None
     photo_url: Optional[str] = None
     area_name: Optional[str] = None
     scheme_name: Optional[str] = None
     scheme_amount: Optional[float] = 0.0
     scheme_notes: Optional[str] = None
-    scheme_reminder_date: Optional[date] = None
-    date: Optional[date] = None
+    scheme_reminder_date: Optional[DateType] = None
+    date: Optional[DateType] = None
     is_converted: bool = False
     has_google_review: bool = False
     google_review_rating: Optional[int] = 5
@@ -117,19 +117,19 @@ class OutdoorCustomerCreate(BaseModel):
     status: str = Field(default="Lead")
     interested_in: Optional[str] = None
     notes: Optional[str] = None
-    note_notification_date: Optional[date] = None
+    note_notification_date: Optional[DateType] = None
     note_notification_time: Optional[str] = None
     updated_by_manager: bool = False
 
     @field_validator("dob", "anniversary_date", "follow_up_date", "date", "note_notification_date", "scheme_reminder_date", mode="before")
     @classmethod
-    def parse_create_dates(cls, v: Any) -> Optional[date]:
+    def parse_create_dates(cls, v: Any) -> Optional[DateType]:
         if v is None or v == "" or (isinstance(v, str) and not v.strip()):
             return None
         if isinstance(v, str):
             try:
                 clean = v.strip().split("T")[0]
-                return date.fromisoformat(clean)
+                return DateType.fromisoformat(clean)
             except Exception:
                 return None
         return v
@@ -140,16 +140,16 @@ class OutdoorCustomerUpdate(BaseModel):
     duty_id: Optional[int] = None
     customer_name: Optional[str] = None
     phone: Optional[str] = None
-    dob: Optional[date] = None
-    anniversary_date: Optional[date] = None
-    follow_up_date: Optional[date] = None
+    dob: Optional[DateType] = None
+    anniversary_date: Optional[DateType] = None
+    follow_up_date: Optional[DateType] = None
     photo_url: Optional[str] = None
     area_name: Optional[str] = None
     scheme_name: Optional[str] = None
     scheme_amount: Optional[float] = None
     scheme_notes: Optional[str] = None
-    scheme_reminder_date: Optional[date] = None
-    date: Optional[date] = None
+    scheme_reminder_date: Optional[DateType] = None
+    date: Optional[DateType] = None
     is_converted: Optional[bool] = None
     has_google_review: Optional[bool] = None
     google_review_rating: Optional[int] = None
@@ -166,19 +166,19 @@ class OutdoorCustomerUpdate(BaseModel):
     status: Optional[str] = None
     interested_in: Optional[str] = None
     notes: Optional[str] = None
-    note_notification_date: Optional[date] = None
+    note_notification_date: Optional[DateType] = None
     note_notification_time: Optional[str] = None
     updated_by_manager: Optional[bool] = True
 
     @field_validator("dob", "anniversary_date", "follow_up_date", "date", "note_notification_date", "scheme_reminder_date", mode="before")
     @classmethod
-    def parse_update_dates(cls, v: Any) -> Optional[date]:
+    def parse_update_dates(cls, v: Any) -> Optional[DateType]:
         if v is None or v == "" or (isinstance(v, str) and not v.strip()):
             return None
         if isinstance(v, str):
             try:
                 clean = v.strip().split("T")[0]
-                return date.fromisoformat(clean)
+                return DateType.fromisoformat(clean)
             except Exception:
                 return None
         return v
@@ -194,16 +194,16 @@ class OutdoorCustomerResponse(BaseModel):
     duty_id: Optional[int] = None
     customer_name: str
     phone: Optional[str] = None
-    dob: Optional[date] = None
-    anniversary_date: Optional[date] = None
-    follow_up_date: Optional[date] = None
+    dob: Optional[DateType] = None
+    anniversary_date: Optional[DateType] = None
+    follow_up_date: Optional[DateType] = None
     photo_url: Optional[str] = None
     area_name: Optional[str] = None
     scheme_name: Optional[str] = None
     scheme_amount: Optional[float] = 0.0
     scheme_notes: Optional[str] = None
-    scheme_reminder_date: Optional[date] = None
-    date: date
+    scheme_reminder_date: Optional[DateType] = None
+    date: DateType
     is_converted: bool = False
     has_google_review: bool = False
     google_review_rating: Optional[int] = 5
@@ -220,7 +220,7 @@ class OutdoorCustomerResponse(BaseModel):
     status: str
     interested_in: Optional[str] = None
     notes: Optional[str] = None
-    note_notification_date: Optional[date] = None
+    note_notification_date: Optional[DateType] = None
     note_notification_time: Optional[str] = None
     updated_by_manager: bool = False
     created_at: datetime
@@ -234,7 +234,7 @@ class OutdoorCustomerResponse(BaseModel):
 # Outdoor Marketing Duty Schemas (Daily Rotation & Entry)
 # ----------------------------------------------------
 class OutdoorDutyAssignRequest(BaseModel):
-    date: date
+    date: DateType
     employee_ids: List[int]
 
 
@@ -259,7 +259,7 @@ class OutdoorDutyResponse(BaseModel):
     employee_code: Optional[str] = None
     designation: Optional[str] = None
     department: Optional[str] = None
-    date: date
+    date: DateType
     area: Optional[str] = None
     scheme_name: Optional[str] = None
     customers_attended_count: int = 0
@@ -282,7 +282,7 @@ class OutdoorDutyResponse(BaseModel):
 # ----------------------------------------------------
 class OutdoorSchemeCreate(BaseModel):
     employee_id: int
-    date: Optional[date] = None
+    date: Optional[DateType] = None
     scheme_name: str = Field(..., min_length=2, max_length=150)
     description: Optional[str] = None
     area: str = Field(..., min_length=2, max_length=150)
@@ -291,7 +291,7 @@ class OutdoorSchemeCreate(BaseModel):
 
 class OutdoorSchemeUpdate(BaseModel):
     employee_id: Optional[int] = None
-    date: Optional[date] = None
+    date: Optional[DateType] = None
     scheme_name: Optional[str] = None
     description: Optional[str] = None
     area: Optional[str] = None
@@ -303,7 +303,7 @@ class OutdoorSchemeResponse(BaseModel):
     branch_id: int
     employee_id: int
     employee_name: Optional[str] = None
-    date: date
+    date: DateType
     scheme_name: str
     description: Optional[str] = None
     area: str
@@ -322,7 +322,7 @@ class OutdoorActivityCreate(BaseModel):
     employee_id: Optional[int] = None
     participating_employee_ids: Optional[str] = None
     employee_names: Optional[str] = None
-    date: Optional[date] = None
+    date: Optional[DateType] = None
     area: str = Field(..., min_length=2, max_length=150)
     scheme_name: Optional[str] = None
     schemes_promoted: int = Field(default=0, ge=0)
@@ -343,7 +343,7 @@ class OutdoorActivityResponse(BaseModel):
     employee_name: Optional[str] = None
     participating_employee_ids: Optional[str] = None
     employee_names: Optional[str] = None
-    date: date
+    date: DateType
     area: str
     scheme_name: Optional[str] = None
     schemes_promoted: int = 0

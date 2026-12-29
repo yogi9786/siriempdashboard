@@ -7,10 +7,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
-from backend.app.models.branch import User
-from backend.app.models.employee import Employee
-from backend.app.models.activity import VideoReview
-from backend.app.schemas.activity import (
+from backend.app.models.shared.branch import User
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import VideoReview
+from backend.app.schemas.shared.activity import (
     VideoReviewCreate,
     VideoReviewUpdate,
     VideoReviewResponse,

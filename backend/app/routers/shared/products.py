@@ -7,15 +7,15 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, desc, func
 
 from backend.app.core.database import get_db
-from backend.app.models.product import StockProduct
-from backend.app.models.branch import Branch
-from backend.app.schemas.product import (
+from backend.app.models.shared.product import StockProduct
+from backend.app.models.shared.branch import Branch
+from backend.app.schemas.shared.product import (
     BatchCheckRequest,
     ProductDetailResponse,
     ProductLookupItem,
     PublicProductStatusResponse,
 )
-from backend.app.services.stock_service import StockService
+from backend.app.services.shared.stock_service import StockService
 
 logger = logging.getLogger("products_router")
 
@@ -83,7 +83,7 @@ def get_sold_products_catalog(
     Populates the dedicated 'Sold Products Inventory' section in Manager and HR revenue dashboards.
     Displays all sold items with full technical specifications from stock full.xlsx.
     """
-    from backend.app.models.activity import CustomerActivity
+    from backend.app.models.shared.activity import CustomerActivity
     query = (
         db.query(StockProduct)
         .outerjoin(CustomerActivity, StockProduct.sold_activity_id == CustomerActivity.id)
@@ -329,7 +329,7 @@ def list_all_sold_products_public(
     """
     Enables sirisamruddhigold.com to synchronize out-of-stock items.
     """
-    from backend.app.models.activity import CustomerActivity
+    from backend.app.models.shared.activity import CustomerActivity
     query = (
         db.query(StockProduct)
         .outerjoin(CustomerActivity, StockProduct.sold_activity_id == CustomerActivity.id)

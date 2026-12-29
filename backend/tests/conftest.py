@@ -17,8 +17,8 @@ from backend.app.main import app
 from backend.app.core.config import settings
 from backend.app.core.database import Base, get_db
 from backend.app.core.security import get_password_hash
-from backend.app.models.branch import Branch, User
-from backend.app.models.employee import Employee
+from backend.app.models.shared.branch import Branch, User
+from backend.app.models.shared.employee import Employee
 from backend.app.seed.seed_data import BRANCHES_DATA
 
 # Create test in-memory SQLite engine

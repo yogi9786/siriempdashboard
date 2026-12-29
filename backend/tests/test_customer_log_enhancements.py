@@ -1,7 +1,7 @@
 import json
 from datetime import date
 
-from backend.app.services.aisensy_service import AiSensyService
+from backend.app.services.shared.aisensy_service import AiSensyService
 
 
 def test_aisensy_advance_paid_config():
@@ -144,8 +144,8 @@ def test_hr_reports_leave_approval_note_and_password_change(client, hr_auth_head
     from backend.app.core.config import settings
     from backend.app.main import app
     from backend.app.core.database import get_db
-    from backend.app.models.activity import SchemeRecord
-    from backend.app.models.employee import Employee
+    from backend.app.models.shared.activity import SchemeRecord
+    from backend.app.models.shared.employee import Employee
 
     # 1. Employee submits a leave, HR approves with a note
     lv = client.post(

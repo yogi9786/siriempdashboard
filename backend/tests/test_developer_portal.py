@@ -62,7 +62,7 @@ def test_developer_login_full_stock_and_billing_apis(client):
             return FakeResp({"result1": [{"BILLNO": "INV-101", "NETAMT": 85000.0, "NETWT": 12.5}]})
         return FakeResp([])
 
-    with patch("backend.app.services.developer_stock_service.httpx.post", side_effect=fake_post):
+    with patch("backend.app.services.developer_dashboard.developer_stock_service.httpx.post", side_effect=fake_post):
         bs = client.post("/api/v1/developer/billing/stock", headers=dev_headers, json={"tagno": "7231412"})
         assert bs.status_code == 200, bs.text
         assert bs.json()["count"] == 1

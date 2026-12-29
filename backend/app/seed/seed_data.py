@@ -8,16 +8,16 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../.
 from backend.app.core.config import settings
 from backend.app.core.database import SessionLocal, Base, engine
 from backend.app.core.security import get_password_hash
-from backend.app.models.branch import Branch, User
-from backend.app.models.employee import Employee
-from backend.app.models.activity import CustomerActivity, SchemeRecord, EmployeeFormMedia, GoogleReview, AttireRecord
-from backend.app.models.outdoor_marketing import (
+from backend.app.models.shared.branch import Branch, User
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import CustomerActivity, SchemeRecord, EmployeeFormMedia, GoogleReview, AttireRecord
+from backend.app.models.manager_dashboard.outdoor_marketing import (
     OutdoorMarketingArea,
     OutdoorMarketingCustomer,
     OutdoorMarketingScheme,
     OutdoorMarketingActivity,
 )
-from backend.app.models.audit import AuditLog
+from backend.app.models.admin_dashboard.audit import AuditLog
 
 
 # Complete Employee Roster with exact company IDs from official reference sheet

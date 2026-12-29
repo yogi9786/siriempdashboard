@@ -1,13 +1,13 @@
-from backend.app.schemas.auth import LoginRequest, TokenResponse, ManagerProfile, MessageResponse
-from backend.app.schemas.branch import BranchBase, BranchCard, BranchResponse
-from backend.app.schemas.employee import (
+from backend.app.schemas.shared.auth import LoginRequest, TokenResponse, ManagerProfile, MessageResponse
+from backend.app.schemas.shared.branch import BranchBase, BranchCard, BranchResponse
+from backend.app.schemas.shared.employee import (
     EmployeeBase,
     EmployeeCreate,
     EmployeeUpdate,
     EmployeeResponse,
     EmployeeDetailResponse,
 )
-from backend.app.schemas.activity import (
+from backend.app.schemas.shared.activity import (
     CustomerActivityCreate,
     CustomerActivityResponse,
     SchemeRecordCreate,
@@ -18,7 +18,7 @@ from backend.app.schemas.activity import (
     AttireRecordCreate,
     AttireRecordResponse,
 )
-from backend.app.schemas.outdoor_marketing import (
+from backend.app.schemas.manager_dashboard.outdoor_marketing import (
     OutdoorMarketingOverview,
     OutdoorAreaCreate,
     OutdoorAreaResponse,
@@ -29,7 +29,7 @@ from backend.app.schemas.outdoor_marketing import (
     OutdoorActivityCreate,
     OutdoorActivityResponse,
 )
-from backend.app.schemas.dashboard import DashboardOverviewResponse
+from backend.app.schemas.manager_dashboard.dashboard import DashboardOverviewResponse
 
 __all__ = [
     "LoginRequest",

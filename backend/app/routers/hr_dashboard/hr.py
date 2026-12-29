@@ -10,10 +10,10 @@ from sqlalchemy import func, desc, or_
 
 from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.core.config import settings
-from backend.app.models.branch import Branch, User
-from backend.app.models.employee import Employee
-from backend.app.models.activity import CustomerActivity
-from backend.app.models.hr import EmployeePaySlip, EmployeeLeaveRequest
+from backend.app.models.shared.branch import Branch, User
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import CustomerActivity
+from backend.app.models.hr_dashboard.hr import EmployeePaySlip, EmployeeLeaveRequest
 from backend.app.dependencies.auth import get_current_hr
 
 router = APIRouter(prefix="/api/v1/hr", tags=["HR Portal"])
@@ -355,7 +355,7 @@ def get_hr_employee_overview(
                 pass
 
     # Review & Scheme/Conversion Points
-    from backend.app.services.points_service import calculate_employee_points
+    from backend.app.services.shared.points_service import calculate_employee_points
     pts = calculate_employee_points(db, emp.id)
     g_pts = pts["google_review_points"]
     v_pts = pts["video_review_points"]
@@ -505,7 +505,7 @@ def delete_hr_employee(
     emp_code = emp.employee_code
 
     # Clean up dependent foreign keys and cascades safely
-    from backend.app.services.employee_cleanup import delete_employee_with_dependencies
+    from backend.app.services.shared.employee_cleanup import delete_employee_with_dependencies
     delete_employee_with_dependencies(db, emp)
 
     return {
@@ -1113,7 +1113,7 @@ def get_hr_leave_assignees(
     db: Session = Depends(get_db),
     current_hr: User = Depends(get_current_hr),
 ):
-    from backend.app.services.leave_service import list_leave_assignees
+    from backend.app.services.hr_dashboard.leave_service import list_leave_assignees
     return [
         a for a in list_leave_assignees(db)
         if str(a.get("role") or "").upper() != "HR"
@@ -1127,7 +1127,7 @@ def assign_hr_leave(
     db: Session = Depends(get_db),
     current_hr: User = Depends(get_current_hr),
 ):
-    from backend.app.services.leave_service import assign_leave_request
+    from backend.app.services.hr_dashboard.leave_service import assign_leave_request
     req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()
     if not req:
         raise HTTPException(status_code=404, detail="Leave request not found.")
@@ -1157,7 +1157,7 @@ def review_hr_leave(
     db: Session = Depends(get_db),
     current_hr: User = Depends(get_current_hr),
 ):
-    from backend.app.services.leave_service import ensure_can_review_leave
+    from backend.app.services.hr_dashboard.leave_service import ensure_can_review_leave
     req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()
     if not req:
         raise HTTPException(status_code=404, detail="Leave request not found.")
@@ -1196,8 +1196,8 @@ def get_hr_review_points(
     db: Session = Depends(get_db),
     current_hr: User = Depends(get_current_hr),
 ):
-    from backend.app.models.activity import GoogleReview, VideoReview
-    from backend.app.models.feedback import CustomerFeedback
+    from backend.app.models.shared.activity import GoogleReview, VideoReview
+    from backend.app.models.shared.feedback import CustomerFeedback
 
     branches = db.query(Branch).filter(Branch.is_active == True).order_by(Branch.id.asc()).all()
     branches_map = {b.id: b for b in branches}
@@ -1343,7 +1343,7 @@ def get_hr_review_points(
             "points": 1,
         })
 
-    from backend.app.services.points_service import calculate_employee_points
+    from backend.app.services.shared.points_service import calculate_employee_points
 
     employee_items = []
     for emp in valid_emps:
@@ -1387,7 +1387,7 @@ def review_hr_google_review(
     db: Session = Depends(get_db),
     current_hr: User = Depends(get_current_hr),
 ):
-    from backend.app.models.activity import GoogleReview
+    from backend.app.models.shared.activity import GoogleReview
 
     rev = db.query(GoogleReview).filter(GoogleReview.id == review_id).first()
     if not rev:
@@ -1416,7 +1416,7 @@ def review_hr_video_review(
     db: Session = Depends(get_db),
     current_hr: User = Depends(get_current_hr),
 ):
-    from backend.app.models.activity import VideoReview
+    from backend.app.models.shared.activity import VideoReview
 
     vid = db.query(VideoReview).filter(VideoReview.id == review_id).first()
     if not vid:
@@ -1445,7 +1445,7 @@ def review_hr_customer_feedback(
     db: Session = Depends(get_db),
     current_hr: User = Depends(get_current_hr),
 ):
-    from backend.app.models.feedback import CustomerFeedback
+    from backend.app.models.shared.feedback import CustomerFeedback
 
     fb = db.query(CustomerFeedback).filter(CustomerFeedback.id == feedback_id).first()
     if not fb:
@@ -1688,8 +1688,8 @@ def get_hr_schemes_report(
     db: Session = Depends(get_db),
     current_hr: User = Depends(get_current_hr),
 ):
-    from backend.app.models.activity import SchemeRecord
-    from backend.app.services.points_service import get_scheme_points
+    from backend.app.models.shared.activity import SchemeRecord
+    from backend.app.services.shared.points_service import get_scheme_points
 
     start_dt, end_dt = _resolve_hr_date_bounds(date_filter, from_date, to_date)
 

@@ -2,8 +2,8 @@ from datetime import date
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func, and_, or_
-from backend.app.models.performance import DailyPerformance
-from backend.app.models.employee import Employee
+from backend.app.models.manager_dashboard.performance import DailyPerformance
+from backend.app.models.shared.employee import Employee
 from backend.app.repositories.base import BaseRepository
 
 

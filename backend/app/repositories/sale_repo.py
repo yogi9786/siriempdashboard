@@ -2,9 +2,9 @@ from datetime import date
 from typing import Optional, List, Tuple, Dict, Any
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func, or_, and_, desc
-from backend.app.models.sale import Sale, SaleItem
-from backend.app.models.customer import Customer
-from backend.app.models.employee import Employee
+from backend.app.models.shared.sale import Sale, SaleItem
+from backend.app.models.shared.customer import Customer
+from backend.app.models.shared.employee import Employee
 from backend.app.repositories.base import BaseRepository
 
 

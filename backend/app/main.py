@@ -1,11 +1,14 @@
-import sys
-import os
 import asyncio
+import os
+import sys
+import time
+from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 
-_current_dir = Path(__file__).resolve().parent  
-_backend_dir = _current_dir.parent  
-_root_dir = _backend_dir.parent  
+_current_dir = Path(__file__).resolve().parent
+_backend_dir = _current_dir.parent
+_root_dir = _backend_dir.parent
 
 for _p in [str(_root_dir), str(_backend_dir)]:
     if _p not in sys.path:
@@ -14,20 +17,20 @@ for _p in [str(_root_dir), str(_backend_dir)]:
 if sys.platform == "win32":
     os.environ.setdefault("DISABLE_SQLALCHEMY_CEXT", "1")
 
-from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.app.core.config import settings
-from backend.app.core.logging import setup_logging, logger
-from backend.app.core.database import engine, Base, auto_migrate_db_schema
-from backend.app.seed.seed_data import seed_database
+from backend.app.core.database import Base, SessionLocal, auto_migrate_db_schema, engine
+from backend.app.core.logging import logger, setup_logging
+from backend.app.middleware import configure_cors, log_and_secure_requests
 from backend.app.routers.admin_dashboard import admin, audit
+from backend.app.routers.developer_dashboard import developer
+from backend.app.routers.employee_dashboard import employee_portal
+from backend.app.routers.hr_dashboard import hr
 from backend.app.routers.manager_dashboard import (
     attendance,
     attire,
@@ -41,11 +44,15 @@ from backend.app.routers.manager_dashboard import (
     video_reviews,
     whatsapp,
 )
-from backend.app.routers.employee_dashboard import employee_portal
-from backend.app.routers.hr_dashboard import hr
-from backend.app.routers.telecaller_dashboard import telecaller
-from backend.app.routers.developer_dashboard import developer
 from backend.app.routers.shared import auth, feedback, feedback_forms, products
+from backend.app.routers.shared.media import media_router
+from backend.app.routers.telecaller_dashboard import telecaller
+from backend.app.seed.seed_data import seed_database
+from backend.app.services.shared.auth_service import sync_managers_from_env
+from backend.app.services.shared.backup_service import has_todays_backup, run_database_backup
+from backend.app.services.shared.feedback_form_service import process_due_feedback_links
+from backend.app.services.shared.stock_service import StockService
+from backend.app.utils.media_storage import get_canonical_media_dir
 
 setup_logging()
 
@@ -63,9 +70,6 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.error(f"Seeding failed: {e}")
     try:
-        from backend.app.core.database import SessionLocal
-        from backend.app.services.auth_service import sync_managers_from_env
-        from backend.app.services.stock_service import StockService
         with SessionLocal() as db_session:
             sync_managers_from_env(db_session)
             StockService.load_stock_excel_if_needed(db_session)
@@ -73,11 +77,6 @@ async def lifespan(app: FastAPI):
         logger.warning(f"Manager / Stock sync note: {e}")
 
     async def _feedback_scheduler_loop():
-        import time as _time
-        from datetime import datetime as _dt
-        from backend.app.core.database import SessionLocal
-        from backend.app.services.feedback_form_service import process_due_feedback_links
-        from backend.app.services.backup_service import has_todays_backup, run_database_backup
         last_failed_backup_ts = 0.0
         while True:
             try:
@@ -88,15 +87,15 @@ async def lifespan(app: FastAPI):
                         logger.info(f"[Feedback Scheduler] Dispatched {dispatched} 12h delayed feedback form link(s).")
                 if getattr(settings, "BACKUP_ENABLED", True):
                     target_hour = int(getattr(settings, "BACKUP_HOUR_LOCAL", 2) or 2)
-                    now_ts = _time.monotonic()
+                    now_ts = time.monotonic()
                     if (
-                        _dt.now().hour >= target_hour
+                        datetime.now().hour >= target_hour
                         and not has_todays_backup()
                         and (now_ts - last_failed_backup_ts) >= 3600
                     ):
                         res = await asyncio.to_thread(run_database_backup)
                         if not (isinstance(res, dict) and res.get("success")):
-                            last_failed_backup_ts = _time.monotonic()
+                            last_failed_backup_ts = time.monotonic()
             except asyncio.CancelledError:
                 break
             except Exception as sched_err:
@@ -124,72 +123,15 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Configure Robust CORS (Supports dynamic ports and production domains)
-_configured_origins = [
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://localhost:5175",
-    "http://localhost:5176",
-    "http://localhost:3000",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:5174",
-    "http://127.0.0.1:5175",
-    "http://127.0.0.1:5176",
-    "http://127.0.0.1:3000",
-    "https://ssgpdashboard.in",
-    "http://ssgpdashboard.in",
-    "https://www.ssgpdashboard.in",
-    "http://www.ssgpdashboard.in",
-    "https://sirisamruddhigold.com",
-    "http://sirisamruddhigold.com",
-    "https://www.sirisamruddhigold.com",
-    "http://www.sirisamruddhigold.com",
-]
-if isinstance(settings.CORS_ORIGINS, list):
-    for o in settings.CORS_ORIGINS:
-        if o not in _configured_origins:
-            _configured_origins.append(o)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=_configured_origins,
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|(.*\.)?ssgpdashboard\.in|(.*\.)?sirisamruddhigold\.com)(:\d+)?$",
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# Configure Middleware (CORS + HTTP Request Logging & Security Headers)
+configure_cors(app)
+app.middleware("http")(log_and_secure_requests)
 
 # Mount canonical media directory & fallback routes for static image/PDF uploads
-from backend.app.routers.shared.media import media_router
-from backend.app.utils.media_storage import get_canonical_media_dir
-
 if not os.path.isabs(settings.MEDIA_DIR or ""):
     settings.MEDIA_DIR = get_canonical_media_dir()
 os.makedirs(settings.MEDIA_DIR, exist_ok=True)
 app.include_router(media_router)
-
-
-import time
-
-# HTTP Request Logging & Security Headers Middleware
-@app.middleware("http")
-async def log_and_secure_requests(request: Request, call_next):
-    start_time = time.time()
-    response = await call_next(request)
-    duration_ms = round((time.time() - start_time) * 1000, 1)
-
-    # Log incoming API requests with status codes
-    path = request.url.path
-    if not path.startswith("/media") and not path.startswith("/uploads") and path != "/favicon.ico":
-        status_code = response.status_code
-        logger.info(f"[HTTP] {request.method} {path} -> {status_code} ({duration_ms}ms)")
-
-    # Enforce Security Headers (SAMEORIGIN allows PDF iframe previews on the dashboard)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "SAMEORIGIN"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
-    return response
 
 
 # Global Exception Handlers
@@ -262,4 +204,3 @@ app.include_router(products.router)
 app.include_router(feedback_forms.router)
 app.include_router(telecaller.router)
 app.include_router(developer.router)
-

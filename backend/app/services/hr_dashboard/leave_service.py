@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.core.database import commit_or_rollback
-from backend.app.models.branch import Branch, User
-from backend.app.models.hr import EmployeeLeaveRequest
+from backend.app.models.shared.branch import Branch, User
+from backend.app.models.hr_dashboard.hr import EmployeeLeaveRequest
 
 
 def list_leave_assignees(db: Session) -> List[Dict]:

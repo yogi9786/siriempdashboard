@@ -6,14 +6,14 @@ from backend.app.main import app
 from backend.app.core.database import get_db
 from backend.app.core.config import settings
 from backend.app.core.security import get_password_hash
-from backend.app.models.branch import User
-from backend.app.models.employee import Employee
-from backend.app.models.product import StockProduct
-from backend.app.models.attendance import EmployeeAttendance
-from backend.app.models.feedback import CustomerFeedback
-from backend.app.models.hr import EmployeePaySlip, EmployeeLeaveRequest
-from backend.app.models.outdoor_marketing import OutdoorMarketingArea, OutdoorMarketingDuty, OutdoorMarketingCustomer
-from backend.app.models.activity import (
+from backend.app.models.shared.branch import User
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.product import StockProduct
+from backend.app.models.manager_dashboard.attendance import EmployeeAttendance
+from backend.app.models.shared.feedback import CustomerFeedback
+from backend.app.models.hr_dashboard.hr import EmployeePaySlip, EmployeeLeaveRequest
+from backend.app.models.manager_dashboard.outdoor_marketing import OutdoorMarketingArea, OutdoorMarketingDuty, OutdoorMarketingCustomer
+from backend.app.models.shared.activity import (
     CustomerActivity,
     SchemeRecord,
     EmployeeFormMedia,

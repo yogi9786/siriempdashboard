@@ -2,9 +2,9 @@ from datetime import date, datetime, timezone
 from typing import Optional, List, Tuple
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
-from backend.app.models.customer import Customer, CustomerInteraction, FollowUp
-from backend.app.models.branch import Admin
-from backend.app.schemas.customer import (
+from backend.app.models.shared.customer import Customer, CustomerInteraction, FollowUp
+from backend.app.models.shared.branch import Admin
+from backend.app.schemas.shared.customer import (
     CustomerCreate,
     CustomerUpdate,
     CustomerResponse,

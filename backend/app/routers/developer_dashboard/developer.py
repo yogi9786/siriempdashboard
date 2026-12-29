@@ -8,10 +8,10 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
-from backend.app.models.activity import CustomerActivity
-from backend.app.models.branch import Branch
-from backend.app.models.employee import Employee
-from backend.app.services.auth_service import load_live_env_dict
+from backend.app.models.shared.activity import CustomerActivity
+from backend.app.models.shared.branch import Branch
+from backend.app.models.shared.employee import Employee
+from backend.app.services.shared.auth_service import load_live_env_dict
 from backend.app.core.security import (
     check_login_rate_limit,
     create_access_token,
@@ -19,8 +19,8 @@ from backend.app.core.security import (
     reset_failed_login,
 )
 from backend.app.dependencies.auth import DeveloperIdentity, get_current_developer
-from backend.app.schemas.auth import LoginRequest, TokenResponse
-from backend.app.services.developer_stock_service import (
+from backend.app.schemas.shared.auth import LoginRequest, TokenResponse
+from backend.app.services.developer_dashboard.developer_stock_service import (
     compare_full_stock_with_billing,
     fetch_billing_sales,
     fetch_billing_stock,

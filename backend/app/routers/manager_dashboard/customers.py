@@ -13,12 +13,12 @@ from sqlalchemy import and_, or_
 from backend.app.core.config import settings
 from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.core.cache import cache
-from backend.app.models.branch import User
-from backend.app.models.employee import Employee
-from backend.app.models.activity import CustomerActivity, SchemeRecord, GoogleReview, VideoReview, SchemePaymentReminder
-from backend.app.models.feedback import CustomerFeedback
-from backend.app.models.hr import EmployeeLeaveRequest
-from backend.app.schemas.activity import (
+from backend.app.models.shared.branch import User
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import CustomerActivity, SchemeRecord, GoogleReview, VideoReview, SchemePaymentReminder
+from backend.app.models.shared.feedback import CustomerFeedback
+from backend.app.models.hr_dashboard.hr import EmployeeLeaveRequest
+from backend.app.schemas.shared.activity import (
     CustomerActivityCreate,
     CustomerActivityUpdate,
     CustomerActivityResponse,
@@ -27,7 +27,7 @@ from backend.app.schemas.activity import (
     PendingCountsResponse,
     ReportFollowupUpdate,
 )
-from backend.app.services.aisensy_service import AiSensyService
+from backend.app.services.shared.aisensy_service import AiSensyService
 from backend.app.dependencies.auth import get_current_manager
 from backend.app.helpers.manager_dashboard.customers_helpers import (
     dispatch_approval_whatsapp_and_feedback,
@@ -49,7 +49,7 @@ def list_manager_reference_staff(
     current_user: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
-    from backend.app.services.points_service import list_reference_staff
+    from backend.app.services.shared.points_service import list_reference_staff
     return list_reference_staff(db, branch_id=current_user.branch_id)
 
 
@@ -367,7 +367,7 @@ def review_customer_activity(
     db: Session = Depends(get_db),
 ):
     from backend.app.core.concurrency import acquire_key_lock
-    from backend.app.services.leave_service import ensure_can_review_activity
+    from backend.app.services.hr_dashboard.leave_service import ensure_can_review_activity
 
     with acquire_key_lock(f"review_activity:{record_id}", ttl_seconds=15):
         return _review_customer_activity_impl(record_id, action_data, current_user, db)
@@ -379,7 +379,7 @@ def _review_customer_activity_impl(
     current_user: User,
     db: Session,
 ):
-    from backend.app.services.leave_service import ensure_can_review_activity
+    from backend.app.services.hr_dashboard.leave_service import ensure_can_review_activity
     record = (
         db.query(CustomerActivity)
         .join(Employee, CustomerActivity.employee_id == Employee.id)
@@ -570,7 +570,7 @@ def assign_customer_activity_endpoint(
     current_user: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
-    from backend.app.services.leave_service import assign_customer_activity
+    from backend.app.services.hr_dashboard.leave_service import assign_customer_activity
     record = (
         db.query(CustomerActivity)
         .filter(
@@ -606,7 +606,7 @@ def assign_customer_activity_to_admin(
     current_user: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
-    from backend.app.services.leave_service import assign_customer_activity
+    from backend.app.services.hr_dashboard.leave_service import assign_customer_activity
     record = (
         db.query(CustomerActivity)
         .filter(
@@ -718,7 +718,7 @@ def send_customer_activity_whatsapp(
     success_count = sum(1 for r in results if r.get("success"))
     if success_count > 0 and (getattr(record, "approval_status", "APPROVED") or "APPROVED").upper() == "APPROVED":
         try:
-            from backend.app.services.feedback_form_service import schedule_feedback_links_for_activity
+            from backend.app.services.shared.feedback_form_service import schedule_feedback_links_for_activity
             schedule_feedback_links_for_activity(db, record, results)
         except Exception:
             pass
@@ -783,7 +783,7 @@ def delete_customer_activity(
         logger.warning(f"Cleaning subrecords for activity #{record.id}: {cleanup_err}")
 
     try:
-        from backend.app.services.stock_service import StockService
+        from backend.app.services.shared.stock_service import StockService
         StockService.clear_activity_sold_products(db, record.id)
         branch_id = record.branch_id
         emp_id = record.employee_id
@@ -974,7 +974,7 @@ def get_branch_leave_assignees(
     current_manager: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
-    from backend.app.services.leave_service import list_leave_assignees
+    from backend.app.services.hr_dashboard.leave_service import list_leave_assignees
     return [
         a for a in list_leave_assignees(db)
         if str(a.get("role") or "").upper() not in ("ADMIN", "SUPER_ADMIN")
@@ -986,7 +986,7 @@ def get_branch_pending_leaves(
     current_manager: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
-    from backend.app.models.branch import Branch
+    from backend.app.models.shared.branch import Branch
     reqs = (
         db.query(EmployeeLeaveRequest)
         .filter(
@@ -1048,7 +1048,7 @@ def assign_branch_leave(
     current_manager: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
-    from backend.app.services.leave_service import assign_leave_request
+    from backend.app.services.hr_dashboard.leave_service import assign_leave_request
     req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()
     if not req:
         raise HTTPException(status_code=404, detail="Leave request not found.")
@@ -1082,7 +1082,7 @@ def review_branch_leave(
     db: Session = Depends(get_db),
 ):
     from backend.app.core.concurrency import acquire_key_lock
-    from backend.app.services.leave_service import ensure_can_review_leave
+    from backend.app.services.hr_dashboard.leave_service import ensure_can_review_leave
 
     with acquire_key_lock(f"review_leave:{leave_id}", ttl_seconds=15):
         req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()

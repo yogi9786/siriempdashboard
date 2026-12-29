@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from backend.app.core.cache import cache
 from backend.app.core.concurrency import clear_dedup_key
-from backend.app.services.aisensy_service import AiSensyService
+from backend.app.services.shared.aisensy_service import AiSensyService
 
 
 def test_concurrent_multi_user_customer_log_isolation(
@@ -83,7 +83,7 @@ def test_concurrent_aisensy_messaging_isolation_and_dedup(monkeypatch):
     clear_dedup_key("919876500001:Thankyouforvisiting")
     clear_dedup_key("919876500002:sold-camp")
 
-    with patch("backend.app.services.aisensy_service._http_client", FakeHttpClient()):
+    with patch("backend.app.services.shared.aisensy_service._http_client", FakeHttpClient()):
         with ThreadPoolExecutor(max_workers=2) as pool:
             f_a = pool.submit(
                 AiSensyService.send_whatsapp_message,

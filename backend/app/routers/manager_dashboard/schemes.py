@@ -4,10 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 from backend.app.core.database import get_db
-from backend.app.models.branch import User
-from backend.app.models.employee import Employee
-from backend.app.models.activity import SchemeRecord
-from backend.app.schemas.activity import (
+from backend.app.models.shared.branch import User
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import SchemeRecord
+from backend.app.schemas.shared.activity import (
     SchemeRecordCreate,
     SchemeRecordUpdate,
     SchemeRecordResponse,

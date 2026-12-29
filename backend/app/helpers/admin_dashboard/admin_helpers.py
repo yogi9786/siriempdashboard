@@ -10,9 +10,9 @@ from sqlalchemy import func, or_, desc, asc
 from backend.app.core.database import get_db, engine, commit_or_rollback
 from backend.app.core.security import get_password_hash
 from backend.app.core.config import settings
-from backend.app.models.branch import Branch, User
-from backend.app.models.employee import Employee
-from backend.app.models.activity import (
+from backend.app.models.shared.branch import Branch, User
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import (
     CustomerActivity,
     SchemeRecord,
     EmployeeFormMedia,
@@ -21,17 +21,17 @@ from backend.app.models.activity import (
     AttireRecord,
     EmployeeCallLog,
 )
-from backend.app.models.feedback import CustomerFeedback
-from backend.app.models.outdoor_marketing import (
+from backend.app.models.shared.feedback import CustomerFeedback
+from backend.app.models.manager_dashboard.outdoor_marketing import (
     OutdoorMarketingArea,
     OutdoorMarketingDuty,
     OutdoorMarketingCustomer,
     OutdoorMarketingScheme,
     OutdoorMarketingActivity,
 )
-from backend.app.models.audit import AuditLog
-from backend.app.schemas.auth import LoginRequest, TokenResponse, ManagerProfile, MessageResponse
-from backend.app.schemas.admin import (
+from backend.app.models.admin_dashboard.audit import AuditLog
+from backend.app.schemas.shared.auth import LoginRequest, TokenResponse, ManagerProfile, MessageResponse
+from backend.app.schemas.admin_dashboard.admin import (
     RefreshTokenRequest,
     AdminDashboardOverview,
     AdminBranchMetric,
@@ -61,7 +61,7 @@ from backend.app.schemas.admin import (
     AdminEmployeeDetailResponse,
 )
 from pydantic import BaseModel
-from backend.app.services.auth_service import AuthService
+from backend.app.services.shared.auth_service import AuthService
 from backend.app.dependencies.auth import get_current_super_admin, SuperAdminIdentity
 
 def utcnow():

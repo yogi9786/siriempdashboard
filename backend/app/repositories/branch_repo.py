@@ -1,6 +1,6 @@
 from typing import Optional, List
 from sqlalchemy.orm import Session
-from backend.app.models.branch import Branch, Admin
+from backend.app.models.shared.branch import Branch, Admin
 from backend.app.repositories.base import BaseRepository
 
 

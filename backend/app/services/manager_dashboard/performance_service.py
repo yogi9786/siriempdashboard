@@ -2,8 +2,8 @@ from datetime import date, timedelta
 from typing import Dict, Any, List
 from sqlalchemy.orm import Session
 from backend.app.core.config import settings
-from backend.app.models.employee import Employee
-from backend.app.models.performance import DailyPerformance
+from backend.app.models.shared.employee import Employee
+from backend.app.models.manager_dashboard.performance import DailyPerformance
 from backend.app.repositories.performance_repo import PerformanceRepository
 from backend.app.repositories.employee_repo import EmployeeRepository
 from backend.app.repositories.followup_repo import FollowUpRepository

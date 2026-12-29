@@ -11,19 +11,19 @@ from sqlalchemy import or_, func
 import re
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
-from backend.app.models.branch import User, Branch
-from backend.app.models.employee import Employee
-from backend.app.models.activity import CustomerActivity
-from backend.app.schemas.activity import CustomerApprovalAction
-from backend.app.services.aisensy_service import AiSensyService
-from backend.app.models.outdoor_marketing import (
+from backend.app.models.shared.branch import User, Branch
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import CustomerActivity
+from backend.app.schemas.shared.activity import CustomerApprovalAction
+from backend.app.services.shared.aisensy_service import AiSensyService
+from backend.app.models.manager_dashboard.outdoor_marketing import (
     OutdoorMarketingArea,
     OutdoorMarketingDuty,
     OutdoorMarketingCustomer,
     OutdoorMarketingScheme,
     OutdoorMarketingActivity,
 )
-from backend.app.schemas.outdoor_marketing import (
+from backend.app.schemas.manager_dashboard.outdoor_marketing import (
     OutdoorAreaCreate,
     OutdoorAreaUpdate,
     OutdoorAreaResponse,
@@ -41,7 +41,7 @@ from backend.app.schemas.outdoor_marketing import (
     OutdoorActivityResponse,
     OutdoorMarketingOverview,
 )
-from backend.app.schemas.employee import EmployeeResponse
+from backend.app.schemas.shared.employee import EmployeeResponse
 from backend.app.dependencies.auth import get_current_manager
 
 def _sync_outdoor_customer_to_activity(customer: OutdoorMarketingCustomer, db: Session, approval_status: Optional[str] = None) -> Optional[CustomerActivity]:

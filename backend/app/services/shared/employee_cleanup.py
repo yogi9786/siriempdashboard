@@ -2,12 +2,12 @@
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from backend.app.models.employee import Employee
-from backend.app.models.activity import SchemePaymentReminder
-from backend.app.models.attendance import EmployeeAttendance
-from backend.app.models.feedback import CustomerFeedback
-from backend.app.models.hr import EmployeePaySlip, EmployeeLeaveRequest
-from backend.app.models.outdoor_marketing import OutdoorMarketingArea, OutdoorMarketingCustomer
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import SchemePaymentReminder
+from backend.app.models.manager_dashboard.attendance import EmployeeAttendance
+from backend.app.models.shared.feedback import CustomerFeedback
+from backend.app.models.hr_dashboard.hr import EmployeePaySlip, EmployeeLeaveRequest
+from backend.app.models.manager_dashboard.outdoor_marketing import OutdoorMarketingArea, OutdoorMarketingCustomer
 
 
 def delete_employee_with_dependencies(db: Session, emp: Employee) -> None:

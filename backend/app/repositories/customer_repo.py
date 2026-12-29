@@ -2,7 +2,7 @@ from datetime import date
 from typing import Optional, List, Tuple
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_, and_, func
-from backend.app.models.customer import Customer, CustomerInteraction
+from backend.app.models.shared.customer import Customer, CustomerInteraction
 from backend.app.repositories.base import BaseRepository
 
 

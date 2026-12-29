@@ -15,15 +15,15 @@ from backend.app.dependencies.auth import (
     get_current_super_admin,
     SuperAdminIdentity,
 )
-from backend.app.models.feedback_form import CustomerFeedbackFormLink, CustomerFeedbackFormResponse
-from backend.app.schemas.feedback_form import (
+from backend.app.models.shared.feedback_form import CustomerFeedbackFormLink, CustomerFeedbackFormResponse
+from backend.app.schemas.shared.feedback_form import (
     FeedbackFormLinkItem,
     FeedbackFormResponseItem,
     FeedbackFormStatsResponse,
     PublicFeedbackFormInfo,
     PublicFeedbackFormSubmit,
 )
-from backend.app.services.feedback_form_service import build_feedback_url, dispatch_feedback_link_now
+from backend.app.services.shared.feedback_form_service import build_feedback_url, dispatch_feedback_link_now
 from backend.app.helpers.shared.feedback_forms_helpers import (
     _enforce_public_rate_limit,
     _validate_public_link,

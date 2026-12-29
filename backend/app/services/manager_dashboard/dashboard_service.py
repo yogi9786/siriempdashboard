@@ -2,12 +2,12 @@ from datetime import date, timedelta
 from typing import Optional, Dict, Any, List, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from backend.app.models.branch import Branch
-from backend.app.models.employee import Employee
-from backend.app.models.customer import Customer, FollowUp
-from backend.app.models.sale import Sale, SaleItem
-from backend.app.models.performance import DailyPerformance
-from backend.app.schemas.dashboard import (
+from backend.app.models.shared.branch import Branch
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.customer import Customer, FollowUp
+from backend.app.models.shared.sale import Sale, SaleItem
+from backend.app.models.manager_dashboard.performance import DailyPerformance
+from backend.app.schemas.manager_dashboard.dashboard import (
     DashboardOverviewResponse,
     BranchOverviewKPIs,
     SalesTrendPoint,
@@ -21,7 +21,7 @@ from backend.app.repositories.customer_repo import CustomerRepository
 from backend.app.repositories.performance_repo import PerformanceRepository
 from backend.app.repositories.sale_repo import SaleRepository
 from backend.app.repositories.followup_repo import FollowUpRepository
-from backend.app.services.performance_service import PerformanceScoringService
+from backend.app.services.manager_dashboard.performance_service import PerformanceScoringService
 
 
 def parse_date_period(period: str, custom_start: Optional[date] = None, custom_end: Optional[date] = None) -> Tuple[date, date]:

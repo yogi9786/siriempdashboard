@@ -8,10 +8,10 @@ from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, desc, func
 
-from backend.app.models.product import StockProduct
-from backend.app.models.activity import CustomerActivity
-from backend.app.models.branch import Branch
-from backend.app.models.employee import Employee
+from backend.app.models.shared.product import StockProduct
+from backend.app.models.shared.activity import CustomerActivity
+from backend.app.models.shared.branch import Branch
+from backend.app.models.shared.employee import Employee
 
 logger = logging.getLogger("stock_service")
 
@@ -327,7 +327,7 @@ class StockService:
             seen_tags.add(tag_upper)
             billing_st = None
             try:
-                from backend.app.services.developer_stock_service import get_billing_tag_status
+                from backend.app.services.developer_dashboard.developer_stock_service import get_billing_tag_status
                 billing_st = get_billing_tag_status(p.tag_no)
             except Exception:
                 billing_st = None
@@ -353,7 +353,7 @@ class StockService:
 
         if len(out) < limit:
             try:
-                from backend.app.services.developer_stock_service import search_billing_tags
+                from backend.app.services.developer_dashboard.developer_stock_service import search_billing_tags
                 extra = search_billing_tags(clean, limit=limit - len(out), exclude_tags=seen_tags)
                 out.extend(extra)
             except Exception as exc:

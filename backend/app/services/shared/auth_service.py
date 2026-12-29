@@ -20,10 +20,10 @@ from backend.app.core.security import (
     reset_failed_login,
 )
 from backend.app.core.config import Settings
-from backend.app.models.branch import Branch, User
-from backend.app.models.employee import Employee
-from backend.app.models.audit import AuditLog
-from backend.app.schemas.auth import LoginRequest, TokenResponse, ManagerProfile
+from backend.app.models.shared.branch import Branch, User
+from backend.app.models.shared.employee import Employee
+from backend.app.models.admin_dashboard.audit import AuditLog
+from backend.app.schemas.shared.auth import LoginRequest, TokenResponse, ManagerProfile
 
 
 def get_live_env_settings() -> Settings:

@@ -6,9 +6,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc, func
 from backend.app.core.config import settings
 from backend.app.core.database import get_db, commit_or_rollback
-from backend.app.models.branch import User
-from backend.app.models.whatsapp import WhatsAppTemplate, WhatsAppMessageLog
-from backend.app.schemas.whatsapp import (
+from backend.app.models.shared.branch import User
+from backend.app.models.shared.whatsapp import WhatsAppTemplate, WhatsAppMessageLog
+from backend.app.schemas.shared.whatsapp import (
     WhatsAppTemplateCreate,
     WhatsAppTemplateUpdate,
     WhatsAppTemplateResponse,
@@ -17,7 +17,7 @@ from backend.app.schemas.whatsapp import (
     WhatsAppMessageLogResponse,
     WhatsAppStatsResponse,
 )
-from backend.app.services.aisensy_service import AiSensyService
+from backend.app.services.shared.aisensy_service import AiSensyService
 from backend.app.dependencies.auth import (
     get_current_manager,
     get_current_manager_or_admin,

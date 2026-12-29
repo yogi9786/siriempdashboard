@@ -5,10 +5,10 @@ from datetime import date, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy.orm import Session
 
-from backend.app.models.activity import CustomerActivity, SchemeRecord
-from backend.app.models.branch import Branch, User
-from backend.app.models.employee import Employee
-from backend.app.services.points_service import get_scheme_points
+from backend.app.models.shared.activity import CustomerActivity, SchemeRecord
+from backend.app.models.shared.branch import Branch, User
+from backend.app.models.shared.employee import Employee
+from backend.app.services.shared.points_service import get_scheme_points
 
 
 def _resolve_date_bounds(

@@ -11,9 +11,9 @@ from sqlalchemy import func, or_, desc, asc
 from backend.app.core.database import get_db, engine, commit_or_rollback
 from backend.app.core.security import get_password_hash
 from backend.app.core.config import settings
-from backend.app.models.branch import Branch, User
-from backend.app.models.employee import Employee
-from backend.app.models.activity import (
+from backend.app.models.shared.branch import Branch, User
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import (
     CustomerActivity,
     SchemeRecord,
     EmployeeFormMedia,
@@ -22,17 +22,17 @@ from backend.app.models.activity import (
     AttireRecord,
     EmployeeCallLog,
 )
-from backend.app.models.feedback import CustomerFeedback
-from backend.app.models.outdoor_marketing import (
+from backend.app.models.shared.feedback import CustomerFeedback
+from backend.app.models.manager_dashboard.outdoor_marketing import (
     OutdoorMarketingArea,
     OutdoorMarketingDuty,
     OutdoorMarketingCustomer,
     OutdoorMarketingScheme,
     OutdoorMarketingActivity,
 )
-from backend.app.models.audit import AuditLog
-from backend.app.schemas.auth import LoginRequest, TokenResponse, ManagerProfile, MessageResponse
-from backend.app.schemas.admin import (
+from backend.app.models.admin_dashboard.audit import AuditLog
+from backend.app.schemas.shared.auth import LoginRequest, TokenResponse, ManagerProfile, MessageResponse
+from backend.app.schemas.admin_dashboard.admin import (
     RefreshTokenRequest,
     AdminDashboardOverview,
     AdminBranchMetric,
@@ -62,7 +62,7 @@ from backend.app.schemas.admin import (
     AdminEmployeeDetailResponse,
 )
 from pydantic import BaseModel
-from backend.app.services.auth_service import AuthService
+from backend.app.services.shared.auth_service import AuthService
 from backend.app.dependencies.auth import get_current_super_admin, SuperAdminIdentity
 from backend.app.helpers.admin_dashboard.admin_helpers import (
     utcnow,
@@ -1274,7 +1274,7 @@ def get_admin_employee_points_ranking(
     if clean_branch_id and clean_branch_id > 0:
         q = q.filter(Employee.branch_id == clean_branch_id)
 
-    from backend.app.services.points_service import calculate_employee_points
+    from backend.app.services.shared.points_service import calculate_employee_points
 
     employees = q.all()
     results = []
@@ -1365,7 +1365,7 @@ def get_admin_employee_detail(
         .order_by(CustomerFeedback.feedback_date.desc(), CustomerFeedback.id.desc())
         .all()
     )
-    from backend.app.services.points_service import calculate_employee_points
+    from backend.app.services.shared.points_service import calculate_employee_points
     pts = calculate_employee_points(db, emp.id)
     g_pts = pts["google_review_points"]
     v_pts = pts["video_review_points"]
@@ -1616,7 +1616,7 @@ def get_admin_employee_detail(
         for c in calls_data
     ]
 
-    from backend.app.models.hr import EmployeeLeaveRequest, EmployeePaySlip
+    from backend.app.models.hr_dashboard.hr import EmployeeLeaveRequest, EmployeePaySlip
 
     leaves_data = (
         db.query(EmployeeLeaveRequest)
@@ -2253,7 +2253,7 @@ def assign_admin_customer_activity(
     current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
     db: Session = Depends(get_db),
 ):
-    from backend.app.services.leave_service import assign_customer_activity
+    from backend.app.services.hr_dashboard.leave_service import assign_customer_activity
     act = db.query(CustomerActivity).filter(CustomerActivity.id == activity_id).first()
     if not act:
         raise HTTPException(status_code=404, detail="Customer activity not found.")
@@ -2284,7 +2284,7 @@ def review_admin_customer_activity(
     db: Session = Depends(get_db),
 ):
     from backend.app.core.concurrency import acquire_key_lock
-    from backend.app.services.leave_service import ensure_can_review_activity
+    from backend.app.services.hr_dashboard.leave_service import ensure_can_review_activity
 
     with acquire_key_lock(f"review_activity:{activity_id}", ttl_seconds=15):
         act = db.query(CustomerActivity).filter(CustomerActivity.id == activity_id).first()
@@ -3625,7 +3625,7 @@ def get_admin_outdoor_leads_alias(
 
 @router.get("/backups", summary="List database backups")
 def get_admin_backups(current_admin: SuperAdminIdentity = Depends(get_current_super_admin)):
-    from backend.app.services.backup_service import get_backup_dir, list_backups
+    from backend.app.services.shared.backup_service import get_backup_dir, list_backups
     return {
         "backup_dir": str(get_backup_dir()),
         "backups": list_backups(),
@@ -3634,7 +3634,7 @@ def get_admin_backups(current_admin: SuperAdminIdentity = Depends(get_current_su
 
 @router.post("/backups/run", summary="Trigger an immediate database backup")
 def trigger_admin_backup(current_admin: SuperAdminIdentity = Depends(get_current_super_admin)):
-    from backend.app.services.backup_service import run_database_backup
+    from backend.app.services.shared.backup_service import run_database_backup
     return run_database_backup()
 
 
@@ -3646,7 +3646,7 @@ def get_admin_leave_assignees(
     current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
     db: Session = Depends(get_db),
 ):
-    from backend.app.services.leave_service import list_leave_assignees
+    from backend.app.services.hr_dashboard.leave_service import list_leave_assignees
     return list_leave_assignees(db)
 
 
@@ -3658,7 +3658,7 @@ def get_admin_leaves(
     current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
     db: Session = Depends(get_db),
 ):
-    from backend.app.models.hr import EmployeeLeaveRequest
+    from backend.app.models.hr_dashboard.hr import EmployeeLeaveRequest
     query = db.query(EmployeeLeaveRequest)
     if branch_id:
         query = query.filter(EmployeeLeaveRequest.branch_id == branch_id)
@@ -3716,8 +3716,8 @@ def assign_admin_leave(
     current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
     db: Session = Depends(get_db),
 ):
-    from backend.app.models.hr import EmployeeLeaveRequest
-    from backend.app.services.leave_service import assign_leave_request
+    from backend.app.models.hr_dashboard.hr import EmployeeLeaveRequest
+    from backend.app.services.hr_dashboard.leave_service import assign_leave_request
     req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()
     if not req:
         raise HTTPException(status_code=404, detail="Leave request not found.")
@@ -3747,8 +3747,8 @@ def review_admin_leave(
     current_admin: SuperAdminIdentity = Depends(get_current_super_admin),
     db: Session = Depends(get_db),
 ):
-    from backend.app.models.hr import EmployeeLeaveRequest
-    from backend.app.services.leave_service import ensure_can_review_leave
+    from backend.app.models.hr_dashboard.hr import EmployeeLeaveRequest
+    from backend.app.services.hr_dashboard.leave_service import ensure_can_review_leave
     req = db.query(EmployeeLeaveRequest).filter(EmployeeLeaveRequest.id == leave_id).first()
     if not req:
         raise HTTPException(status_code=404, detail="Leave request not found.")
@@ -3783,7 +3783,7 @@ def get_admin_notifications(
     db: Session = Depends(get_db),
 ):
     from backend.app.core.cache import cache
-    from backend.app.models.hr import EmployeeLeaveRequest
+    from backend.app.models.hr_dashboard.hr import EmployeeLeaveRequest
 
     cache_key = f"admin:notifications:{branch_id or 'all'}"
     cached = cache.get(cache_key)

@@ -2,14 +2,14 @@ from datetime import date, datetime, timezone
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
-from backend.app.schemas.report import ReportFilterRequest, ReportResponse, ReportSummaryMetric
+from backend.app.schemas.manager_dashboard.report import ReportFilterRequest, ReportResponse, ReportSummaryMetric
 from backend.app.repositories.branch_repo import BranchRepository
 from backend.app.repositories.employee_repo import EmployeeRepository
 from backend.app.repositories.customer_repo import CustomerRepository
 from backend.app.repositories.sale_repo import SaleRepository
 from backend.app.repositories.performance_repo import PerformanceRepository
 from backend.app.repositories.followup_repo import FollowUpRepository
-from backend.app.services.performance_service import PerformanceScoringService
+from backend.app.services.manager_dashboard.performance_service import PerformanceScoringService
 
 
 class ReportService:

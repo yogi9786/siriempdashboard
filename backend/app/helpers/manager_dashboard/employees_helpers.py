@@ -4,11 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 from backend.app.core.database import get_db, commit_or_rollback
-from backend.app.models.branch import User, Branch
-from backend.app.models.employee import Employee
-from backend.app.models.activity import CustomerActivity, SchemeRecord, EmployeeFormMedia, AttireRecord, GoogleReview, EmployeeCallLog
-from backend.app.models.feedback import CustomerFeedback
-from backend.app.schemas.employee import (
+from backend.app.models.shared.branch import User, Branch
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import CustomerActivity, SchemeRecord, EmployeeFormMedia, AttireRecord, GoogleReview, EmployeeCallLog
+from backend.app.models.shared.feedback import CustomerFeedback
+from backend.app.schemas.shared.employee import (
     EmployeeCreate,
     EmployeeUpdate,
     EmployeeResponse,

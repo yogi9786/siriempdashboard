@@ -2,8 +2,8 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
-from backend.app.models.branch import Admin
-from backend.app.schemas.audit import AuditLogListResponse, AuditLogResponse
+from backend.app.models.shared.branch import Admin
+from backend.app.schemas.admin_dashboard.audit import AuditLogListResponse, AuditLogResponse
 from backend.app.repositories.audit_repo import AuditRepository
 from backend.app.dependencies.auth import get_current_admin
 

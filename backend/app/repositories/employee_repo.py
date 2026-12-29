@@ -2,10 +2,10 @@ from datetime import date
 from typing import Optional, List, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, and_, func
-from backend.app.models.employee import Employee, EmployeeTarget
-from backend.app.models.performance import DailyPerformance
-from backend.app.models.sale import Sale
-from backend.app.models.customer import Customer
+from backend.app.models.shared.employee import Employee, EmployeeTarget
+from backend.app.models.manager_dashboard.performance import DailyPerformance
+from backend.app.models.shared.sale import Sale
+from backend.app.models.shared.customer import Customer
 from backend.app.repositories.base import BaseRepository
 
 

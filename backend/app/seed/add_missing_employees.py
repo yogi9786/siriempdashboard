@@ -9,8 +9,8 @@ if _root not in sys.path:
     sys.path.insert(0, _root)
 
 from backend.app.core.database import SessionLocal
-from backend.app.models.employee import Employee
-from backend.app.models.branch import Branch
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.branch import Branch
 
 
 def sync_all_employees():

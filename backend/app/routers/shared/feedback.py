@@ -8,10 +8,10 @@ from sqlalchemy import or_, func
 
 from backend.app.core.config import settings
 from backend.app.core.database import get_db, commit_or_rollback
-from backend.app.models.branch import User, Branch
-from backend.app.models.employee import Employee
-from backend.app.models.feedback import CustomerFeedback
-from backend.app.schemas.feedback import (
+from backend.app.models.shared.branch import User, Branch
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.feedback import CustomerFeedback
+from backend.app.schemas.shared.feedback import (
     FeedbackCreate,
     FeedbackUpdate,
     FeedbackResponse,

@@ -9,20 +9,20 @@ from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, 
 from sqlalchemy.orm import Session
 import json
 from sqlalchemy import or_, func, case
-from backend.app.models.outdoor_marketing import OutdoorMarketingDuty, OutdoorMarketingCustomer
-from backend.app.schemas.outdoor_marketing import OutdoorDutyResponse, OutdoorDutyUpdate
+from backend.app.models.manager_dashboard.outdoor_marketing import OutdoorMarketingDuty, OutdoorMarketingCustomer
+from backend.app.schemas.manager_dashboard.outdoor_marketing import OutdoorDutyResponse, OutdoorDutyUpdate
 from backend.app.routers.manager_dashboard.outdoor_marketing import format_duty_response, _sync_outdoor_customer_to_activity
 
 
 from backend.app.core.config import settings
 from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.core.cache import cache
-from backend.app.models.branch import Branch, User
-from backend.app.models.employee import Employee
-from backend.app.models.activity import CustomerActivity, EmployeeCallLog, GoogleReview, VideoReview, SchemeRecord, AttireRecord, SchemePaymentReminder, EmployeeFormMedia
-from backend.app.models.feedback import CustomerFeedback
-from backend.app.models.hr import EmployeePaySlip, EmployeeLeaveRequest
-from backend.app.schemas.activity import (
+from backend.app.models.shared.branch import Branch, User
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import CustomerActivity, EmployeeCallLog, GoogleReview, VideoReview, SchemeRecord, AttireRecord, SchemePaymentReminder, EmployeeFormMedia
+from backend.app.models.shared.feedback import CustomerFeedback
+from backend.app.models.hr_dashboard.hr import EmployeePaySlip, EmployeeLeaveRequest
+from backend.app.schemas.shared.activity import (
     CustomerActivityCreate,
     CustomerActivityResponse,
     GoogleReviewCreate,
@@ -33,18 +33,18 @@ from backend.app.schemas.activity import (
     AttireRecordResponse,
     FormMediaResponse,
 )
-from backend.app.schemas.employee import (
+from backend.app.schemas.shared.employee import (
     EmployeeCallLogCreate,
     EmployeeCallLogResponse,
 )
-from backend.app.schemas.employee_portal import (
+from backend.app.schemas.employee_dashboard.employee_portal import (
     EmployeeDashboardSummary,
     EmployeeNotificationItem,
     EmployeeNotificationResponse,
 )
 from backend.app.dependencies.auth import get_current_employee
 from backend.app.routers.manager_dashboard.customers import _sync_activity_subrecords, SendWhatsAppRequest
-from backend.app.services.aisensy_service import AiSensyService
+from backend.app.services.shared.aisensy_service import AiSensyService
 from backend.app.helpers.employee_dashboard.employee_portal_helpers import (
     _build_emp_activity_response,
 )
@@ -58,7 +58,7 @@ def list_employee_reference_staff(
     current_emp: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
-    from backend.app.services.points_service import list_reference_staff
+    from backend.app.services.shared.points_service import list_reference_staff
     return list_reference_staff(db, branch_id=current_emp.branch_id)
 
 
@@ -176,7 +176,7 @@ def list_employee_schemes(
     db: Session = Depends(get_db),
 ):
     from backend.app.helpers.scheme_management_helper import extract_scheme_payload_from_activity
-    from backend.app.services.points_service import get_scheme_points
+    from backend.app.services.shared.points_service import get_scheme_points
 
     activities = (
         db.query(CustomerActivity)
@@ -366,7 +366,7 @@ def reset_own_employee_password(
     current_emp: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
-    from backend.app.services.auth_service import AuthService
+    from backend.app.services.shared.auth_service import AuthService
 
     current_password = str(payload.get("current_password") or "")
     new_password = str(payload.get("new_password") or "")
@@ -528,7 +528,7 @@ def get_employee_dashboard(
         except Exception:
             pass
 
-    from backend.app.services.points_service import calculate_employee_points
+    from backend.app.services.shared.points_service import calculate_employee_points
     pts = calculate_employee_points(db, current_emp.id)
     google_points = pts["google_review_points"]
     video_points = pts["video_review_points"]
@@ -899,7 +899,7 @@ def delete_employee_customer_activity(
     except Exception as cleanup_err:
         logger.warning(f"Cleaning subrecords for activity #{record.id}: {cleanup_err}")
 
-    from backend.app.services.stock_service import StockService
+    from backend.app.services.shared.stock_service import StockService
     StockService.clear_activity_sold_products(db, record.id)
 
     db.delete(record)
@@ -1145,7 +1145,7 @@ def get_employee_review_points(
         func.upper(CustomerFeedback.status) == "PENDING",
     ).count()
 
-    from backend.app.services.points_service import calculate_employee_points
+    from backend.app.services.shared.points_service import calculate_employee_points
     pts = calculate_employee_points(db, current_emp.id)
 
     return EmployeePointsSummary(
@@ -1786,7 +1786,7 @@ def get_employee_performance(
     current_emp: Employee = Depends(get_current_employee),
     db: Session = Depends(get_db),
 ):
-    from backend.app.services.points_service import calculate_employee_points, APPROVED_STATUSES
+    from backend.app.services.shared.points_service import calculate_employee_points, APPROVED_STATUSES
 
     today = date.today()
     month_start = today.replace(day=1)

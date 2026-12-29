@@ -1,6 +1,6 @@
 from typing import Optional, List, Tuple
 from sqlalchemy.orm import Session
-from backend.app.models.audit import AuditLog
+from backend.app.models.admin_dashboard.audit import AuditLog
 from backend.app.repositories.base import BaseRepository
 
 

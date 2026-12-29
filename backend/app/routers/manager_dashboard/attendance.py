@@ -5,10 +5,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 
 from backend.app.core.database import get_db, commit_or_rollback
-from backend.app.models.branch import User, Branch
-from backend.app.models.employee import Employee
-from backend.app.models.attendance import EmployeeAttendance
-from backend.app.schemas.attendance import (
+from backend.app.models.shared.branch import User, Branch
+from backend.app.models.shared.employee import Employee
+from backend.app.models.manager_dashboard.attendance import EmployeeAttendance
+from backend.app.schemas.manager_dashboard.attendance import (
     AttendanceCreate,
     AttendanceUpdate,
     AttendanceResponse,

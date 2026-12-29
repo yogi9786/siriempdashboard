@@ -12,12 +12,12 @@ from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
 from backend.app.core.config import settings
 from backend.app.core.database import get_db, commit_or_rollback
-from backend.app.models.branch import User
-from backend.app.models.employee import Employee
-from backend.app.models.activity import CustomerActivity, SchemeRecord, GoogleReview, VideoReview, SchemePaymentReminder
-from backend.app.models.feedback import CustomerFeedback
-from backend.app.models.hr import EmployeeLeaveRequest
-from backend.app.schemas.activity import (
+from backend.app.models.shared.branch import User
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import CustomerActivity, SchemeRecord, GoogleReview, VideoReview, SchemePaymentReminder
+from backend.app.models.shared.feedback import CustomerFeedback
+from backend.app.models.hr_dashboard.hr import EmployeeLeaveRequest
+from backend.app.schemas.shared.activity import (
     CustomerActivityCreate,
     CustomerActivityUpdate,
     CustomerActivityResponse,
@@ -25,7 +25,7 @@ from backend.app.schemas.activity import (
     SendWhatsAppRequest,
     PendingCountsResponse,
 )
-from backend.app.services.aisensy_service import AiSensyService
+from backend.app.services.shared.aisensy_service import AiSensyService
 from backend.app.dependencies.auth import get_current_manager
 
 logger = logging.getLogger('customers_helpers')
@@ -72,7 +72,7 @@ def dispatch_approval_whatsapp_and_feedback(
         if sent_count > 0:
             record.notes = f"{clean_notes}\n[WhatsApp System]: {sent_count} message(s) sent successfully upon {approval_label}.".strip()
             try:
-                from backend.app.services.feedback_form_service import schedule_feedback_links_for_activity
+                from backend.app.services.shared.feedback_form_service import schedule_feedback_links_for_activity
                 schedule_feedback_links_for_activity(db, record, wa_results)
             except Exception as fb_sched_err:
                 import logging
@@ -120,7 +120,7 @@ def _sync_activity_subrecords(record: CustomerActivity, db: Session) -> None:
 
         # Auto-enrich product name & category from stock inventory whenever a tag number is provided
         try:
-            from backend.app.services.stock_service import StockService
+            from backend.app.services.shared.stock_service import StockService
             if StockService.enrich_breakdown_products(db, items):
                 record.breakdown = json.dumps(items)
         except Exception:
@@ -353,7 +353,7 @@ def _sync_activity_subrecords(record: CustomerActivity, db: Session) -> None:
                 m = re.search(r"\[Outdoor Customer #(\d+)\]", record.notes)
                 if m:
                     oc_id = int(m.group(1))
-                    from backend.app.models.outdoor_marketing import OutdoorMarketingCustomer, OutdoorMarketingDuty
+                    from backend.app.models.manager_dashboard.outdoor_marketing import OutdoorMarketingCustomer, OutdoorMarketingDuty
                     oc = db.query(OutdoorMarketingCustomer).filter(OutdoorMarketingCustomer.id == oc_id).first()
                     if oc:
                         if (record.approval_status or "").upper() == "APPROVED":
@@ -375,7 +375,7 @@ def _sync_activity_subrecords(record: CustomerActivity, db: Session) -> None:
 
         # 6. Auto-sync sold product IDs with StockProduct inventory
         try:
-            from backend.app.services.stock_service import StockService
+            from backend.app.services.shared.stock_service import StockService
             StockService.sync_activity_sold_products(db, record)
         except Exception as stock_err:
             pass

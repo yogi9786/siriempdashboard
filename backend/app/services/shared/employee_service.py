@@ -2,9 +2,9 @@ from datetime import date, timedelta
 from typing import Optional, Tuple, List, Dict, Any
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
-from backend.app.models.employee import Employee
-from backend.app.models.branch import Admin
-from backend.app.schemas.employee import (
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.branch import Admin
+from backend.app.schemas.shared.employee import (
     EmployeeCreate,
     EmployeeUpdate,
     EmployeeResponse,

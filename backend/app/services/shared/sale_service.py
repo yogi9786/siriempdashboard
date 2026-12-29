@@ -2,12 +2,12 @@ from datetime import date, datetime
 from typing import Optional, List, Dict, Any, Tuple
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
-from backend.app.models.sale import Sale, SaleItem
-from backend.app.models.customer import Customer, CustomerInteraction
-from backend.app.models.employee import Employee
-from backend.app.models.performance import DailyPerformance
-from backend.app.models.branch import Admin
-from backend.app.schemas.sale import (
+from backend.app.models.shared.sale import Sale, SaleItem
+from backend.app.models.shared.customer import Customer, CustomerInteraction
+from backend.app.models.shared.employee import Employee
+from backend.app.models.manager_dashboard.performance import DailyPerformance
+from backend.app.models.shared.branch import Admin
+from backend.app.schemas.shared.sale import (
     SaleCreate,
     SaleResponse,
     SaleDetailResponse,
@@ -20,7 +20,7 @@ from backend.app.repositories.customer_repo import CustomerRepository
 from backend.app.repositories.employee_repo import EmployeeRepository
 from backend.app.repositories.performance_repo import PerformanceRepository
 from backend.app.repositories.audit_repo import AuditRepository
-from backend.app.services.performance_service import PerformanceScoringService
+from backend.app.services.manager_dashboard.performance_service import PerformanceScoringService
 
 
 class SaleService:

@@ -7,15 +7,15 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.dependencies.auth import get_current_manager_hr_or_admin, get_current_super_admin, SuperAdminIdentity
-from backend.app.models.feedback_form import CustomerFeedbackFormLink, CustomerFeedbackFormResponse
-from backend.app.schemas.feedback_form import (
+from backend.app.models.shared.feedback_form import CustomerFeedbackFormLink, CustomerFeedbackFormResponse
+from backend.app.schemas.shared.feedback_form import (
     FeedbackFormLinkItem,
     FeedbackFormResponseItem,
     FeedbackFormStatsResponse,
     PublicFeedbackFormInfo,
     PublicFeedbackFormSubmit,
 )
-from backend.app.services.feedback_form_service import build_feedback_url, dispatch_feedback_link_now
+from backend.app.services.shared.feedback_form_service import build_feedback_url, dispatch_feedback_link_now
 
 _PUBLIC_RATE_LOCK = threading.Lock()
 _public_rate_hits: Dict[str, List[float]] = {}
@@ -47,7 +47,7 @@ def _apply_branch_scope(q, model, current_user, branch_id: Optional[int], db: Se
     if role == "MANAGER":
         mgr_branch_id = getattr(current_user, "branch_id", None)
         if mgr_branch_id:
-            from backend.app.models.branch import Branch
+            from backend.app.models.shared.branch import Branch
             b_row = db.query(Branch).filter(Branch.id == mgr_branch_id).first()
             if b_row and b_row.name:
                 return q.filter(

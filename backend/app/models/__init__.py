@@ -1,7 +1,7 @@
 from backend.app.core.database import Base
-from backend.app.models.branch import Branch, User, Admin
-from backend.app.models.employee import Employee
-from backend.app.models.activity import (
+from backend.app.models.shared.branch import Branch, User, Admin
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import (
     CustomerActivity,
     Customer,
     SchemeRecord,
@@ -10,20 +10,20 @@ from backend.app.models.activity import (
     AttireRecord,
     EmployeeCallLog,
 )
-from backend.app.models.outdoor_marketing import (
+from backend.app.models.manager_dashboard.outdoor_marketing import (
     OutdoorMarketingArea,
     OutdoorMarketingCustomer,
     OutdoorMarketingScheme,
     OutdoorMarketingActivity,
 )
-from backend.app.models.audit import AuditLog
-from backend.app.models.attendance import EmployeeAttendance
-from backend.app.models.feedback import CustomerFeedback
-from backend.app.models.feedback_form import CustomerFeedbackFormLink, CustomerFeedbackFormResponse
-from backend.app.models.telecaller import TelecallerCallRecord
-from backend.app.models.whatsapp import WhatsAppTemplate, WhatsAppMessageLog
-from backend.app.models.hr import EmployeePaySlip, EmployeeLeaveRequest
-from backend.app.models.product import StockProduct
+from backend.app.models.admin_dashboard.audit import AuditLog
+from backend.app.models.manager_dashboard.attendance import EmployeeAttendance
+from backend.app.models.shared.feedback import CustomerFeedback
+from backend.app.models.shared.feedback_form import CustomerFeedbackFormLink, CustomerFeedbackFormResponse
+from backend.app.models.telecaller_dashboard.telecaller import TelecallerCallRecord
+from backend.app.models.shared.whatsapp import WhatsAppTemplate, WhatsAppMessageLog
+from backend.app.models.hr_dashboard.hr import EmployeePaySlip, EmployeeLeaveRequest
+from backend.app.models.shared.product import StockProduct
 
 __all__ = [
     "Base",

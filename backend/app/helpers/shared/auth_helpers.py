@@ -4,10 +4,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
 from backend.app.core.database import get_db, commit_or_rollback
 from backend.app.core.config import Settings
-from backend.app.models.branch import User, Branch
-from backend.app.models.employee import Employee
-from backend.app.models.audit import AuditLog
-from backend.app.schemas.auth import (
+from backend.app.models.shared.branch import User, Branch
+from backend.app.models.shared.employee import Employee
+from backend.app.models.admin_dashboard.audit import AuditLog
+from backend.app.schemas.shared.auth import (
     LoginRequest,
     TokenResponse,
     ManagerProfile,
@@ -19,7 +19,7 @@ from backend.app.schemas.auth import (
     EmployeePublicOption,
     HrPublicOption,
 )
-from backend.app.services.auth_service import AuthService, sync_managers_from_env, get_live_env_settings
+from backend.app.services.shared.auth_service import AuthService, sync_managers_from_env, get_live_env_settings
 from backend.app.dependencies.auth import get_current_manager, get_current_employee, get_current_manager_or_hr
 
 def get_env_branches_and_managers(db: Optional[Session] = None) -> List[BranchPublicResponse]:

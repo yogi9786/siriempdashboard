@@ -3,12 +3,12 @@ from fastapi import APIRouter, Depends, HTTPException, status, Body
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
 from backend.app.core.database import get_db, commit_or_rollback
-from backend.app.models.branch import User, Branch
-from backend.app.models.employee import Employee
-from backend.app.models.activity import CustomerActivity, SchemePaymentReminder
-from backend.app.models.outdoor_marketing import OutdoorMarketingCustomer
-from backend.app.models.hr import EmployeeLeaveRequest
-from backend.app.schemas.dashboard import DashboardOverviewResponse
+from backend.app.models.shared.branch import User, Branch
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import CustomerActivity, SchemePaymentReminder
+from backend.app.models.manager_dashboard.outdoor_marketing import OutdoorMarketingCustomer
+from backend.app.models.hr_dashboard.hr import EmployeeLeaveRequest
+from backend.app.schemas.manager_dashboard.dashboard import DashboardOverviewResponse
 from backend.app.dependencies.auth import get_current_manager
 from backend.app.core.cache import cache
 

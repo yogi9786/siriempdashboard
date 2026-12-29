@@ -3,11 +3,11 @@ from typing import Any, Dict, List, Optional, Set
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from backend.app.models.activity import CustomerActivity, GoogleReview, SchemeRecord, VideoReview
-from backend.app.models.branch import Branch, User
-from backend.app.models.employee import Employee
-from backend.app.models.feedback import CustomerFeedback
-from backend.app.models.outdoor_marketing import OutdoorMarketingCustomer
+from backend.app.models.shared.activity import CustomerActivity, GoogleReview, SchemeRecord, VideoReview
+from backend.app.models.shared.branch import Branch, User
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.feedback import CustomerFeedback
+from backend.app.models.manager_dashboard.outdoor_marketing import OutdoorMarketingCustomer
 
 APPROVED_STATUSES: Set[str] = {"APPROVED", "VERIFIED", "PUBLISHED"}
 CONVERTED_STATUSES: Set[str] = {"SOLD", "CLOSED", "CONVERTED", "EXCHANGE"}

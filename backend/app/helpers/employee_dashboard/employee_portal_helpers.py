@@ -9,17 +9,17 @@ from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, 
 from sqlalchemy.orm import Session
 import json
 from sqlalchemy import or_, func, case
-from backend.app.models.outdoor_marketing import OutdoorMarketingDuty, OutdoorMarketingCustomer
-from backend.app.schemas.outdoor_marketing import OutdoorDutyResponse, OutdoorDutyUpdate
+from backend.app.models.manager_dashboard.outdoor_marketing import OutdoorMarketingDuty, OutdoorMarketingCustomer
+from backend.app.schemas.manager_dashboard.outdoor_marketing import OutdoorDutyResponse, OutdoorDutyUpdate
 from backend.app.routers.manager_dashboard.outdoor_marketing import format_duty_response, _sync_outdoor_customer_to_activity
 from backend.app.core.config import settings
 from backend.app.core.database import get_db, commit_or_rollback
-from backend.app.models.branch import Branch, User
-from backend.app.models.employee import Employee
-from backend.app.models.activity import CustomerActivity, EmployeeCallLog, GoogleReview, VideoReview, SchemeRecord, AttireRecord, SchemePaymentReminder
-from backend.app.models.feedback import CustomerFeedback
-from backend.app.models.hr import EmployeePaySlip, EmployeeLeaveRequest
-from backend.app.schemas.activity import (
+from backend.app.models.shared.branch import Branch, User
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import CustomerActivity, EmployeeCallLog, GoogleReview, VideoReview, SchemeRecord, AttireRecord, SchemePaymentReminder
+from backend.app.models.shared.feedback import CustomerFeedback
+from backend.app.models.hr_dashboard.hr import EmployeePaySlip, EmployeeLeaveRequest
+from backend.app.schemas.shared.activity import (
     CustomerActivityCreate,
     CustomerActivityResponse,
     GoogleReviewCreate,
@@ -29,18 +29,18 @@ from backend.app.schemas.activity import (
     EmployeePointsSummary,
     AttireRecordResponse,
 )
-from backend.app.schemas.employee import (
+from backend.app.schemas.shared.employee import (
     EmployeeCallLogCreate,
     EmployeeCallLogResponse,
 )
-from backend.app.schemas.employee_portal import (
+from backend.app.schemas.employee_dashboard.employee_portal import (
     EmployeeDashboardSummary,
     EmployeeNotificationItem,
     EmployeeNotificationResponse,
 )
 from backend.app.dependencies.auth import get_current_employee
 from backend.app.routers.manager_dashboard.customers import _sync_activity_subrecords, SendWhatsAppRequest
-from backend.app.services.aisensy_service import AiSensyService
+from backend.app.services.shared.aisensy_service import AiSensyService
 
 def _build_emp_activity_response(
     record: CustomerActivity,

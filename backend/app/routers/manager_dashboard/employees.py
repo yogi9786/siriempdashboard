@@ -4,11 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 from backend.app.core.database import get_db, commit_or_rollback
-from backend.app.models.branch import User, Branch
-from backend.app.models.employee import Employee
-from backend.app.models.activity import CustomerActivity, SchemeRecord, EmployeeFormMedia, AttireRecord, GoogleReview, EmployeeCallLog
-from backend.app.models.feedback import CustomerFeedback
-from backend.app.schemas.employee import (
+from backend.app.models.shared.branch import User, Branch
+from backend.app.models.shared.employee import Employee
+from backend.app.models.shared.activity import CustomerActivity, SchemeRecord, EmployeeFormMedia, AttireRecord, GoogleReview, EmployeeCallLog
+from backend.app.models.shared.feedback import CustomerFeedback
+from backend.app.schemas.shared.employee import (
     EmployeeCreate,
     EmployeeUpdate,
     EmployeeResponse,
@@ -63,7 +63,7 @@ def list_employees(
     employees.sort(key=employee_code_sort_key)
 
     # Calculate review, scheme, and conversion points for each branch employee/manager
-    from backend.app.services.points_service import calculate_employee_points
+    from backend.app.services.shared.points_service import calculate_employee_points
     for emp in employees:
         pts = calculate_employee_points(db, emp.id)
         emp.google_review_points = pts["google_review_points"]
@@ -152,7 +152,7 @@ def get_showroom_employee_points_ranking(
         Employee.status == "active",
     ).all()
 
-    from backend.app.services.points_service import calculate_employee_points
+    from backend.app.services.shared.points_service import calculate_employee_points
 
     results = []
     for emp in employees:
@@ -295,7 +295,7 @@ def get_employee(
     calls_done_count = sum(1 for c in calls if c.call_status == "Done")
     calls_pending_count = sum(1 for c in calls if c.call_status == "Pending")
 
-    from backend.app.services.points_service import calculate_employee_points
+    from backend.app.services.shared.points_service import calculate_employee_points
     pts = calculate_employee_points(db, employee.id)
     g_pts = pts["google_review_points"]
     v_pts = pts["video_review_points"]
@@ -426,7 +426,7 @@ def delete_employee(
         )
 
     try:
-        from backend.app.services.employee_cleanup import delete_employee_with_dependencies
+        from backend.app.services.shared.employee_cleanup import delete_employee_with_dependencies
         delete_employee_with_dependencies(db, employee)
         return {"message": "Employee deleted successfully."}
     except Exception as e:

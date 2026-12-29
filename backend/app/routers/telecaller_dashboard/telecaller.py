@@ -16,11 +16,11 @@ from backend.app.core.security import (
     reset_failed_login,
 )
 from backend.app.dependencies.auth import TelecallerIdentity, get_current_telecaller
-from backend.app.models.activity import CustomerActivity
-from backend.app.models.branch import Branch
-from backend.app.models.employee import Employee
-from backend.app.models.telecaller import TelecallerCallRecord
-from backend.app.schemas.telecaller import (
+from backend.app.models.shared.activity import CustomerActivity
+from backend.app.models.shared.branch import Branch
+from backend.app.models.shared.employee import Employee
+from backend.app.models.telecaller_dashboard.telecaller import TelecallerCallRecord
+from backend.app.schemas.telecaller_dashboard.telecaller import (
     TelecallerBatchCallCreate,
     TelecallerCallResponse,
     TelecallerCallUpdate,

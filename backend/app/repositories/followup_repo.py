@@ -2,8 +2,8 @@ from datetime import date, datetime, timezone
 from typing import Optional, List, Tuple
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_, and_, func
-from backend.app.models.customer import FollowUp, Customer
-from backend.app.models.employee import Employee
+from backend.app.models.shared.customer import FollowUp, Customer
+from backend.app.models.shared.employee import Employee
 from backend.app.repositories.base import BaseRepository
 
 

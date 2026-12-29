@@ -83,42 +83,112 @@ export const AdminRevenuePage: React.FC = () => {
     const valuedTransactions: any[] = [];
 
     for (const c of customers) {
-      const val = Number(c.product_value || 0);
-      const sAmt = Number(c.scheme_amount || 0);
-      const st = String(c.status || '').trim().toLowerCase();
+      const topVal = Number(c.product_value || 0);
+      const topSchemeAmt = Number(c.scheme_amount || c.total_scheme_value || 0);
       const branchName = c.branch_name || `Branch #${c.branch_id || 1}`;
 
       if (!byBranch[branchName]) {
         byBranch[branchName] = { branchName, sold: 0, advance: 0, exchange: 0, total: 0, count: 0 };
       }
 
-      if (st === 'sold') {
-        soldRevenue += val;
-        soldCount += 1;
-        byBranch[branchName].sold += val;
-        byBranch[branchName].total += val;
-        byBranch[branchName].count += 1;
-      } else if (st === 'advance paid') {
-        advanceRevenue += val;
-        advanceCount += 1;
-        byBranch[branchName].advance += val;
-        byBranch[branchName].total += val;
-        byBranch[branchName].count += 1;
-      } else if (st === 'exchange') {
-        exchangeRevenue += val;
-        exchangeCount += 1;
-        byBranch[branchName].exchange += val;
-        byBranch[branchName].total += val;
-        byBranch[branchName].count += 1;
+      let parsedItems: any[] = [];
+      if (c.breakdown) {
+        try {
+          const parsed = JSON.parse(c.breakdown);
+          if (Array.isArray(parsed)) parsedItems = parsed;
+        } catch {
+          // ignore non-JSON breakdown
+        }
       }
 
-      if (sAmt > 0) {
-        schemeRevenue += sAmt;
+      let rowTotalVal = 0;
+      let rowSchemeAmt = topSchemeAmt;
+
+      if (parsedItems.length > 0) {
+        let itemSum = 0;
+        let itemSchemeSum = 0;
+        for (const item of parsedItems) {
+          const itemSt = String(item?.status || c.status || '').trim().toLowerCase();
+          const itemVal = Number(item?.product_value || 0);
+          const itemSch = Number(item?.total_amount || item?.scheme_amount || 0);
+          itemSum += itemVal;
+          itemSchemeSum += itemSch;
+
+          if (itemSt === 'sold' || itemSt === 'closed') {
+            soldRevenue += itemVal;
+            soldCount += 1;
+            byBranch[branchName].sold += itemVal;
+            byBranch[branchName].total += itemVal;
+            byBranch[branchName].count += 1;
+          } else if (itemSt === 'advance paid' || itemSt === 'advance booking') {
+            advanceRevenue += itemVal;
+            advanceCount += 1;
+            byBranch[branchName].advance += itemVal;
+            byBranch[branchName].total += itemVal;
+            byBranch[branchName].count += 1;
+          } else if (itemSt === 'exchange') {
+            exchangeRevenue += itemVal;
+            exchangeCount += 1;
+            byBranch[branchName].exchange += itemVal;
+            byBranch[branchName].total += itemVal;
+            byBranch[branchName].count += 1;
+          }
+        }
+        rowTotalVal = itemSum || topVal;
+        if (topVal > 0 && itemSum === 0) {
+          const st = String(c.status || '').trim().toLowerCase();
+          if (st === 'sold' || st === 'closed') {
+            soldRevenue += topVal;
+            byBranch[branchName].sold += topVal;
+            byBranch[branchName].total += topVal;
+          } else if (st === 'advance paid' || st === 'advance booking') {
+            advanceRevenue += topVal;
+            byBranch[branchName].advance += topVal;
+            byBranch[branchName].total += topVal;
+          } else if (st === 'exchange') {
+            exchangeRevenue += topVal;
+            byBranch[branchName].exchange += topVal;
+            byBranch[branchName].total += topVal;
+          }
+        }
+        if (rowSchemeAmt === 0 && itemSchemeSum > 0) {
+          rowSchemeAmt = itemSchemeSum;
+        }
+      } else {
+        rowTotalVal = topVal;
+        const st = String(c.status || '').trim().toLowerCase();
+        if (st === 'sold' || st === 'closed') {
+          soldRevenue += topVal;
+          soldCount += 1;
+          byBranch[branchName].sold += topVal;
+          byBranch[branchName].total += topVal;
+          byBranch[branchName].count += 1;
+        } else if (st === 'advance paid' || st === 'advance booking') {
+          advanceRevenue += topVal;
+          advanceCount += 1;
+          byBranch[branchName].advance += topVal;
+          byBranch[branchName].total += topVal;
+          byBranch[branchName].count += 1;
+        } else if (st === 'exchange') {
+          exchangeRevenue += topVal;
+          exchangeCount += 1;
+          byBranch[branchName].exchange += topVal;
+          byBranch[branchName].total += topVal;
+          byBranch[branchName].count += 1;
+        }
+      }
+
+      if (rowSchemeAmt > 0) {
+        schemeRevenue += rowSchemeAmt;
         schemeCount += 1;
       }
 
-      if (val > 0 || sAmt > 0) {
-        valuedTransactions.push(c);
+      if (rowTotalVal > 0 || rowSchemeAmt > 0) {
+        valuedTransactions.push({
+          ...c,
+          product_value: rowTotalVal,
+          scheme_amount: rowSchemeAmt,
+        });
       }
     }
 

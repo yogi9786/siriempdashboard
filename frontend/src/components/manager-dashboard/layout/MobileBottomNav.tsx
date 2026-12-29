@@ -19,10 +19,11 @@ export const MobileBottomNav: React.FC = () => {
       }
     };
     fetchPending();
-    const interval = setInterval(fetchPending, 120000);
+    const onRefresh = () => fetchPending();
+    window.addEventListener('manager-notifications-refresh', onRefresh);
     return () => {
       isMounted = false;
-      clearInterval(interval);
+      window.removeEventListener('manager-notifications-refresh', onRefresh);
     };
   }, []);
 

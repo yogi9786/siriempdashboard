@@ -35,11 +35,9 @@ export const TelecallerLayout: React.FC = () => {
 
   useEffect(() => {
     fetchReminders();
-    const interval = setInterval(fetchReminders, 120000);
     const onUpdated = () => fetchReminders();
     window.addEventListener('telecaller:reminders-updated', onUpdated);
     return () => {
-      clearInterval(interval);
       window.removeEventListener('telecaller:reminders-updated', onUpdated);
     };
   }, []);

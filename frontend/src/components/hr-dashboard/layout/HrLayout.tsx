@@ -29,11 +29,9 @@ export const HrLayout: React.FC = () => {
     fetchStats();
     const handleRefresh = () => fetchStats();
     window.addEventListener('hr-stats-updated', handleRefresh);
-    const interval = setInterval(fetchStats, 120000);
     return () => {
       isMounted = false;
       window.removeEventListener('hr-stats-updated', handleRefresh);
-      clearInterval(interval);
     };
   }, []);
 

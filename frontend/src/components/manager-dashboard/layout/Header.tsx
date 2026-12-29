@@ -82,8 +82,9 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle, onOpenMobileMenu }
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 120000);
-    return () => clearInterval(interval);
+    const onRefresh = () => fetchNotifications();
+    window.addEventListener('manager-notifications-refresh', onRefresh);
+    return () => window.removeEventListener('manager-notifications-refresh', onRefresh);
   }, [user]);
 
   useEffect(() => {

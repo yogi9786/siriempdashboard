@@ -1,1 +1,0 @@
-import{a as e,n as t}from"./createLucideIcon-CiB7ZnoG.js";import{t as n}from"./CustomerReportsView-ys51Ga84.js";import{r}from"./index-Ba12Mrn5.js";e();var i=t(),a=()=>{let{selectedBranchId:e}=r();return(0,i.jsx)(n,{mode:`admin`,branchId:e})};export{a as AdminReportsPage};

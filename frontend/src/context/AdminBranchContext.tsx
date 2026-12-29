@@ -16,11 +16,14 @@ interface AdminBranchContextType {
 const AdminBranchContext = createContext<AdminBranchContextType | undefined>(undefined);
 
 export const AdminBranchProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  // Always start on All Showrooms (null) when opening/reloading Admin Dashboard
   const [selectedBranchId, setSelectedBranchId] = useState<number | null>(() => {
-    const saved = localStorage.getItem('siri_admin_branch_id');
-    if (!saved || saved === 'all' || saved === 'null' || saved === 'undefined') return null;
-    const parsed = parseInt(saved, 10);
-    return isNaN(parsed) ? null : parsed;
+    try {
+      localStorage.removeItem('siri_admin_branch_id');
+    } catch {
+      // ignore storage errors
+    }
+    return null;
   });
   const [dateRange, setDateRange] = useState<string>(() => {
     return localStorage.getItem('siri_admin_date_range') || 'all';

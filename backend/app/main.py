@@ -44,7 +44,7 @@ from backend.app.routers.manager_dashboard import (
     video_reviews,
     whatsapp,
 )
-from backend.app.routers.shared import auth, email_auth, feedback, feedback_forms, products
+from backend.app.routers.shared import auth, email_auth, feedback, feedback_forms, help_requests, products
 from backend.app.routers.shared.media import media_router
 from backend.app.routers.telecaller_dashboard import telecaller
 from backend.app.seed.seed_data import seed_database
@@ -194,6 +194,7 @@ def health_check():
 app.include_router(admin.router)
 app.include_router(auth.router)
 app.include_router(email_auth.router)
+app.include_router(help_requests.router)
 app.include_router(dashboard.router)
 app.include_router(employees.router)
 app.include_router(customers.router)

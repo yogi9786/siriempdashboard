@@ -15,14 +15,16 @@ import {
   ChevronRight,
   Users,
   MessageSquare,
+  HelpCircle,
 } from 'lucide-react';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import logoImg from '../../assets/siri samruddhi logo.png';
 import { WhatsAppTemplatesPage } from '../manager-dashboard/whatsapp/WhatsAppTemplatesPage';
+import { HelpRequestsPanel } from '../../components/shared/help/HelpRequestsPanel';
 
-type DevTab = 'FULL_STOCK' | 'BILLING_STOCK' | 'BILLING_SALES' | 'COMPARE' | 'CUSTOMERS' | 'WHATSAPP';
+type DevTab = 'FULL_STOCK' | 'BILLING_STOCK' | 'BILLING_SALES' | 'COMPARE' | 'CUSTOMERS' | 'WHATSAPP' | 'HELP_REQUESTS';
 
 interface SegregatedBucket {
   name: string;
@@ -448,6 +450,19 @@ export const DeveloperPortalPage: React.FC = () => {
           >
             <MessageSquare className="w-4 h-4" />
             <span>WhatsApp Outreach</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('HELP_REQUESTS')}
+            className={`px-4 py-2 rounded-xl text-xs font-black inline-flex items-center gap-2 transition-colors cursor-pointer ${
+              activeTab === 'HELP_REQUESTS'
+                ? 'bg-[#C6A45C] text-black'
+                : 'bg-[#27272A] text-[#D4D4D8] hover:bg-[#3F3F46]'
+            }`}
+          >
+            <HelpCircle className="w-4 h-4" />
+            <span>Help Center</span>
           </button>
         </div>
 
@@ -1322,6 +1337,13 @@ export const DeveloperPortalPage: React.FC = () => {
         {activeTab === 'WHATSAPP' && (
           <div className="bg-[#FAF8F3] text-[#1D1D1B] rounded-2xl sm:rounded-3xl p-4 sm:p-6">
             <WhatsAppTemplatesPage />
+          </div>
+        )}
+
+        {/* ==================== TAB 7: EMPLOYEE HELP REQUESTS ==================== */}
+        {activeTab === 'HELP_REQUESTS' && (
+          <div className="bg-[#FAF8F3] text-[#1D1D1B] rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+            <HelpRequestsPanel portal="DEVELOPER" />
           </div>
         )}
       </main>

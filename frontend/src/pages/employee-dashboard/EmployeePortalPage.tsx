@@ -1405,9 +1405,16 @@ export const EmployeePortalPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/employee/profile')}
-              title="Open My Profile, Performance Score, Attire & Uploaded Forms"
-              className="flex items-center gap-2 sm:gap-2.5 px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl bg-[#27272A] hover:bg-[#3F3F46]/90 border border-[#3F3F46] hover:border-[#C6A45C]/60 cursor-pointer transition-all shrink-0"
+              title={!user?.email ? 'Open My Profile (Please add & verify your email)' : 'Open My Profile'}
+              className={`relative flex items-center gap-2 sm:gap-2.5 px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl cursor-pointer transition-all shrink-0 ${
+                !user?.email
+                  ? 'bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/70'
+                  : 'bg-[#27272A] hover:bg-[#3F3F46]/90 border border-[#3F3F46] hover:border-[#C6A45C]/60'
+              }`}
             >
+              {!user?.email && (
+                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border border-black animate-pulse" />
+              )}
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-[#526F91] text-white font-black text-xs flex items-center justify-center shrink-0 shadow-2xs">
                 {user?.full_name?.charAt(0) || 'E'}
               </div>

@@ -4,6 +4,7 @@ import {
   Calendar,
   CheckCircle2,
   Edit2,
+  HelpCircle,
   IdCard,
   KeyRound,
   Loader2,
@@ -70,6 +71,13 @@ export const EmployeeProfileTab: React.FC<EmployeeProfileTabProps> = ({
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isSendingVerify, setIsSendingVerify] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [helpName, setHelpName] = useState('');
+  const [helpCode, setHelpCode] = useState('');
+  const [helpSubject, setHelpSubject] = useState('');
+  const [helpMessage, setHelpMessage] = useState('');
+  const [isSendingHelp, setIsSendingHelp] = useState(false);
+  const [myHelpTickets, setMyHelpTickets] = useState<any[]>([]);
 
   const emp = performance?.employee;
   const nameChangeStorageKey = `emp_name_changed_${emp?.id || 'self'}`;
@@ -88,6 +96,45 @@ export const EmployeeProfileTab: React.FC<EmployeeProfileTabProps> = ({
     setIsEditingEmail(false);
     setIsEditOpen(true);
     onRefresh();
+  };
+
+  const openHelpModal = async () => {
+    setHelpName(emp?.full_name || '');
+    setHelpCode(emp?.employee_code || '');
+    setHelpSubject('');
+    setHelpMessage('');
+    setIsHelpOpen(true);
+    try {
+      const res = await api.get('/api/v1/employee/help-requests');
+      setMyHelpTickets(Array.isArray(res.data) ? res.data : []);
+    } catch {}
+  };
+
+  const handleSubmitHelp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!helpSubject.trim() || !helpMessage.trim()) {
+      toastError('Please enter both subject and message.');
+      return;
+    }
+    try {
+      setIsSendingHelp(true);
+      await api.post('/api/v1/employee/help-requests', {
+        employee_name: helpName.trim() || emp?.full_name,
+        employee_code: helpCode.trim() || emp?.employee_code,
+        target_portal: 'BOTH',
+        subject: helpSubject.trim(),
+        message: helpMessage.trim(),
+      });
+      success('Help request sent to HR & Developer Help Center.');
+      setHelpSubject('');
+      setHelpMessage('');
+      const res = await api.get('/api/v1/employee/help-requests');
+      setMyHelpTickets(Array.isArray(res.data) ? res.data : []);
+    } catch (err: any) {
+      toastError(err?.response?.data?.detail || 'Failed to send help request.');
+    } finally {
+      setIsSendingHelp(false);
+    }
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -171,6 +218,122 @@ export const EmployeeProfileTab: React.FC<EmployeeProfileTabProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Help & Support Modal */}
+      {isHelpOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-[#E4DFD4] space-y-4 text-[#1D1D1B] max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-2 border-b border-[#EFEBE1] pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center">
+                  <HelpCircle className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold">Employee Help &amp; Support</h3>
+                  <p className="text-[11px] text-[#6B6559]">Send a message to HR &amp; Developer Help Center</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsHelpOpen(false)}
+                className="p-1.5 rounded-lg text-[#8A8479] hover:text-[#1D1D1B] hover:bg-[#FAF8F3] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitHelp} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#1D1D1B] mb-1">Name *</label>
+                  <input
+                    type="text"
+                    value={helpName}
+                    onChange={(e) => setHelpName(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#1D1D1B] mb-1">Employee ID *</label>
+                  <input
+                    type="text"
+                    value={helpCode}
+                    onChange={(e) => setHelpCode(e.target.value)}
+                    required
+                    className="w-full px-3 py-2 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-mono font-bold uppercase"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#1D1D1B] mb-1">Subject *</label>
+                <input
+                  type="text"
+                  value={helpSubject}
+                  onChange={(e) => setHelpSubject(e.target.value)}
+                  required
+                  placeholder="Enter subject (e.g. Leave / Payslip / Login / Bug)"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-semibold"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#1D1D1B] mb-1">Message *</label>
+                <textarea
+                  rows={3}
+                  value={helpMessage}
+                  onChange={(e) => setHelpMessage(e.target.value)}
+                  required
+                  placeholder="Describe your issue or request..."
+                  className="w-full px-3 py-2 rounded-xl border border-[#E4DFD4] bg-[#FAF8F3] text-xs font-medium"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIsHelpOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-bold text-[#6B6559] cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSendingHelp}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#18181B] hover:bg-[#27272A] text-[#E5C378] text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {isSendingHelp ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                  <span>{isSendingHelp ? 'Sending...' : 'Submit Help Request'}</span>
+                </button>
+              </div>
+            </form>
+
+            {myHelpTickets.length > 0 && (
+              <div className="pt-3 border-t border-[#EFEBE1] space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8A8479]">Your Recent Help Requests</p>
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {myHelpTickets.map((t) => (
+                    <div key={t.id} className="p-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#1D1D1B] truncate">{t.subject}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          t.status === 'RESOLVED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                        }`}>
+                          {t.status}
+                        </span>
+                      </div>
+                      {t.admin_note && (
+                        <p className="text-[11px] text-emerald-700">Reply: {t.admin_note}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Edit My Profile Modal */}
       {isEditOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
@@ -338,7 +501,7 @@ export const EmployeeProfileTab: React.FC<EmployeeProfileTabProps> = ({
       )}
 
       {/* 1. Profile Hero Card */}
-      <div className="relative overflow-hidden bg-linear-to-br from-[#18181B] via-[#27272A] to-[#1E293B] border border-[#3F3F46] rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white shadow-sm">
+      <div className="relative overflow-hidden bg-black border border-[#27272A] rounded-2xl sm:rounded-3xl p-5 sm:p-8 text-white shadow-sm">
         <div className="pointer-events-none absolute -top-20 -right-14 w-64 h-64 rounded-full bg-[#C6A45C]/15 blur-3xl" />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="flex items-center gap-4 min-w-0">
@@ -373,6 +536,14 @@ export const EmployeeProfileTab: React.FC<EmployeeProfileTabProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={openHelpModal}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-extrabold transition-colors cursor-pointer"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-[#E5C378]" />
+              <span>Help</span>
+            </button>
             <button
               type="button"
               onClick={openEditProfile}
@@ -453,13 +624,19 @@ export const EmployeeProfileTab: React.FC<EmployeeProfileTabProps> = ({
             <p className="text-sm font-bold text-[#1D1D1B]">{formatDate(emp?.date_of_joining)}</p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4] space-y-1.5">
+          <div
+            className={`p-4 rounded-2xl border space-y-1.5 ${
+              !emp?.email
+                ? 'bg-amber-50/60 border-amber-300'
+                : 'bg-[#FAF8F3] border-[#E4DFD4]'
+            }`}
+          >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#8A8479] flex items-center gap-1.5">
                 <Mail className="w-3.5 h-3.5 text-[#7E22CE]" />
                 Email Address
               </span>
-              {emp?.email && (
+              {emp?.email ? (
                 emp.email_verified ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
                     <CheckCircle2 className="w-3 h-3" /> Verified
@@ -469,18 +646,28 @@ export const EmployeeProfileTab: React.FC<EmployeeProfileTabProps> = ({
                     <ShieldAlert className="w-3 h-3" /> Pending Verify
                   </span>
                 )
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-bold">
+                  <ShieldAlert className="w-3 h-3" /> Email Required
+                </span>
               )}
             </div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-[#1D1D1B] truncate">
+              <p className={`text-sm font-semibold truncate ${!emp?.email ? 'text-amber-900' : 'text-[#1D1D1B]'}`}>
                 {emp?.email || 'No email added'}
               </p>
               <button
                 type="button"
                 onClick={openEditProfile}
-                className="text-[11px] font-bold text-[#536B8A] hover:underline cursor-pointer shrink-0"
+                className={
+                  !emp?.email
+                    ? 'inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold shadow-xs cursor-pointer shrink-0 animate-pulse'
+                    : !emp.email_verified
+                      ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-bold cursor-pointer shrink-0'
+                      : 'text-[11px] font-bold text-[#536B8A] hover:underline cursor-pointer shrink-0'
+                }
               >
-                {emp?.email ? (emp.email_verified ? 'Edit' : 'Verify') : 'Add'}
+                {emp?.email ? (emp.email_verified ? 'Edit' : 'Verify') : '+ Add Email'}
               </button>
             </div>
           </div>

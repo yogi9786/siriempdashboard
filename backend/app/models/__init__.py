@@ -24,6 +24,7 @@ from backend.app.models.telecaller_dashboard.telecaller import TelecallerCallRec
 from backend.app.models.shared.whatsapp import WhatsAppTemplate, WhatsAppMessageLog
 from backend.app.models.hr_dashboard.hr import EmployeePaySlip, EmployeeLeaveRequest
 from backend.app.models.shared.product import StockProduct
+from backend.app.models.shared.help_ticket import EmployeeHelpRequest
 
 __all__ = [
     "Base",
@@ -53,5 +54,6 @@ __all__ = [
     "EmployeePaySlip",
     "EmployeeLeaveRequest",
     "StockProduct",
+    "EmployeeHelpRequest",
 ]
 

@@ -41,6 +41,7 @@ const HrCustomersPage = lazy(() => import('../pages/hr-dashboard/HrCustomersPage
 const HrLeavesPage = lazy(() => import('../pages/hr-dashboard/HrLeavesPage').then(m => ({ default: m.HrLeavesPage })));
 const HrSalesReportPage = lazy(() => import('../pages/hr-dashboard/HrSalesReportPage').then(m => ({ default: m.HrSalesReportPage })));
 const HrSchemesReportPage = lazy(() => import('../pages/hr-dashboard/HrSchemesReportPage').then(m => ({ default: m.HrSchemesReportPage })));
+const HrHelpRequestsPage = lazy(() => import('../pages/hr-dashboard/HrHelpRequestsPage').then(m => ({ default: m.HrHelpRequestsPage })));
 const SchemeManagementPage = lazy(() => import('../components/shared/schemes/SchemeManagementPage').then(m => ({ default: m.SchemeManagementPage })));
 
 // Employee Module Pages & Guard
@@ -152,6 +153,7 @@ export const AppRoutes: React.FC = () => {
             <Route path="/hr/sales-report" element={<HrSalesReportPage />} />
             <Route path="/hr/schemes-report" element={<HrSchemesReportPage />} />
             <Route path="/hr/scheme-management" element={<SchemeManagementPage portalRole="HR" />} />
+            <Route path="/hr/help-requests" element={<HrHelpRequestsPage />} />
           </Route>
         </Route>
 

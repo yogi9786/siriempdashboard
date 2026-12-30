@@ -17,6 +17,7 @@ import {
   TrendingUp,
   Trophy,
   KeyRound,
+  HelpCircle,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { SignOutConfirmModal } from '../../shared/auth/SignOutConfirmModal';
@@ -502,6 +503,34 @@ export const HrSidebar: React.FC<HrSidebarProps> = ({ onCloseMobile }) => {
                   </span>
                 )}
               </div>
+              {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] ml-1 shrink-0" />}
+            </>
+          )}
+        </NavLink>
+
+        <NavLink
+          to="/hr/help-requests"
+          onClick={onCloseMobile}
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 relative group ${
+              isActive
+                ? 'bg-[#78350F]/60 text-[#FEF3C7] font-bold border-l-[3px] border-l-[#F59E0B] border border-[#D97706]/40 shadow-xs pl-2.5'
+                : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <div
+                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  isActive
+                    ? 'bg-[#92400E] text-[#FDE68A] border border-[#F59E0B]/50 shadow-2xs'
+                    : 'bg-[#27272A] text-[#FBBF24] group-hover:bg-[#3F3F46]'
+                }`}
+              >
+                <HelpCircle className="w-3.5 h-3.5" />
+              </div>
+              <span className="truncate flex-1">Help Center</span>
               {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] ml-1 shrink-0" />}
             </>
           )}

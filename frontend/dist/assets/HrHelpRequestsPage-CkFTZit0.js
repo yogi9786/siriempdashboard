@@ -1,0 +1,1 @@
+import{a as e,n as t}from"./createLucideIcon-BkODul31.js";import{t as n}from"./HelpRequestsPanel-BVfFJQoY.js";e();var r=t(),i=()=>(0,r.jsx)(`div`,{className:`max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6`,children:(0,r.jsx)(n,{portal:`HR`})});export{i as HrHelpRequestsPage};

@@ -39,10 +39,23 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response Interceptor: Handle auth expiration, notifications & formatted errors
+// Response Interceptor: Handle auth expiration, transient 502/503 retries & formatted errors
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    const config = error.config as (typeof error.config & { _retried502?: boolean }) | undefined;
+    const statusCode = error.response?.status;
+    if (
+      config &&
+      !config._retried502 &&
+      (config.method || '').toLowerCase() === 'get' &&
+      (statusCode === 502 || statusCode === 503)
+    ) {
+      config._retried502 = true;
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      return api.request(config);
+    }
+
     if (error.response) {
       const status = error.response.status;
       const data = error.response.data;

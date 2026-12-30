@@ -3,7 +3,9 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
+from backend.app.core.database import get_db
 from backend.app.core.database import get_db, commit_or_rollback
+from backend.app.core.security import get_password_hash
 from backend.app.models.shared.branch import User, Branch
 from backend.app.models.shared.employee import Employee
 from backend.app.models.shared.activity import CustomerActivity, SchemeRecord, EmployeeFormMedia, AttireRecord, GoogleReview, EmployeeCallLog
@@ -111,6 +113,13 @@ def create_employee(
     )
     dept = (emp_data.department or "Sales Department").strip()
 
+    raw_pwd = (emp_data.password or "").strip()
+    if raw_pwd and len(raw_pwd) < 6:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Employee password must be at least 6 characters.",
+        )
+
     employee = Employee(
         branch_id=current_user.branch_id,  # Strictly server-enforced
         manager_id=current_user.id,        # Manager who created/assigned
@@ -118,6 +127,7 @@ def create_employee(
         full_name=emp_data.full_name.strip(),
         phone=(emp_data.phone or "").strip(),
         email=emp_data.email.strip() if emp_data.email else None,
+        hashed_password=get_password_hash(raw_pwd) if raw_pwd else None,
         designation=(emp_data.designation or "Sales Executive").strip(),
         department=dept,
         date_of_joining=emp_data.date_of_joining or date.today(),

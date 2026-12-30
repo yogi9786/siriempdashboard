@@ -20,6 +20,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { Button } from '../../../components/shared/ui/Button';
 import api from '../../../api/client';
+import { EmailVerificationCard } from '../../../components/shared/auth/EmailVerificationCard';
 
 export const AccountSettingsPage: React.FC = () => {
   const { user, refreshProfile } = useAuth();
@@ -27,7 +28,6 @@ export const AccountSettingsPage: React.FC = () => {
 
   // Profile Edit State
   const [fullName, setFullName] = useState<string>(user?.full_name || '');
-  const [email, setEmail] = useState<string>(user?.email || '');
   const [isSavingProfile, setIsSavingProfile] = useState<boolean>(false);
 
   // Password Change State
@@ -62,7 +62,6 @@ export const AccountSettingsPage: React.FC = () => {
       setIsSavingProfile(true);
       await api.put('/api/v1/auth/profile', {
         full_name: fullName.trim(),
-        email: email.trim() || undefined,
       });
       await refreshProfile();
       success('Manager profile updated successfully!');
@@ -227,6 +226,8 @@ export const AccountSettingsPage: React.FC = () => {
 
         {/* Right Column: Profile Edit & Change Password Form (2 cols) */}
         <div className="space-y-6 lg:col-span-2">
+          <EmailVerificationCard />
+
           {/* Card: Change Password Form (Self-Service) */}
           <div className="bg-white border border-[#E4DFD4] rounded-3xl p-6 sm:p-7 shadow-[0_4px_18px_rgba(40,35,25,0.045)] space-y-6">
             <div className="flex items-center justify-between border-b border-[#F0EFEA] pb-4">
@@ -380,7 +381,7 @@ export const AccountSettingsPage: React.FC = () => {
               </div>
               <div>
                 <h2 className="text-base font-bold text-[#1D1D1B]">Profile Information</h2>
-                <p className="text-xs text-[#8A8479]">Update your displayed manager name and email address</p>
+                <p className="text-xs text-[#8A8479]">Update your displayed manager name</p>
               </div>
             </div>
 
@@ -400,23 +401,6 @@ export const AccountSettingsPage: React.FC = () => {
                       placeholder="Enter username"
                       className="w-full pl-10 pr-3.5 py-2.5 input-luxury-beige rounded-xl text-xs transition-all font-medium"
                       required
-                    />
-                  </div>
-                </div>
-
-                {/* Email Address */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-[#1D1D1B] block">
-                    Contact Email Address (Optional)
-                  </label>
-                  <div className="relative flex items-center">
-                    <Mail className="absolute left-3.5 w-4 h-4 text-[#8A8479]" />
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Enter email address"
-                      className="w-full pl-10 pr-3.5 py-2.5 input-luxury-beige rounded-xl text-xs transition-all font-medium"
                     />
                   </div>
                 </div>

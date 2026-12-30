@@ -4,6 +4,7 @@ import { Modal } from '../../shared/ui/Modal';
 import { Button } from '../../shared/ui/Button';
 import { useToast } from '../../../context/ToastContext';
 import api from '../../../api/client';
+import { EmailVerificationCard } from '../../shared/auth/EmailVerificationCard';
 
 interface HrChangePasswordModalProps {
   isOpen: boolean;
@@ -68,10 +69,12 @@ export const HrChangePasswordModal: React.FC<HrChangePasswordModalProps> = ({
         resetForm();
         onClose();
       }}
-      title="Change HR Password"
-      size="sm"
+      title="HR Profile & Password"
+      size="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-4">
+        <EmailVerificationCard compact />
+        <form onSubmit={handleSubmit} className="space-y-4">
         <div className="p-3 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] flex items-center gap-2.5 text-xs text-[#5E5A52]">
           <KeyRound className="w-4 h-4 text-[#D97706] shrink-0" />
           <span>Update your HR Central Portal login password.</span>
@@ -160,6 +163,7 @@ export const HrChangePasswordModal: React.FC<HrChangePasswordModalProps> = ({
           </Button>
         </div>
       </form>
+      </div>
     </Modal>
   );
 };

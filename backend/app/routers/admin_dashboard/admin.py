@@ -1069,6 +1069,7 @@ def list_admin_employees(
                 full_name=emp.full_name,
                 phone=emp.phone,
                 email=emp.email,
+                email_verified=bool(getattr(emp, "email_verified", False)),
                 designation=emp.designation or "Sales Executive",
                 department=emp.department or "Sales Department",
                 date_of_joining=emp.date_of_joining,
@@ -1113,6 +1114,15 @@ def create_admin_employee(
         prefix = f"EMP-{branch.code[:3]}-"
         code = f"{prefix}{count:03d}"
 
+    raw_pwd = (data.password or "").strip()
+    if raw_pwd and len(raw_pwd) < 6:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Employee password must be at least 6 characters.",
+        )
+
+    from backend.app.core.security import get_password_hash
+
     emp = Employee(
         branch_id=branch.id,
         manager_id=first_mgr.id if first_mgr else None,
@@ -1120,6 +1130,7 @@ def create_admin_employee(
         full_name=data.full_name.strip(),
         phone=data.phone.strip() if data.phone else "",
         email=data.email.strip() if data.email else None,
+        hashed_password=get_password_hash(raw_pwd) if raw_pwd else None,
         designation=data.designation.strip() if data.designation else "Sales Executive",
         department=data.department.strip() if data.department else "Sales & Showroom Operations",
         date_of_joining=data.date_of_joining or date.today(),
@@ -1395,6 +1406,7 @@ def get_admin_employee_detail(
         full_name=emp.full_name,
         phone=emp.phone or "",
         email=emp.email,
+        email_verified=bool(getattr(emp, "email_verified", False)),
         designation=emp.designation or "Sales Executive",
         department=emp.department or "Sales Department",
         date_of_joining=emp.date_of_joining,

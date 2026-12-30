@@ -7,12 +7,15 @@ import {
   Phone,
   Mail,
   Eye,
+  EyeOff,
   CheckCircle2,
   XCircle,
   Compass,
   Award,
   Shirt,
   ShieldCheck,
+  UserPlus,
+  X,
 } from 'lucide-react';
 import { AdminEmployee } from '../../../types';
 import { LoadingSpinner } from '../../../components/shared/ui/LoadingSpinner';
@@ -24,7 +27,22 @@ import api from '../../../api/client';
 export const AdminEmployeeListPage: React.FC = () => {
   const navigate = useNavigate();
   const { branches, selectedBranchId, setSelectedBranchId } = useAdminBranch();
-  const { error: toastError } = useToast();
+  const { success, error: toastError } = useToast();
+
+  const [showAddModal, setShowAddModal] = useState<boolean>(false);
+  const [isCreating, setIsCreating] = useState<boolean>(false);
+  const [showAddPassword, setShowAddPassword] = useState<boolean>(false);
+  const [addForm, setAddForm] = useState({
+    branch_id: '',
+    full_name: '',
+    employee_code: '',
+    phone: '',
+    email: '',
+    designation: 'Sales Executive',
+    department: 'Sales & Showroom Operations',
+    date_of_joining: new Date().toISOString().slice(0, 10),
+    password: '',
+  });
 
   const [employees, setEmployees] = useState<AdminEmployee[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -94,9 +112,26 @@ export const AdminEmployeeListPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4] text-[#5E5A52] text-xs font-bold shadow-2xs">
-          <ShieldCheck className="w-4 h-4 text-[#7E22CE]" />
-          <span>System Verified Roster</span>
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => {
+              setAddForm((prev) => ({
+                ...prev,
+                branch_id: prev.branch_id || (branches[0]?.id ? String(branches[0].id) : '1'),
+              }));
+              setShowAddModal(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-[#7E22CE] hover:bg-[#6B21A8] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>+ Add Employee</span>
+          </button>
+
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#FAF8F3] border border-[#E4DFD4] text-[#5E5A52] text-xs font-bold shadow-2xs">
+            <ShieldCheck className="w-4 h-4 text-[#7E22CE]" />
+            <span>System Verified Roster</span>
+          </div>
         </div>
       </div>
 
@@ -289,6 +324,199 @@ export const AdminEmployeeListPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+          <div className="w-full max-w-lg bg-white rounded-3xl border border-[#E4DFD4] shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 bg-[#FAF8F3] border-b border-[#E4DFD4] flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <UserPlus className="w-5 h-5 text-[#7E22CE]" />
+                <h2 className="text-base font-bold text-[#1D1D1B]">Add New Employee</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="p-1.5 rounded-xl text-[#8A8479] hover:text-[#1D1D1B] hover:bg-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!addForm.full_name.trim()) {
+                  toastError('Employee full name is required.');
+                  return;
+                }
+                if (addForm.password.trim() && addForm.password.trim().length < 6) {
+                  toastError('Password must be at least 6 characters.');
+                  return;
+                }
+                try {
+                  setIsCreating(true);
+                  await api.post('/api/v1/admin/employees', {
+                    branch_id: Number(addForm.branch_id || branches[0]?.id || 1),
+                    full_name: addForm.full_name.trim(),
+                    employee_code: addForm.employee_code.trim() || null,
+                    phone: addForm.phone.trim(),
+                    email: addForm.email.trim() || null,
+                    designation: addForm.designation.trim() || 'Sales Executive',
+                    department: addForm.department.trim() || 'Sales & Showroom Operations',
+                    date_of_joining: addForm.date_of_joining || null,
+                    password: addForm.password.trim() || null,
+                  });
+                  success('Employee created successfully.');
+                  setShowAddModal(false);
+                  setAddForm({
+                    branch_id: branches[0]?.id ? String(branches[0].id) : '',
+                    full_name: '',
+                    employee_code: '',
+                    phone: '',
+                    email: '',
+                    designation: 'Sales Executive',
+                    department: 'Sales & Showroom Operations',
+                    date_of_joining: new Date().toISOString().slice(0, 10),
+                    password: '',
+                  });
+                  const res = await api.get<AdminEmployee[]>('/api/v1/admin/employees', {
+                    params: branchFilter !== 'all' ? { branch_id: branchFilter } : {},
+                  });
+                  setEmployees(res.data);
+                } catch (err: any) {
+                  toastError(err?.response?.data?.detail || 'Failed to create employee.');
+                } finally {
+                  setIsCreating(false);
+                }
+              }}
+              className="p-6 space-y-4 max-h-[80vh] overflow-y-auto"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#6B6559] uppercase mb-1">Showroom Branch *</label>
+                  <select
+                    value={addForm.branch_id}
+                    onChange={(e) => setAddForm({ ...addForm, branch_id: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-bold text-[#1D1D1B]"
+                  >
+                    {branches.map((b) => (
+                      <option key={b.id} value={String(b.id)}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#6B6559] uppercase mb-1">Employee Code (Optional)</label>
+                  <input
+                    type="text"
+                    value={addForm.employee_code}
+                    onChange={(e) => setAddForm({ ...addForm, employee_code: e.target.value })}
+                    placeholder="Auto-generated if empty"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-mono uppercase"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-[#6B6559] uppercase mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={addForm.full_name}
+                  onChange={(e) => setAddForm({ ...addForm, full_name: e.target.value })}
+                  placeholder="Enter employee full name"
+                  className="w-full px-3 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#6B6559] uppercase mb-1">Phone</label>
+                  <input
+                    type="tel"
+                    value={addForm.phone}
+                    onChange={(e) => setAddForm({ ...addForm, phone: e.target.value })}
+                    placeholder="10 digit mobile"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#6B6559] uppercase mb-1">Email</label>
+                  <input
+                    type="email"
+                    value={addForm.email}
+                    onChange={(e) => setAddForm({ ...addForm, email: e.target.value })}
+                    placeholder="staff@sirisamruddhigold.com"
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#6B6559] uppercase mb-1">Department</label>
+                  <input
+                    type="text"
+                    value={addForm.department}
+                    onChange={(e) => setAddForm({ ...addForm, department: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#6B6559] uppercase mb-1">Designation</label>
+                  <input
+                    type="text"
+                    value={addForm.designation}
+                    onChange={(e) => setAddForm({ ...addForm, designation: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-[#6B6559] uppercase mb-1">
+                  Login Password (Optional — min 6 chars)
+                </label>
+                <div className="relative">
+                  <input
+                    type={showAddPassword ? 'text' : 'password'}
+                    value={addForm.password}
+                    onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
+                    placeholder="Set initial login password for this employee"
+                    className="w-full px-3 py-2.5 pr-10 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAddPassword((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A8479] hover:text-[#1D1D1B] cursor-pointer"
+                    aria-label={showAddPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showAddPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E4DFD4]">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 rounded-xl border border-[#E4DFD4] text-xs font-bold text-[#5E5A52] hover:bg-[#FAF8F3] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isCreating}
+                  className="px-4 py-2 rounded-xl bg-[#7E22CE] hover:bg-[#6B21A8] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {isCreating ? 'Creating...' : 'Create Employee'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

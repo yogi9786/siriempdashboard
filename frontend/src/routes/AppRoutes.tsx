@@ -8,6 +8,8 @@ import { LoadingSpinner } from '../components/shared/ui/LoadingSpinner';
 
 // Auth Pages
 const LoginPage = lazy(() => import('../pages/shared/auth/LoginPage').then(m => ({ default: m.LoginPage })));
+const VerifyEmailPage = lazy(() => import('../pages/shared/auth/VerifyEmailPage').then(m => ({ default: m.VerifyEmailPage })));
+const ResetPasswordPage = lazy(() => import('../pages/shared/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
 const AdminLoginPage = lazy(() => import('../pages/admin-dashboard/auth/AdminLoginPage').then(m => ({ default: m.AdminLoginPage })));
 
 // Manager Module Pages
@@ -88,6 +90,8 @@ export const AppRoutes: React.FC = () => {
         {/* First Page / Authentication Routes */}
         <Route path="/" element={<LoginPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="/telecaller/login" element={<TelecallerLoginPage />} />

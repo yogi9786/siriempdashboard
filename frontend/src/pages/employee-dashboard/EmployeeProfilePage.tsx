@@ -1,37 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, KeyRound, RefreshCw } from 'lucide-react';
+import { ArrowLeft, KeyRound, Loader2, RefreshCw } from 'lucide-react';
 import api from '../../api/client';
-import { AttireRecord, FormMedia } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import {
   EmployeeProfileTab,
   EmployeePerformanceData,
 } from './components/EmployeeProfileTab';
-import { EmployeeResetPasswordModal } from './components/EmployeeResetPasswordModal';
 import logoImg from '../../assets/siri samruddhi logo.png';
 
 export const EmployeeProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { success, error: toastError } = useToast();
 
   const [performance, setPerformance] = useState<EmployeePerformanceData | null>(null);
-  const [attireRecords, setAttireRecords] = useState<AttireRecord[]>([]);
-  const [uploadedForms, setUploadedForms] = useState<FormMedia[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isResetPwdOpen, setIsResetPwdOpen] = useState<boolean>(false);
+  const [isSendingReset, setIsSendingReset] = useState<boolean>(false);
 
   const fetchProfileData = async () => {
     try {
       setIsLoading(true);
-      const [perfRes, attireRes, formsRes] = await Promise.allSettled([
-        api.get<EmployeePerformanceData>('/api/v1/employee/performance'),
-        api.get<AttireRecord[]>('/api/v1/employee/attire'),
-        api.get<FormMedia[]>('/api/v1/employee/forms'),
-      ]);
-      if (perfRes.status === 'fulfilled') setPerformance(perfRes.value.data);
-      if (attireRes.status === 'fulfilled') setAttireRecords(attireRes.value.data || []);
-      if (formsRes.status === 'fulfilled') setUploadedForms(formsRes.value.data || []);
+      const perfRes = await api.get<EmployeePerformanceData>('/api/v1/employee/performance');
+      setPerformance(perfRes.data);
+    } catch {
+      // Handled by interceptor
     } finally {
       setIsLoading(false);
     }
@@ -40,6 +34,21 @@ export const EmployeeProfilePage: React.FC = () => {
   useEffect(() => {
     fetchProfileData();
   }, []);
+
+  const handleSendResetEmail = async () => {
+    try {
+      setIsSendingReset(true);
+      const res = await api.post('/api/v1/auth/request-password-reset', {});
+      success(res.data?.message || 'Password reset link sent to your verified email.');
+    } catch (err: any) {
+      toastError(
+        err?.response?.data?.detail ||
+          'Please add and verify your email in your profile first.'
+      );
+    } finally {
+      setIsSendingReset(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#FAF8F3] flex flex-col text-[#1D1D1B]">
@@ -79,12 +88,17 @@ export const EmployeeProfilePage: React.FC = () => {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setIsResetPwdOpen(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-[#27272A] hover:bg-[#3F3F46] border border-[#C6A45C]/50 text-xs font-bold text-white transition-all cursor-pointer shrink-0"
-              title="Reset your login password"
+              onClick={handleSendResetEmail}
+              disabled={isSendingReset}
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-[#27272A] hover:bg-[#3F3F46] border border-[#C6A45C]/50 text-xs font-bold text-white transition-all cursor-pointer shrink-0 disabled:opacity-60"
+              title="Send password reset link to your verified email"
             >
-              <KeyRound className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E5C378]" />
-              <span>Reset Password</span>
+              {isSendingReset ? (
+                <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E5C378] animate-spin" />
+              ) : (
+                <KeyRound className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E5C378]" />
+              )}
+              <span>{isSendingReset ? 'Sending...' : 'Reset Password'}</span>
             </button>
 
             <button
@@ -105,19 +119,10 @@ export const EmployeeProfilePage: React.FC = () => {
       <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 overflow-x-hidden">
         <EmployeeProfileTab
           performance={performance}
-          attireRecords={attireRecords}
-          uploadedForms={uploadedForms}
           isLoading={isLoading}
           onRefresh={fetchProfileData}
         />
       </main>
-
-      <EmployeeResetPasswordModal
-        isOpen={isResetPwdOpen}
-        employeeName={performance?.employee.full_name || user?.full_name}
-        employeeCode={performance?.employee.employee_code || user?.employee_code}
-        onClose={() => setIsResetPwdOpen(false)}
-      />
     </div>
   );
 };

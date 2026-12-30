@@ -16,6 +16,7 @@ import {
   Briefcase,
   UserPlus,
   Eye,
+  EyeOff,
   Edit2,
   Trash2,
   X,
@@ -43,6 +44,7 @@ export const HrEmployeesPage: React.FC = () => {
 
   // Add Employee Modal State
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
+  const [showAddPassword, setShowAddPassword] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [addForm, setAddForm] = useState({
     branch_code: 'YELAHANKA',
@@ -54,6 +56,7 @@ export const HrEmployeesPage: React.FC = () => {
     department: 'Sales & Showroom Operations',
     date_of_joining: new Date().toISOString().slice(0, 10),
     notes: '',
+    password: '',
   });
 
   // Edit Employee Modal State
@@ -140,6 +143,7 @@ export const HrEmployeesPage: React.FC = () => {
         department: 'Sales & Showroom Operations',
         date_of_joining: new Date().toISOString().slice(0, 10),
         notes: '',
+        password: '',
       });
       fetchEmployees();
     } catch (err: any) {
@@ -617,6 +621,29 @@ export const HrEmployeesPage: React.FC = () => {
                 />
               </div>
 
+              <div>
+                <label className="block text-[11px] font-bold text-[#6B6559] uppercase tracking-wider mb-1">
+                  Login Password (Optional — min 6 chars)
+                </label>
+                <div className="relative">
+                  <input
+                    type={showAddPassword ? 'text' : 'password'}
+                    value={addForm.password}
+                    onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
+                    placeholder="Set initial login password for this employee"
+                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAddPassword((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A857A] hover:text-[#1D1D1B] cursor-pointer"
+                    aria-label={showAddPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showAddPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#F0ECE1]">
                 <button
                   type="button"
@@ -896,9 +923,20 @@ export const HrEmployeesPage: React.FC = () => {
                       <span className="text-[10px] font-bold text-[#8A8479] uppercase tracking-wider block mb-1">
                         Email Address
                       </span>
-                      <div className="text-xs font-medium text-[#1D1D1B] flex items-center gap-1.5 truncate">
+                      <div className="text-xs font-medium text-[#1D1D1B] flex items-center gap-1.5 flex-wrap">
                         <Mail className="w-3.5 h-3.5 text-[#0284C7] shrink-0" />
                         <span className="truncate">{overviewEmployee.email || 'No email provided'}</span>
+                        {overviewEmployee.email && (
+                          overviewEmployee.email_verified ? (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+                              Verified
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
+                              Pending Verify
+                            </span>
+                          )
+                        )}
                       </div>
                     </div>
 

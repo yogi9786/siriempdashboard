@@ -108,6 +108,37 @@ def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
         return None
 
 
+def create_email_action_token(
+    entity_type: str,
+    entity_id: int,
+    email: str,
+    action: str,
+    expires_minutes: int = 60,
+) -> str:
+    """Create a short-lived signed token for email verification or password reset."""
+    expire = datetime.now(timezone.utc) + timedelta(minutes=expires_minutes)
+    to_encode = {
+        "sub": f"{entity_type}:{entity_id}",
+        "role": entity_type.upper(),
+        "user_type": entity_type,
+        "token_type": action,
+        "entity_type": entity_type,
+        "entity_id": entity_id,
+        "email": email.strip().lower(),
+        "exp": expire,
+        "iat": datetime.now(timezone.utc),
+    }
+    return jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
+
+def decode_email_action_token(token: str, expected_action: str) -> Optional[Dict[str, Any]]:
+    """Verify a signed email verification or password reset token."""
+    payload = decode_access_token(token)
+    if not payload or payload.get("token_type") != expected_action:
+        return None
+    return payload
+
+
 def revoke_token(token: str) -> None:
     """Revoke a token by adding to the in-memory blacklist."""
     if token:

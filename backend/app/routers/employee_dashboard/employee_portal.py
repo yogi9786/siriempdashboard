@@ -406,7 +406,9 @@ def update_own_employee_profile(
         current_emp.phone = str(phone).strip()[:20]
 
     if email is not None:
-        cleaned_email = str(email).strip()[:100]
+        cleaned_email = str(email).strip().lower()[:100]
+        if (current_emp.email or "").strip().lower() != cleaned_email:
+            current_emp.email_verified = False
         current_emp.email = cleaned_email or None
 
     try:
@@ -2077,6 +2079,8 @@ def get_employee_performance(
             "department": current_emp.department or "Sales & Showroom Operations",
             "phone": current_emp.phone or "",
             "email": current_emp.email or "",
+            "email_verified": bool(getattr(current_emp, "email_verified", False)),
+            "has_custom_password": bool(getattr(current_emp, "hashed_password", None)),
             "date_of_joining": current_emp.date_of_joining.isoformat() if current_emp.date_of_joining else None,
             "branch_name": branch.name if branch else "Showroom",
             "branch_code": branch.code if branch else "SHOWROOM",

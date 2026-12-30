@@ -354,7 +354,7 @@ def _extract_token(resp: httpx.Response) -> str:
         pass
     txt = resp.text.strip().strip('"')
     if not txt:
-        raise HTTPException(status_code=502, detail="Billing API returned an empty auth token.")
+        raise HTTPException(status_code=503, detail="Billing API returned an empty auth token.")
     return txt
 
 
@@ -378,7 +378,7 @@ def get_billing_token(force_refresh: bool = False) -> str:
         except httpx.HTTPError as exc:
             logger.error(f"[Billing API] Token request failed: {exc}")
             raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail=f"Unable to authenticate with Billing API ({base_url}): {str(exc)}",
             )
 
@@ -424,7 +424,7 @@ def _post_billing_api(path: str, payload: Any) -> List[Dict[str, Any]]:
     except httpx.HTTPError as exc:
         logger.error(f"[Billing API] Request {path} failed: {exc}")
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"Billing API request {path} failed: {str(exc)}",
         )
 

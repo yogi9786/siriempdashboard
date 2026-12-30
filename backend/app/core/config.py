@@ -208,6 +208,11 @@ class Settings(BaseSettings):
     BILLING_API_USERNAME: str = "1"
     BILLING_API_PASSWORD: str = "1"
 
+    # Brevo Transactional Email (Verification & Password Reset)
+    BREVO_API_KEY: str = ""
+    BREVO_SENDER_EMAIL: str = "ssgphost@gmail.com"
+    BREVO_SENDER_NAME: str = "SIRISAMRUDDHI GOLD PALACE Pvt Ltd."
+
     # Default Employee Password for Showroom Sales Staff
 
 

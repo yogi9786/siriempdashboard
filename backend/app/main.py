@@ -44,7 +44,7 @@ from backend.app.routers.manager_dashboard import (
     video_reviews,
     whatsapp,
 )
-from backend.app.routers.shared import auth, feedback, feedback_forms, products
+from backend.app.routers.shared import auth, email_auth, feedback, feedback_forms, products
 from backend.app.routers.shared.media import media_router
 from backend.app.routers.telecaller_dashboard import telecaller
 from backend.app.seed.seed_data import seed_database
@@ -72,9 +72,17 @@ async def lifespan(app: FastAPI):
     try:
         with SessionLocal() as db_session:
             sync_managers_from_env(db_session)
-            StockService.load_stock_excel_if_needed(db_session)
     except Exception as e:
-        logger.warning(f"Manager / Stock sync note: {e}")
+        logger.warning(f"Manager sync note: {e}")
+
+    def _load_stock_bg():
+        try:
+            with SessionLocal() as db_session:
+                StockService.load_stock_excel_if_needed(db_session)
+        except Exception as exc:
+            logger.warning(f"Background stock sync note: {exc}")
+
+    asyncio.create_task(asyncio.to_thread(_load_stock_bg))
 
     async def _feedback_scheduler_loop():
         last_failed_backup_ts = 0.0
@@ -185,6 +193,7 @@ def health_check():
 # Include all modular API routers
 app.include_router(admin.router)
 app.include_router(auth.router)
+app.include_router(email_auth.router)
 app.include_router(dashboard.router)
 app.include_router(employees.router)
 app.include_router(customers.router)

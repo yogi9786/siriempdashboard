@@ -60,10 +60,10 @@ def test_employee_password_reset_isolated_per_employee(client, employee_auth_hea
 
     # 8. Another regular employee in the same branch is completely unaffected
     emps = client.get("/api/v1/employees", headers=manager_auth_headers).json()
-    mgr_names = {"ADARSHA", "DILEEP H E", "BASAVARAJ BARADDI", "MANJUNATH P S", "VIJAY SARATHY", "GAGAN"}
     other_emp = next(
         e for e in emps
-        if e["employee_code"] != "EMP-YEL-008" and e["full_name"].strip().upper() not in mgr_names
+        if e["employee_code"] != "EMP-YEL-008"
+        and e["employee_code"] == "EMP-YEL-094"
     )
     first_token = next((p for p in other_emp["full_name"].split() if len(p) >= 3), other_emp["full_name"])
     other_login = client.post(

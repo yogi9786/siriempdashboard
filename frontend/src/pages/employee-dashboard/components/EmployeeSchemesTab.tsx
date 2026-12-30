@@ -195,12 +195,8 @@ export const EmployeeSchemesTab: React.FC<EmployeeSchemesTabProps> = ({
   const [viewingEntry, setViewingEntry] = useState<EmployeeSchemeEntry | null>(null);
 
   const handleCountChange = (newCount: number) => {
-    const valid = Math.max(0, Math.min(20, newCount));
+    const valid = Math.max(1, Math.min(20, newCount));
     setCustomerCount(valid);
-    if (valid === 0) {
-      setCustomerRows([]);
-      return;
-    }
     setCustomerRows((prev) => {
       const next = [...prev];
       while (next.length < valid) {
@@ -269,6 +265,7 @@ export const EmployeeSchemesTab: React.FC<EmployeeSchemesTabProps> = ({
 
   const handleRemoveRow = (idx: number) => {
     setCustomerRows((prev) => {
+      if (prev.length <= 1) return prev;
       const next = prev.filter((_, rIdx) => rIdx !== idx);
       setCustomerCount(next.length);
       return next;
@@ -420,7 +417,6 @@ export const EmployeeSchemesTab: React.FC<EmployeeSchemesTabProps> = ({
               onChange={(e) => handleCountChange(Number(e.target.value))}
               className="w-full text-xs font-bold select-luxury-slate rounded-xl px-3 py-2.5 cursor-pointer"
             >
-              <option value={0}>-- Select Customers (1, 2, ...) --</option>
               {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                 <option key={n} value={n}>
                   {n} {n === 1 ? 'Customer' : 'Customers'}

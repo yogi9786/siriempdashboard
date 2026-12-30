@@ -46,6 +46,7 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     branch_id = Column(Integer, ForeignKey("branches.id"), index=True, nullable=True)  # Nullable for SUPER_ADMIN
     email = Column(String(100), unique=True, index=True, nullable=True)
+    email_verified = Column(Boolean, default=False, nullable=False)
     username = Column(String(100), unique=True, index=True, nullable=False)
     manager_code = Column(String(50), nullable=True)  # e.g. MGR-037, 37
     hashed_password = Column(String(255), nullable=False)

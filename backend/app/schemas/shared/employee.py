@@ -8,6 +8,7 @@ class EmployeeBase(BaseModel):
     full_name: str = Field(..., min_length=1, max_length=150)
     phone: Optional[str] = Field(default="", max_length=25)
     email: Optional[str] = None
+    email_verified: bool = False
     designation: Optional[str] = Field(default="Sales Executive", max_length=100)
     department: Optional[str] = Field(default="Sales & Showroom Operations", max_length=100)
     date_of_joining: Optional[date] = None
@@ -15,6 +16,7 @@ class EmployeeBase(BaseModel):
     is_outdoor_marketing_employee: Optional[bool] = False
     profile_photo_url: Optional[str] = None
     notes: Optional[str] = None
+    password: Optional[str] = None
 
 
 class EmployeeCreate(BaseModel):
@@ -22,6 +24,7 @@ class EmployeeCreate(BaseModel):
     full_name: str = Field(..., min_length=1, max_length=150)
     phone: Optional[str] = ""
     email: Optional[str] = None
+    email_verified: bool = False
     designation: Optional[str] = "Sales Executive"
     department: Optional[str] = "Sales & Showroom Operations"
     date_of_joining: Optional[date] = None
@@ -29,6 +32,7 @@ class EmployeeCreate(BaseModel):
     is_outdoor_marketing_employee: Optional[bool] = False
     profile_photo_url: Optional[str] = None
     notes: Optional[str] = None
+    password: Optional[str] = None
 
 
 class EmployeeUpdate(BaseModel):
@@ -36,6 +40,7 @@ class EmployeeUpdate(BaseModel):
     full_name: Optional[str] = None
     phone: Optional[str] = None
     email: Optional[str] = None
+    email_verified: bool = False
     designation: Optional[str] = None
     department: Optional[str] = None
     date_of_joining: Optional[date] = None
@@ -53,6 +58,7 @@ class EmployeeResponse(BaseModel):
     full_name: str
     phone: Optional[str] = ""
     email: Optional[str] = None
+    email_verified: bool = False
     designation: Optional[str] = "Sales Executive"
     department: Optional[str] = "Sales & Showroom Operations"
     date_of_joining: Optional[date] = None

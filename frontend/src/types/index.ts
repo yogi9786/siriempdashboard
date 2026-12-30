@@ -68,6 +68,7 @@ export interface Employee {
   full_name: string;
   phone: string;
   email?: string;
+  email_verified?: boolean;
   designation: string;
   department: string;
   date_of_joining: string;
@@ -814,6 +815,7 @@ export interface AdminEmployee {
   full_name: string;
   phone?: string;
   email?: string;
+  email_verified?: boolean;
   designation: string;
   department: string;
   date_of_joining?: string;

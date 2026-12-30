@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, UserPlus, Building2, Compass } from 'lucide-react';
+import { ArrowLeft, UserPlus, Building2, Compass, Eye, EyeOff } from 'lucide-react';
 import { Button } from '../../../components/shared/ui/Button';
 import { Input } from '../../../components/shared/ui/Input';
 import { Select } from '../../../components/shared/ui/Select';
@@ -25,9 +25,11 @@ export const EmployeeAddPage: React.FC = () => {
     is_outdoor_marketing_employee: false,
     profile_photo_url: '',
     notes: '',
+    password: '',
   });
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [showPassword, setShowPassword] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -73,6 +75,7 @@ export const EmployeeAddPage: React.FC = () => {
         is_outdoor_marketing_employee: isOutdoor,
         profile_photo_url: formData.profile_photo_url.trim() || null,
         notes: formData.notes.trim() || null,
+        password: formData.password.trim() || null,
       });
 
       success(`Employee ${res.data.full_name} added successfully.`);
@@ -217,6 +220,26 @@ export const EmployeeAddPage: React.FC = () => {
               onChange={handleChange}
               placeholder="Enter email address"
             />
+          </div>
+
+          <div className="relative">
+            <Input
+              label="Login Password (Optional — min 6 chars)"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="Set initial login password for this employee"
+              className="pr-10"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-3 bottom-2.5 text-[#8A857A] hover:text-[#1D1D1B] cursor-pointer"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
           </div>
 
           {/* Row 5: Notes & Photo URL */}

@@ -4,7 +4,7 @@ import { Button } from '../../../components/shared/ui/Button';
 import { Input } from '../../../components/shared/ui/Input';
 import { Select } from '../../../components/shared/ui/Select';
 import { useToast } from '../../../context/ToastContext';
-import { Compass, User, Briefcase, Phone, Sparkles } from 'lucide-react';
+import { Compass, User, Briefcase, Phone, Sparkles, Eye, EyeOff } from 'lucide-react';
 import api from '../../../api/client';
 
 export interface EmployeeFormModalProps {
@@ -22,6 +22,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
 }) => {
   const { success, error: toastError } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const [formData, setFormData] = useState({
     employee_code: '',
@@ -35,6 +36,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
     is_outdoor_marketing_employee: false,
     profile_photo_url: '',
     notes: '',
+    password: '',
   });
 
   useEffect(() => {
@@ -51,6 +53,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
         is_outdoor_marketing_employee: employeeToEdit.is_outdoor_marketing_employee || false,
         profile_photo_url: employeeToEdit.profile_photo_url || '',
         notes: employeeToEdit.notes || '',
+        password: '',
       });
     } else {
       setFormData({
@@ -65,6 +68,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
         is_outdoor_marketing_employee: false,
         profile_photo_url: '',
         notes: '',
+        password: '',
       });
     }
   }, [employeeToEdit, isOpen]);
@@ -101,6 +105,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
         is_outdoor_marketing_employee: isOutdoor,
         profile_photo_url: formData.profile_photo_url.trim() || null,
         notes: formData.notes.trim() || null,
+        password: !employeeToEdit && formData.password.trim() ? formData.password.trim() : undefined,
       };
 
       if (employeeToEdit) {
@@ -240,6 +245,27 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             />
           </div>
+
+          {!employeeToEdit && (
+            <div className="relative">
+              <Input
+                label="Login Password (Optional — min 6 chars)"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Set initial login password for this employee"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-3 bottom-2.5 text-[#8A857A] hover:text-[#1D1D1B] cursor-pointer"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          )}
 
           <Input
             label="Internal Notes (Optional)"

@@ -8,7 +8,9 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import func, desc, or_
 
+from backend.app.core.database import get_db
 from backend.app.core.database import get_db, commit_or_rollback
+from backend.app.core.security import get_password_hash
 from backend.app.core.config import settings
 from backend.app.models.shared.branch import Branch, User
 from backend.app.models.shared.employee import Employee
@@ -220,6 +222,7 @@ def get_hr_employees(
             "full_name": emp.full_name,
             "phone": emp.phone or "",
             "email": emp.email or "",
+            "email_verified": bool(getattr(emp, "email_verified", False)),
             "designation": emp.designation or "Sales Executive",
             "department": emp.department or "Sales & Showroom Operations",
             "date_of_joining": emp.date_of_joining.isoformat() if emp.date_of_joining else None,
@@ -276,12 +279,17 @@ def create_hr_employee(
         except Exception:
             pass
 
+    raw_pwd = (payload.get("password") or "").strip()
+    if raw_pwd and len(raw_pwd) < 6:
+        raise HTTPException(status_code=400, detail="Employee password must be at least 6 characters.")
+
     new_emp = Employee(
         branch_id=branch_id,
         employee_code=emp_code,
         full_name=full_name,
         phone=(payload.get("phone") or "").strip(),
         email=(payload.get("email") or "").strip() or None,
+        hashed_password=get_password_hash(raw_pwd) if raw_pwd else None,
         designation=(payload.get("designation") or "Sales Executive").strip(),
         department=(payload.get("department") or "Sales & Showroom Operations").strip(),
         date_of_joining=doj,
@@ -391,6 +399,7 @@ def get_hr_employee_overview(
         "full_name": emp.full_name,
         "phone": emp.phone or "",
         "email": emp.email or "",
+        "email_verified": bool(getattr(emp, "email_verified", False)),
         "designation": emp.designation or "Sales Executive",
         "department": emp.department or "Sales & Showroom Operations",
         "date_of_joining": emp.date_of_joining.isoformat() if emp.date_of_joining else None,

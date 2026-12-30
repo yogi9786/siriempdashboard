@@ -183,6 +183,7 @@ class AdminEmployeeResponse(BaseModel):
     full_name: str
     phone: Optional[str] = ""
     email: Optional[str] = None
+    email_verified: bool = False
     designation: str
     department: str
     date_of_joining: Optional[date] = None
@@ -216,6 +217,7 @@ class AdminEmployeeCreate(BaseModel):
     status: Optional[str] = "active"
     is_outdoor_marketing_employee: Optional[bool] = False
     notes: Optional[str] = None
+    password: Optional[str] = None
 
 
 class AdminEmployeeUpdate(BaseModel):

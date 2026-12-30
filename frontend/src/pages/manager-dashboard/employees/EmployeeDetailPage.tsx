@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Phone,
+  Mail,
   Calendar,
   Compass,
   Plus,
@@ -1290,6 +1291,26 @@ export const EmployeeDetailPage: React.FC = () => {
                 <div className="flex items-center gap-1">
                   <Phone className="w-3.5 h-3.5 text-[#536B8A]" />
                   <span className="font-medium">{employee.phone}</span>
+                </div>
+              )}
+              {employee.email ? (
+                <div className="flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-[#536B8A]" />
+                  <span className="font-medium">{employee.email}</span>
+                  {employee.email_verified ? (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">
+                      Verified
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
+                      Pending Verify
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center gap-1 text-[#8A8479]">
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>No email added</span>
                 </div>
               )}
             </div>

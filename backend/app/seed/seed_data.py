@@ -2,15 +2,35 @@ import sys
 import os
 import re
 from datetime import datetime, timezone, date
+from sqlalchemy import func, text
 
 # Ensure project root is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../")))
 
 from backend.app.core.config import settings
 from backend.app.core.database import SessionLocal, Base, engine
+from backend.app.core.logging import logger
 from backend.app.core.security import get_password_hash
 from backend.app.models.shared.branch import Branch, User
 from backend.app.models.shared.employee import Employee
+
+
+def _sync_postgres_sequences(db) -> None:
+    """Ensure PostgreSQL serial sequences are synced >= MAX(id) before any inserts."""
+    if engine.dialect.name != "postgresql":
+        return
+    for tbl in ("branches", "users", "employees", "custom_designations"):
+        try:
+            db.execute(
+                text(
+                    f"SELECT setval(pg_get_serial_sequence('{tbl}', 'id'), "
+                    f"COALESCE((SELECT MAX(id) FROM {tbl}), 1), true)"
+                )
+            )
+            db.commit()
+        except Exception as seq_err:
+            db.rollback()
+            logger.debug(f"Sequence sync notice for {tbl}: {seq_err}")
 
 
 def _parse_doj(raw: str) -> date:
@@ -182,24 +202,48 @@ BRANCHES_DATA = [
 
 def _find_existing_employee(db, branch_id: int, emp_code: str, emp_name: str, legacy_prefix: str):
     """Find an existing employee by SIRI-* code, legacy EMP-* code, or full name (preserves FKs)."""
-    emp = db.query(Employee).filter(Employee.branch_id == branch_id, Employee.employee_code == emp_code).first()
+    clean_code = emp_code.strip().upper()
+    clean_name = emp_name.strip().upper()
+
+    emp = (
+        db.query(Employee)
+        .filter(
+            Employee.branch_id == branch_id,
+            func.upper(func.trim(Employee.employee_code)) == clean_code,
+        )
+        .first()
+    )
     if emp:
         return emp
 
-    m = re.search(r"(\d+)$", emp_code)
+    m = re.search(r"(\d+)$", clean_code)
     if m:
         num = int(m.group(1))
         for candidate in (f"{legacy_prefix}{num:03d}", f"{legacy_prefix}{num:02d}", f"{legacy_prefix}{num}"):
-            emp = db.query(Employee).filter(Employee.branch_id == branch_id, Employee.employee_code == candidate).first()
+            emp = (
+                db.query(Employee)
+                .filter(
+                    Employee.branch_id == branch_id,
+                    func.upper(func.trim(Employee.employee_code)) == candidate,
+                )
+                .first()
+            )
             if emp:
                 return emp
 
-    emp = db.query(Employee).filter(Employee.branch_id == branch_id, Employee.full_name == emp_name).first()
+    emp = (
+        db.query(Employee)
+        .filter(
+            Employee.branch_id == branch_id,
+            func.upper(func.trim(Employee.full_name)) == clean_name,
+        )
+        .first()
+    )
     if emp:
         return emp
 
     # Cross-branch fallback (e.g. SINCHANA S / VIDYASHREE moved from Yelahanka to Udupi)
-    return db.query(Employee).filter(Employee.full_name == emp_name).first()
+    return db.query(Employee).filter(func.upper(func.trim(Employee.full_name)) == clean_name).first()
 
 
 def seed_database():
@@ -208,12 +252,14 @@ def seed_database():
     db = SessionLocal()
 
     try:
+        _sync_postgres_sequences(db)
+
         for b_data in BRANCHES_DATA:
             managers = b_data["managers"]
             employees_list = b_data["employees"]
             legacy_prefix = b_data["legacy_prefix"]
 
-            branch = db.query(Branch).filter(Branch.code == b_data["code"]).first()
+            branch = db.query(Branch).filter(func.upper(Branch.code) == b_data["code"].upper()).first()
             if not branch:
                 branch = Branch(
                     code=b_data["code"],
@@ -246,45 +292,57 @@ def seed_database():
 
                 m_username = m_info["username"].strip()
                 fallback_email = f"{m_username.lower()}@sirisamruddhigold.com"
-                user = db.query(User).filter(User.username == m_username).first()
                 hashed_pwd = get_password_hash(m_info["password"])
 
-                if not user:
-                    user_kwargs = dict(
-                        branch_id=branch.id,
-                        username=m_username,
-                        email=fallback_email,
-                        full_name=m_info["name"].strip(),
-                        hashed_password=hashed_pwd,
-                        role="MANAGER",
-                        is_active=True,
+                try:
+                    user = (
+                        db.query(User)
+                        .filter(
+                            (func.lower(User.username) == m_username.lower())
+                            | (func.lower(User.email) == fallback_email.lower())
+                        )
+                        .first()
                     )
-                    try:
-                        user = User(**user_kwargs)
-                        db.add(user)
-                        db.commit()
-                    except Exception:
-                        db.rollback()
-                        from sqlalchemy import func
-                        max_user_id = db.query(func.coalesce(func.max(User.id), 0)).scalar() or 0
-                        user = User(id=max_user_id + 1, **user_kwargs)
-                        db.add(user)
-                        db.commit()
-                    db.refresh(user)
-                else:
-                    user.branch_id = branch.id
-                    user.full_name = m_info["name"].strip()
-                    user.username = m_username
-                    user.hashed_password = hashed_pwd
-                    if not user.email:
-                        user.email = fallback_email
-                    user.role = "MANAGER"
-                    user.is_active = True
-                    db.commit()
-                    db.refresh(user)
 
-                if not first_manager_id:
-                    first_manager_id = user.id
+                    if not user:
+                        user_kwargs = dict(
+                            branch_id=branch.id,
+                            username=m_username,
+                            email=fallback_email,
+                            full_name=m_info["name"].strip(),
+                            hashed_password=hashed_pwd,
+                            role="MANAGER",
+                            is_active=True,
+                        )
+                        try:
+                            user = User(**user_kwargs)
+                            db.add(user)
+                            db.commit()
+                        except Exception:
+                            db.rollback()
+                            _sync_postgres_sequences(db)
+                            max_user_id = db.query(func.coalesce(func.max(User.id), 0)).scalar() or 0
+                            user = User(id=max_user_id + 1, **user_kwargs)
+                            db.add(user)
+                            db.commit()
+                        db.refresh(user)
+                    else:
+                        user.branch_id = branch.id
+                        user.full_name = m_info["name"].strip()
+                        user.username = m_username
+                        user.hashed_password = hashed_pwd
+                        if not user.email:
+                            user.email = fallback_email
+                        user.role = "MANAGER"
+                        user.is_active = True
+                        db.commit()
+                        db.refresh(user)
+
+                    if not first_manager_id:
+                        first_manager_id = user.id
+                except Exception as mgr_err:
+                    db.rollback()
+                    logger.warning(f"Manager seed notice for {m_username}: {mgr_err}")
 
             for emp_item in employees_list:
                 emp_code = emp_item["code"].strip().upper()
@@ -293,34 +351,38 @@ def seed_database():
                 department = _department_for_designation(designation)
                 doj = _parse_doj(emp_item.get("doj", ""))
 
-                employee = _find_existing_employee(db, branch.id, emp_code, emp_name, legacy_prefix)
-                if not employee:
-                    employee = Employee(
-                        branch_id=branch.id,
-                        manager_id=first_manager_id,
-                        employee_code=emp_code,
-                        full_name=emp_name,
-                        phone="",
-                        email=None,
-                        designation=designation,
-                        department=department,
-                        date_of_joining=doj,
-                        status="active",
-                        is_outdoor_marketing_employee="MARKETING" in designation.upper(),
-                        notes=f"Staff member [{emp_code}] for {branch.name} showroom.",
-                    )
-                    db.add(employee)
-                    db.commit()
-                else:
-                    employee.branch_id = branch.id
-                    employee.employee_code = emp_code
-                    employee.full_name = emp_name
-                    employee.designation = designation
-                    employee.department = department
-                    employee.date_of_joining = doj
-                    if not employee.manager_id and first_manager_id:
-                        employee.manager_id = first_manager_id
-                    db.commit()
+                try:
+                    employee = _find_existing_employee(db, branch.id, emp_code, emp_name, legacy_prefix)
+                    if not employee:
+                        employee = Employee(
+                            branch_id=branch.id,
+                            manager_id=first_manager_id,
+                            employee_code=emp_code,
+                            full_name=emp_name,
+                            phone="",
+                            email=None,
+                            designation=designation,
+                            department=department,
+                            date_of_joining=doj,
+                            status="active",
+                            is_outdoor_marketing_employee="MARKETING" in designation.upper(),
+                            notes=f"Staff member [{emp_code}] for {branch.name} showroom.",
+                        )
+                        db.add(employee)
+                        db.commit()
+                    else:
+                        employee.branch_id = branch.id
+                        employee.employee_code = emp_code
+                        employee.full_name = emp_name
+                        employee.designation = designation
+                        employee.department = department
+                        employee.date_of_joining = doj
+                        if not employee.manager_id and first_manager_id:
+                            employee.manager_id = first_manager_id
+                        db.commit()
+                except Exception as emp_err:
+                    db.rollback()
+                    logger.warning(f"Employee seed notice for {emp_code} ({emp_name}): {emp_err}")
 
         # Convert any remaining legacy EMP-YEL-*/EMP-KOL-*/EMP-UDU-* rows to SIRI-* and keep non-manager staff active
         legacy_rows = db.query(Employee).filter(
@@ -329,18 +391,35 @@ def seed_database():
             | (Employee.employee_code.like("EMP-UDU-%"))
         ).all()
         for leg in legacy_rows:
-            m = re.search(r"(\d+)$", leg.employee_code or "")
-            candidate = f"SIRI-{int(m.group(1)):02d}" if m else f"SIRI-L{leg.id}"
-            exists = db.query(Employee).filter(
-                Employee.branch_id == leg.branch_id,
-                Employee.employee_code == candidate,
-                Employee.id != leg.id,
+            try:
+                m = re.search(r"(\d+)$", leg.employee_code or "")
+                candidate = f"SIRI-{int(m.group(1)):02d}" if m else f"SIRI-L{leg.id}"
+                exists = db.query(Employee).filter(
+                    Employee.branch_id == leg.branch_id,
+                    func.upper(Employee.employee_code) == candidate,
+                    Employee.id != leg.id,
+                ).first()
+                if exists:
+                    candidate = f"SIRI-L{leg.id}"
+                leg.employee_code = candidate
+                if "manager" not in (leg.designation or "").lower():
+                    leg.status = "active"
+                db.commit()
+            except Exception as leg_err:
+                db.rollback()
+                logger.warning(f"Legacy conversion notice for {leg.employee_code}: {leg_err}")
+
+        # Remove legacy manager row for SHIVAKUMAR1234 if present (moved to Sales Executive SIRI-080)
+        try:
+            legacy_shiva = db.query(User).filter(
+                User.username == "SHIVAKUMAR1234",
+                User.role == "MANAGER",
             ).first()
-            if exists:
-                candidate = f"SIRI-L{leg.id}"
-            leg.employee_code = candidate
-            if "manager" not in (leg.designation or "").lower():
-                leg.status = "active"
+            if legacy_shiva:
+                db.delete(legacy_shiva)
+                db.commit()
+        except Exception:
+            db.rollback()
 
         # Ensure converted old employees (non-manager) remain active in login list
         converted_old_codes = [

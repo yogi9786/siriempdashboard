@@ -97,6 +97,7 @@ def setup_test_db():
             (settings.KOLAR_MANAGER_1_NAME, settings.KOLAR_MANAGER_1_USERNAME, settings.KOLAR_MANAGER_1_PASSWORD),
             (settings.KOLAR_MANAGER_2_NAME, settings.KOLAR_MANAGER_2_USERNAME, settings.KOLAR_MANAGER_2_PASSWORD),
             (settings.KOLAR_MANAGER_3_NAME, settings.KOLAR_MANAGER_3_USERNAME, settings.KOLAR_MANAGER_3_PASSWORD),
+            (settings.KOLAR_MANAGER_4_NAME, settings.KOLAR_MANAGER_4_USERNAME, settings.KOLAR_MANAGER_4_PASSWORD),
         ]
         for name, uname, pwd in k_managers:
             u = User(
@@ -146,8 +147,7 @@ def setup_test_db():
             code_prefix = b_data.get("code_prefix", "")
 
             for emp_item in b_data.get("employees", []):
-                e_id = emp_item["id"]
-                e_code = f"{code_prefix}{e_id:03d}"
+                e_code = emp_item.get("code") or f"{code_prefix}{emp_item['id']:03d}"
                 emp = Employee(
                     branch_id=target_branch.id,
                     employee_code=e_code,
@@ -263,8 +263,8 @@ def employee_token(client) -> str:
         "/api/v1/auth/employee/login",
         json={
             "branch_code": "YELAHANKA",
-            "username": "EMP-YEL-008",
-            "password": "Shylaja@siri1234",
+            "username": "SIRI-021",
+            "password": "Suchithra@siri1234",
         },
     )
     assert response.status_code == 200, response.text

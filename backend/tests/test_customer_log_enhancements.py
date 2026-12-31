@@ -190,7 +190,7 @@ def test_hr_reports_leave_approval_note_and_password_change(client, hr_auth_head
     # Create a SchemeRecord row directly so the schemes-report loop over SchemeRecord rows is exercised
     db = next(app.dependency_overrides[get_db]())
     try:
-        emp = db.query(Employee).filter(Employee.employee_code == "EMP-YEL-008").first()
+        emp = db.query(Employee).filter(Employee.employee_code == "SIRI-021").first()
         assert emp is not None
         db.add(
             SchemeRecord(

@@ -5,7 +5,6 @@ import {
   UserPlus,
   Search,
   Filter,
-  Trash2,
   Edit2,
   Compass,
   ArrowRight,
@@ -21,7 +20,6 @@ import { Button } from '../../../components/shared/ui/Button';
 import { Badge } from '../../../components/shared/ui/Badge';
 import { EmptyState } from '../../../components/shared/ui/EmptyState';
 import { LoadingSpinner } from '../../../components/shared/ui/LoadingSpinner';
-import { ConfirmDialog } from '../../../components/shared/ui/ConfirmDialog';
 import { useToast } from '../../../context/ToastContext';
 import { useAuth } from '../../../context/AuthContext';
 import { Employee } from '../../../types';
@@ -42,10 +40,8 @@ export const EmployeeListPage: React.FC = () => {
   const [departmentFilter, setDepartmentFilter] = useState<string>('all');
   const [outdoorFilter, setOutdoorFilter] = useState<string>('all');
 
-  // Edit and Delete State
+  // Edit State
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Employee | null>(null);
-  const [isDeleting, setIsDeleting] = useState<boolean>(false);
 
   const fetchEmployees = async () => {
     setIsLoading(true);
@@ -65,18 +61,15 @@ export const EmployeeListPage: React.FC = () => {
     fetchEmployees();
   }, []);
 
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setIsDeleting(true);
+  const handleStatusChange = async (emp: Employee, newStatus: string) => {
     try {
-      await api.delete(`/api/v1/employees/${deleteTarget.id}`);
-      success(`Employee ${deleteTarget.full_name} removed.`);
-      setDeleteTarget(null);
-      fetchEmployees();
+      await api.put(`/api/v1/employees/${emp.id}`, { status: newStatus });
+      success(`${emp.full_name} marked as ${newStatus}.`);
+      setEmployees((prev) =>
+        prev.map((item) => (item.id === emp.id ? { ...item, status: newStatus as 'active' | 'inactive' } : item))
+      );
     } catch (err: any) {
-      toastError(err.response?.data?.detail || 'Failed to delete employee.');
-    } finally {
-      setIsDeleting(false);
+      toastError(err.response?.data?.detail || 'Failed to update employee status.');
     }
   };
 
@@ -375,14 +368,19 @@ export const EmployeeListPage: React.FC = () => {
                           )}
                         </div>
                       </td>
-                      <td className="px-5 py-4">
-                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                          emp.status === 'active'
-                            ? 'bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]'
-                            : 'bg-[#FAF8F3] text-[#8A8479] border border-[#E4DFD4]'
-                        }`}>
-                          {emp.status === 'active' ? 'Active' : 'Inactive'}
-                        </span>
+                      <td className="px-5 py-4" onClick={(e) => e.stopPropagation()}>
+                        <select
+                          value={emp.status || 'active'}
+                          onChange={(e) => handleStatusChange(emp, e.target.value)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer focus:outline-none ${
+                            emp.status === 'active'
+                              ? 'bg-[#E8F4EE] text-[#21845F] border-[#C5E3D5]'
+                              : 'bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]'
+                          }`}
+                        >
+                          <option value="active">Active</option>
+                          <option value="inactive">Inactive</option>
+                        </select>
                       </td>
                       <td className="px-5 py-4 text-right">
                         <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
@@ -399,13 +397,6 @@ export const EmployeeListPage: React.FC = () => {
                             className="p-1.5 text-[#8A8479] hover:text-[#536B8A] hover:bg-[#EDF2F7] rounded-lg transition-colors cursor-pointer"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => setDeleteTarget(emp)}
-                            title="Delete Employee"
-                            className="p-1.5 text-[#8A8479] hover:text-[#A94A4A] hover:bg-[#F9EAEA] rounded-lg transition-colors cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>
@@ -429,20 +420,6 @@ export const EmployeeListPage: React.FC = () => {
         onClose={() => setEditingEmployee(null)}
         onSuccess={fetchEmployees}
         employeeToEdit={editingEmployee}
-      />
-
-      {/* Delete Confirmation */}
-      <ConfirmDialog
-        isOpen={!!deleteTarget}
-        title="Remove Showroom Employee"
-        message={`Are you sure you want to delete ${deleteTarget?.full_name} (${deleteTarget?.employee_code})? All associated customer logs will be unassigned.`}
-        confirmText="Delete Employee"
-        cancelText="Cancel"
-        variant="danger"
-        requiredInput="delete"
-        isLoading={isDeleting}
-        onConfirm={handleDelete}
-        onClose={() => setDeleteTarget(null)}
       />
     </div>
   );

@@ -14,8 +14,8 @@ def test_emp_01_login_and_profile(client, employee_auth_headers):
     res = client.get("/api/v1/auth/employee/me", headers=employee_auth_headers)
     assert res.status_code == 200, res.text
     data = res.json()
-    assert data["employee_code"] == "EMP-YEL-008"
-    assert data["full_name"] == "SHYLAJA B N"
+    assert data["employee_code"] == "SIRI-021"
+    assert data["full_name"] == "SUCHITHRA"
     assert data["branch_code"] == "YELAHANKA"
 
 
@@ -29,7 +29,7 @@ def test_emp_02_dashboard_kpis(client, employee_auth_headers):
     assert "approved_customer_activities" in data
     assert "total_calls" in data
     assert "total_points" in data
-    assert data["employee_code"] == "EMP-YEL-008"
+    assert data["employee_code"] == "SIRI-021"
 
 
 def test_emp_03_customer_crud_workflow(client, employee_auth_headers):
@@ -455,9 +455,9 @@ def test_hr_04_employee_crud_workflow(client, hr_auth_headers):
 
 def test_hr_05_payslip_cross_role_lifecycle(client, hr_auth_headers, employee_auth_headers):
     """HR issues salary payslip -> Employee views it -> HR edits -> Employee sees update -> HR deletes -> Gone."""
-    # 1. HR issues payslip for employee SHYLAJA B N (id from roster)
+    # 1. HR issues payslip for employee SUCHITHRA (id from roster)
     emps = client.get("/api/v1/hr/employees?branch_code=YELAHANKA", headers=hr_auth_headers).json()
-    shylaja = next(e for e in emps if e["employee_code"] == "EMP-YEL-008")
+    shylaja = next(e for e in emps if e["employee_code"] == "SIRI-021")
 
     issue_payload = {
         "employee_id": shylaja["id"],

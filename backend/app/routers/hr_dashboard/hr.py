@@ -17,6 +17,7 @@ from backend.app.models.shared.employee import Employee
 from backend.app.models.shared.activity import CustomerActivity
 from backend.app.models.hr_dashboard.hr import EmployeePaySlip, EmployeeLeaveRequest
 from backend.app.dependencies.auth import get_current_hr
+from backend.app.helpers.employee_sync import sync_employee_updates
 
 router = APIRouter(prefix="/api/v1/hr", tags=["HR Portal"])
 
@@ -257,11 +258,7 @@ def create_hr_employee(
         raise HTTPException(status_code=400, detail="Employee full name is required.")
 
     if not emp_code:
-        # Generate code based on branch
-        branch = db.query(Branch).filter(Branch.id == branch_id).first()
-        prefix = (branch.code[:3] if branch else "YEL").upper()
-        count = db.query(Employee).filter(Employee.branch_id == branch_id).count() + 1
-        emp_code = f"EMP-{prefix}-{count:03d}"
+        raise HTTPException(status_code=400, detail="Employee code is required.")
 
     # Check duplicate
     existing = db.query(Employee).filter(
@@ -299,6 +296,7 @@ def create_hr_employee(
     db.add(new_emp)
     commit_or_rollback(db, "Failed to create employee.")
     db.refresh(new_emp)
+    sync_employee_updates(db, new_emp)
 
     return {
         "id": new_emp.id,
@@ -306,6 +304,105 @@ def create_hr_employee(
         "employee_code": new_emp.employee_code,
         "full_name": new_emp.full_name,
         "message": f"Employee {new_emp.full_name} ({new_emp.employee_code}) added successfully.",
+    }
+
+
+@router.post("/managers", status_code=status.HTTP_201_CREATED, summary="Add new manager via HR")
+def create_hr_manager(
+    payload: dict = Body(...),
+    db: Session = Depends(get_db),
+    current_hr: User = Depends(get_current_hr),
+):
+    branch_id = payload.get("branch_id")
+    if not branch_id:
+        branch_code = payload.get("branch_code")
+        if branch_code:
+            branch = db.query(Branch).filter(func.upper(Branch.code) == branch_code.strip().upper()).first()
+            if branch:
+                branch_id = branch.id
+    if not branch_id:
+        default_b = db.query(Branch).first()
+        branch_id = default_b.id if default_b else 1
+
+    full_name = (payload.get("full_name") or "").strip()
+    username = (payload.get("username") or "").strip()
+    raw_pwd = (payload.get("password") or "").strip()
+    emp_code = (payload.get("employee_code") or "").strip().upper()
+    designation = (payload.get("designation") or "FLOOR MANAGER").strip()
+    notes = (payload.get("notes") or "").strip()
+
+    if not full_name:
+        raise HTTPException(status_code=400, detail="Manager full name is required.")
+    if not username:
+        raise HTTPException(status_code=400, detail="Manager login username is required.")
+    if not raw_pwd or len(raw_pwd) < 6:
+        raise HTTPException(status_code=400, detail="Manager password must be at least 6 characters.")
+
+    existing_user = db.query(User).filter(func.upper(User.username) == username.upper()).first()
+    if existing_user:
+        raise HTTPException(status_code=400, detail=f"Username '{username}' already exists.")
+
+    if not emp_code:
+        raise HTTPException(status_code=400, detail="Employee code is required.")
+
+    existing_emp = db.query(Employee).filter(
+        Employee.branch_id == branch_id,
+        func.upper(Employee.employee_code) == emp_code,
+    ).first()
+    if existing_emp:
+        raise HTTPException(status_code=400, detail=f"Employee code '{emp_code}' already exists in this branch.")
+
+    doj_str = payload.get("date_of_joining")
+    doj = date.today()
+    if doj_str:
+        try:
+            doj = datetime.strptime(doj_str[:10], "%Y-%m-%d").date()
+        except Exception:
+            pass
+
+    email_val = (payload.get("email") or "").strip() or f"{username.lower()}@sirisamruddhigold.com"
+    pwd_hash = get_password_hash(raw_pwd)
+
+    new_user = User(
+        username=username,
+        email=email_val,
+        full_name=full_name,
+        role="MANAGER",
+        branch_id=branch_id,
+        hashed_password=pwd_hash,
+        is_active=True,
+    )
+    db.add(new_user)
+
+    new_emp = Employee(
+        branch_id=branch_id,
+        employee_code=emp_code,
+        full_name=full_name,
+        phone=(payload.get("phone") or "").strip(),
+        email=(payload.get("email") or "").strip() or None,
+        hashed_password=pwd_hash,
+        designation=designation,
+        department="Management",
+        date_of_joining=doj,
+        status="active",
+        notes=notes,
+    )
+    db.add(new_emp)
+    commit_or_rollback(db, "Failed to create manager.")
+    db.refresh(new_user)
+    db.refresh(new_emp)
+    sync_employee_updates(db, new_emp)
+
+    return {
+        "id": new_user.id,
+        "employee_id": new_emp.id,
+        "employee_code": new_emp.employee_code,
+        "username": new_user.username,
+        "full_name": new_user.full_name,
+        "branch_id": new_user.branch_id,
+        "designation": new_emp.designation,
+        "notes": new_emp.notes,
+        "message": f"Manager {new_user.full_name} ({new_user.username}) added successfully.",
     }
 
 
@@ -319,12 +416,42 @@ def get_hr_me(
         "id": current_hr.id,
         "username": current_hr.username,
         "full_name": current_hr.full_name,
-        "email": current_hr.email or f"{current_hr.username.lower()}@sirisamruddhigold.com",
+        "email": current_hr.email or "",
+        "email_verified": bool(getattr(current_hr, "email_verified", False)),
         "role": "HR",
         "branch_id": current_hr.branch_id or 1,
         "branch_code": branch.code if branch else "ALL",
         "branch_name": branch.name if branch else "All Showrooms",
         "is_active": True,
+        "created_at": current_hr.created_at.isoformat() if getattr(current_hr, "created_at", None) else None,
+    }
+
+
+@router.put("/me", summary="Update current logged in HR profile")
+def update_hr_me(
+    payload: dict = Body(...),
+    db: Session = Depends(get_db),
+    current_hr: User = Depends(get_current_hr),
+):
+    full_name = (payload.get("full_name") or "").strip()
+    if not full_name:
+        raise HTTPException(status_code=400, detail="Full name is required.")
+    current_hr.full_name = full_name
+    commit_or_rollback(db, "Failed to update HR profile.")
+    db.refresh(current_hr)
+    branch = db.query(Branch).filter(Branch.id == current_hr.branch_id).first() if current_hr.branch_id else None
+    return {
+        "id": current_hr.id,
+        "username": current_hr.username,
+        "full_name": current_hr.full_name,
+        "email": current_hr.email or "",
+        "email_verified": bool(getattr(current_hr, "email_verified", False)),
+        "role": "HR",
+        "branch_id": current_hr.branch_id or 1,
+        "branch_code": branch.code if branch else "ALL",
+        "branch_name": branch.name if branch else "All Showrooms",
+        "is_active": True,
+        "message": "HR profile updated successfully.",
     }
 
 
@@ -337,6 +464,9 @@ def get_hr_employee_overview(
     emp = db.query(Employee).filter(Employee.id == employee_id).first()
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found.")
+
+    prev_branch_id = emp.branch_id
+    prev_full_name = emp.full_name
 
     branch = db.query(Branch).filter(Branch.id == emp.branch_id).first()
 
@@ -437,6 +567,9 @@ def update_hr_employee(
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found.")
 
+    prev_branch_id = emp.branch_id
+    prev_full_name = emp.full_name
+
     if "full_name" in payload and payload["full_name"]:
         emp.full_name = str(payload["full_name"]).strip()
 
@@ -488,6 +621,7 @@ def update_hr_employee(
 
     commit_or_rollback(db, "Failed to update employee.")
     db.refresh(emp)
+    sync_employee_updates(db, emp, prev_branch_id=prev_branch_id, prev_full_name=prev_full_name)
 
     return {
         "id": emp.id,
@@ -509,6 +643,9 @@ def delete_hr_employee(
     emp = db.query(Employee).filter(Employee.id == employee_id).first()
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found.")
+
+    prev_branch_id = emp.branch_id
+    prev_full_name = emp.full_name
 
     emp_name = emp.full_name
     emp_code = emp.employee_code
@@ -886,6 +1023,9 @@ def create_hr_payslip(
     emp = db.query(Employee).filter(Employee.id == employee_id).first()
     if not emp:
         raise HTTPException(status_code=404, detail="Employee not found.")
+
+    prev_branch_id = emp.branch_id
+    prev_full_name = emp.full_name
 
     amount = float(payload.get("amount") or 0.0)
     notes = (payload.get("notes") or "").strip()

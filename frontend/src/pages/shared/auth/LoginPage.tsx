@@ -19,87 +19,6 @@ import { Branch, ManagerPublicOption, EmployeePublicOption, HrPublicOption } fro
 import api from '../../../api/client';
 import logoImg from '../../../assets/siri samruddhi logo.png';
 
-// Safe merger ensuring all showroom roster members (e.g. GAGAN) are always in dropdown
-const mergeWithFallback = (branchCode: string, serverList: EmployeePublicOption[]): EmployeePublicOption[] => {
-  const fallback = SHOWROOM_EMPLOYEES_FALLBACK[branchCode.toUpperCase()] || [];
-  const existingCodes = new Set((serverList || []).map((e) => (e.employee_code || '').trim().toUpperCase()));
-  const existingNames = new Set((serverList || []).map((e) => (e.full_name || '').trim().toUpperCase()));
-  const missing = fallback.filter(
-    (f) =>
-      !existingCodes.has((f.employee_code || '').trim().toUpperCase()) &&
-      !existingNames.has((f.full_name || '').trim().toUpperCase())
-  );
-  return [...(serverList || []), ...missing].sort((a, b) => a.full_name.localeCompare(b.full_name));
-};
-
-// Complete showroom employee directory for instant zero-latency autofetch
-const SHOWROOM_EMPLOYEES_FALLBACK: Record<string, EmployeePublicOption[]> = {
-  YELAHANKA: [
-    { id: 214, employee_code: 'EMP-YEL-214', full_name: 'GAGAN', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 94, employee_code: 'EMP-YEL-094', full_name: 'BHEEMAMMA', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 8, employee_code: 'EMP-YEL-008', full_name: 'SHYLAJA B N', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 22, employee_code: 'EMP-YEL-022', full_name: 'SATISH ARKSALI', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 25, employee_code: 'EMP-YEL-025', full_name: 'SANNIRAMMA', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 54, employee_code: 'EMP-YEL-054', full_name: 'NANDINI BASAVARAJ', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 61, employee_code: 'EMP-YEL-061', full_name: 'KANTHARAJU', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 68, employee_code: 'EMP-YEL-068', full_name: 'TULASI', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 107, employee_code: 'EMP-YEL-107', full_name: 'SUNIL', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 110, employee_code: 'EMP-YEL-110', full_name: 'CHITHRA B', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 43, employee_code: 'EMP-YEL-043', full_name: 'PRASAD H R', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 116, employee_code: 'EMP-YEL-116', full_name: 'YOGANANDAN S P', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 132, employee_code: 'EMP-YEL-132', full_name: 'THEJU', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 178, employee_code: 'EMP-YEL-178', full_name: 'S GOPI', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 179, employee_code: 'EMP-YEL-179', full_name: 'DEVARAJU', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 183, employee_code: 'EMP-YEL-183', full_name: 'HARIPRIYA P V', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 200, employee_code: 'EMP-YEL-200', full_name: 'SINCHANA S', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 201, employee_code: 'EMP-YEL-201', full_name: 'SHWETHA M V', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 202, employee_code: 'EMP-YEL-202', full_name: 'VIDYASHREE', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 203, employee_code: 'EMP-YEL-203', full_name: 'SINCHANA P', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 204, employee_code: 'EMP-YEL-204', full_name: 'NAGINDRAPPA', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 211, employee_code: 'EMP-YEL-211', full_name: 'MADHU', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 213, employee_code: 'EMP-YEL-213', full_name: 'MAHESWHARI', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 21, employee_code: 'EMP-YEL-021', full_name: 'SUCHITHRA', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 216, employee_code: 'EMP-YEL-216', full_name: 'SANGEETHA M', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-    { id: 5, employee_code: 'EMP-YEL-005', full_name: 'THAGGELLAPPA', designation: 'Sales Executive', branch_id: 1, branch_code: 'YELAHANKA' },
-  ],
-  KOLAR: [
-    { id: 82, employee_code: 'EMP-KOL-082', full_name: 'DIVAKARA N', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },
-    { id: 84, employee_code: 'EMP-KOL-084', full_name: 'MANJUNATHA M M', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },
-    { id: 85, employee_code: 'EMP-KOL-085', full_name: 'KIRAN KUMAR S', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },
-    { id: 90, employee_code: 'EMP-KOL-090', full_name: 'SHASHANKA N', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },
-    { id: 72, employee_code: 'EMP-KOL-072', full_name: 'SANDEEP S', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },
-    { id: 182, employee_code: 'EMP-KOL-182', full_name: 'N LEELAVATHI', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },
-    { id: 191, employee_code: 'EMP-KOL-191', full_name: 'KALPANA', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },
-    { id: 198, employee_code: 'EMP-KOL-198', full_name: 'PUNITRAJKUMAR R', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },
-    { id: 199, employee_code: 'EMP-KOL-199', full_name: 'SWATHI V', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },
-    { id: 208, employee_code: 'EMP-KOL-208', full_name: 'GAJENDRA S', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },
-    { id: 209, employee_code: 'EMP-KOL-209', full_name: 'H MAHESH KUMAR', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },
-    { id: 80, employee_code: 'EMP-KOL-080', full_name: 'SHIVAKUMAR M K', designation: 'Sales Executive', branch_id: 2, branch_code: 'KOLAR' },
-  ],
-  UDUPI: [
-    { id: 118, employee_code: 'EMP-UDU-118', full_name: 'ASHWINI KUMARI N', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 140, employee_code: 'EMP-UDU-140', full_name: 'RAKSHITH AMIN', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 141, employee_code: 'EMP-UDU-141', full_name: 'KIRAN KUMAR', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 143, employee_code: 'EMP-UDU-143', full_name: 'CHAITHRA', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 144, employee_code: 'EMP-UDU-144', full_name: 'SANDHYA', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 147, employee_code: 'EMP-UDU-147', full_name: 'BHAGYA B R', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 148, employee_code: 'EMP-UDU-148', full_name: 'AKSHAYA', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 150, employee_code: 'EMP-UDU-150', full_name: 'VENKATESHA', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 151, employee_code: 'EMP-UDU-151', full_name: 'SANDESH KINI', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 152, employee_code: 'EMP-UDU-152', full_name: 'SWETHA R', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 154, employee_code: 'EMP-UDU-154', full_name: 'KAVYA H R', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 155, employee_code: 'EMP-UDU-155', full_name: 'GAYATHRI', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 158, employee_code: 'EMP-UDU-158', full_name: 'MANOJ IRANNA', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 160, employee_code: 'EMP-UDU-160', full_name: 'LAVISHA', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 163, employee_code: 'EMP-UDU-163', full_name: 'NISARGA ULLAS KHARVI', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 165, employee_code: 'EMP-UDU-165', full_name: 'KAVYASHRI N', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 167, employee_code: 'EMP-UDU-167', full_name: 'PRABHAKARA K', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 186, employee_code: 'EMP-UDU-186', full_name: 'NIKIL', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 189, employee_code: 'EMP-UDU-189', full_name: 'DILEEP', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-    { id: 210, employee_code: 'EMP-UDU-210', full_name: 'RAGHAVENDRA S', designation: 'Sales Executive', branch_id: 3, branch_code: 'UDUPI' },
-  ],
-};
-
 export const LoginPage: React.FC = () => {
   const { login, loginEmployee, isAuthenticated, isEmployee, isHR, isSuperAdmin } = useAuth();
   const { success, error: toastError } = useToast();
@@ -173,14 +92,11 @@ export const LoginPage: React.FC = () => {
           setSelectedManagerUsername(defaultBranch.managers[0].username);
         }
 
-        // Autofetch and set employees with fallback merge (guarantees GAGAN is always present)
-        const rawEmps = defaultBranch.employees && defaultBranch.employees.length > 0
-          ? defaultBranch.employees
-          : (SHOWROOM_EMPLOYEES_FALLBACK[defaultBranch.code.toUpperCase()] || []);
-        const mergedEmps = mergeWithFallback(defaultBranch.code, rawEmps);
-        setEmployees(mergedEmps);
-        if (mergedEmps.length > 0) {
-          setSelectedEmployeeUsername(mergedEmps[0].employee_code);
+        // Autofetch and set employees directly from live backend
+        const liveEmps = defaultBranch.employees || [];
+        setEmployees(liveEmps);
+        if (liveEmps.length > 0) {
+          setSelectedEmployeeUsername(liveEmps[0].employee_code);
         }
 
         // Live sync employees in background
@@ -188,12 +104,8 @@ export const LoginPage: React.FC = () => {
       }
     } catch (err) {
       console.error('Failed to load branches from backend:', err);
-      // Fallback branches
-      const fallback = SHOWROOM_EMPLOYEES_FALLBACK[selectedBranchCode] || [];
-      setEmployees(fallback);
-      if (fallback.length > 0) {
-        setSelectedEmployeeUsername(fallback[0].employee_code);
-      }
+      setEmployees([]);
+      setSelectedEmployeeUsername('');
     } finally {
       setIsFetchingData(false);
     }
@@ -203,27 +115,19 @@ export const LoginPage: React.FC = () => {
     const cleanCode = branchCode.toUpperCase();
     try {
       const res = await api.get<EmployeePublicOption[]>(`/api/v1/auth/branches/${cleanCode}/employees`);
-      const salesEmployees = (res.data || []).filter(
-        (emp) => !emp.designation?.toLowerCase().includes('manager')
-      );
-      const mergedEmps = mergeWithFallback(cleanCode, salesEmployees);
-      if (mergedEmps.length > 0) {
-        setEmployees(mergedEmps);
+      const salesEmployees = res.data || [];
+      setEmployees(salesEmployees);
+      if (salesEmployees.length > 0) {
         setSelectedEmployeeUsername((curr) => {
-          const exists = mergedEmps.some((e) => e.employee_code === curr);
-          return exists ? curr : mergedEmps[0].employee_code;
+          const exists = salesEmployees.some((e) => e.employee_code === curr);
+          return exists ? curr : salesEmployees[0].employee_code;
         });
+      } else {
+        setSelectedEmployeeUsername('');
       }
     } catch (err) {
-      // Smooth autofetch from showroom roster fallback
-      const fallback = SHOWROOM_EMPLOYEES_FALLBACK[cleanCode] || [];
-      setEmployees(fallback);
-      if (fallback.length > 0) {
-        setSelectedEmployeeUsername((curr) => {
-          const exists = fallback.some((e) => e.employee_code === curr);
-          return exists ? curr : fallback[0].employee_code;
-        });
-      }
+      setEmployees([]);
+      setSelectedEmployeeUsername('');
     }
   };
   const fetchHrAccounts = async () => {
@@ -262,14 +166,11 @@ export const LoginPage: React.FC = () => {
       setSelectedManagerUsername('');
     }
 
-    // Autofetch employees immediately for selected branch with fallback merge
-    const rawBranchEmps = targetBranch?.employees && targetBranch.employees.length > 0
-      ? targetBranch.employees
-      : (SHOWROOM_EMPLOYEES_FALLBACK[cleanCode] || []);
-    const mergedBranchEmps = mergeWithFallback(cleanCode, rawBranchEmps);
-    setEmployees(mergedBranchEmps);
-    if (mergedBranchEmps.length > 0) {
-      setSelectedEmployeeUsername(mergedBranchEmps[0].employee_code);
+    // Autofetch employees immediately for selected branch from live backend
+    const liveBranchEmps = targetBranch?.employees || [];
+    setEmployees(liveBranchEmps);
+    if (liveBranchEmps.length > 0) {
+      setSelectedEmployeeUsername(liveBranchEmps[0].employee_code);
     } else {
       setSelectedEmployeeUsername('');
     }

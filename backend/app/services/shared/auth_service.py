@@ -52,6 +52,7 @@ def get_env_manager_by_username(username: str) -> Optional[dict]:
         {"branch_code": "KOLAR", "branch_name": "Kolar", "username": settings.KOLAR_MANAGER_1_USERNAME, "password": settings.KOLAR_MANAGER_1_PASSWORD, "full_name": settings.KOLAR_MANAGER_1_NAME},
         {"branch_code": "KOLAR", "branch_name": "Kolar", "username": settings.KOLAR_MANAGER_2_USERNAME, "password": settings.KOLAR_MANAGER_2_PASSWORD, "full_name": settings.KOLAR_MANAGER_2_NAME},
         {"branch_code": "KOLAR", "branch_name": "Kolar", "username": settings.KOLAR_MANAGER_3_USERNAME, "password": settings.KOLAR_MANAGER_3_PASSWORD, "full_name": settings.KOLAR_MANAGER_3_NAME},
+        {"branch_code": "KOLAR", "branch_name": "Kolar", "username": settings.KOLAR_MANAGER_4_USERNAME, "password": settings.KOLAR_MANAGER_4_PASSWORD, "full_name": settings.KOLAR_MANAGER_4_NAME},
         # Udupi
         {"branch_code": "UDUPI", "branch_name": "Udupi", "username": settings.UDUPI_MANAGER_1_USERNAME, "password": settings.UDUPI_MANAGER_1_PASSWORD, "full_name": settings.UDUPI_MANAGER_1_NAME},
         {"branch_code": "UDUPI", "branch_name": "Udupi", "username": settings.UDUPI_MANAGER_2_USERNAME, "password": settings.UDUPI_MANAGER_2_PASSWORD, "full_name": settings.UDUPI_MANAGER_2_NAME},
@@ -198,6 +199,19 @@ def sync_managers_from_env(db: Session):
     except Exception:
         db.rollback()
 
+    # 1b. Demote legacy SHIVAKUMAR1234 manager User row if present (moved to Sales Executive)
+    try:
+        legacy_shiva_mgr = (
+            db.query(User)
+            .filter(User.username == "SHIVAKUMAR1234", User.role == "MANAGER")
+            .first()
+        )
+        if legacy_shiva_mgr:
+            db.delete(legacy_shiva_mgr)
+            db.commit()
+    except Exception:
+        db.rollback()
+
     # 2. Sync Showroom Branch Managers
     branches_config = [
         {
@@ -221,6 +235,7 @@ def sync_managers_from_env(db: Session):
                 (settings.KOLAR_MANAGER_1_NAME, settings.KOLAR_MANAGER_1_USERNAME, settings.KOLAR_MANAGER_1_PASSWORD),
                 (settings.KOLAR_MANAGER_2_NAME, settings.KOLAR_MANAGER_2_USERNAME, settings.KOLAR_MANAGER_2_PASSWORD),
                 (settings.KOLAR_MANAGER_3_NAME, settings.KOLAR_MANAGER_3_USERNAME, settings.KOLAR_MANAGER_3_PASSWORD),
+                (settings.KOLAR_MANAGER_4_NAME, settings.KOLAR_MANAGER_4_USERNAME, settings.KOLAR_MANAGER_4_PASSWORD),
             ],
         },
         {
@@ -622,13 +637,19 @@ class AuthService:
         if not emp and username_cleaned.isdigit():
             emp = emp_query.filter(Employee.id == int(username_cleaned)).first()
         if not emp:
-            # Extract digits if username has embedded ID (e.g. TULASI68 or EMP-YEL-068)
+            # Extract trailing digits if username has legacy EMP-* or embedded ID (e.g. EMP-YEL-021, SUCHITHRA21)
             digits = "".join(c for c in username_cleaned if c.isdigit())
             if digits:
-                try:
-                    emp = emp_query.filter(Employee.id == int(digits)).first()
-                except Exception:
-                    pass
+                num = int(digits)
+                for candidate_code in (f"SIRI-{num}", f"SIRI-{num:02d}", f"SIRI-{num:03d}", f"SIRI-{num:04d}"):
+                    emp = emp_query.filter(func.upper(Employee.employee_code) == candidate_code).first()
+                    if emp:
+                        break
+                if not emp:
+                    try:
+                        emp = emp_query.filter(Employee.id == num).first()
+                    except Exception:
+                        pass
         if not emp:
             # Fallback across all active employees in DB
             emp = self.db.query(Employee).filter(
@@ -638,32 +659,39 @@ class AuthService:
             if not emp:
                 digits = "".join(c for c in username_cleaned if c.isdigit())
                 if digits:
-                    try:
+                    num = int(digits)
+                    for candidate_code in (f"SIRI-{num}", f"SIRI-{num:02d}", f"SIRI-{num:03d}", f"SIRI-{num:04d}"):
                         emp = self.db.query(Employee).filter(
-                            Employee.id == int(digits),
-                            func.coalesce(func.lower(Employee.status), "active") == "active"
+                            func.upper(Employee.employee_code) == candidate_code,
+                            func.coalesce(func.lower(Employee.status), "active") == "active",
                         ).first()
-                    except Exception:
-                        pass
+                        if emp:
+                            break
+                    if not emp:
+                        try:
+                            emp = self.db.query(Employee).filter(
+                                Employee.id == num,
+                                func.coalesce(func.lower(Employee.status), "active") == "active"
+                            ).first()
+                        except Exception:
+                            pass
 
-        # Self-healing: If employee record is missing in DB, auto-provision from verified 62 showroom roster
+        # Self-healing: If employee record is missing in DB, auto-provision from verified SIRI-* roster
         if not emp:
-            from backend.app.seed.seed_data import BRANCHES_DATA
+            from backend.app.seed.seed_data import BRANCHES_DATA, _department_for_designation
             digits = "".join(c for c in username_cleaned if c.isdigit())
             matched_roster_emp = None
             matched_branch_code = login_data.branch_code or "YELAHANKA"
-            code_prefix_used = "EMP-YEL-"
 
             for b_data in BRANCHES_DATA:
-                c_pref = b_data.get("code_prefix", "")
                 for e_item in b_data.get("employees", []):
-                    e_code = f"{c_pref}{e_item['id']:03d}".lower()
+                    e_code = e_item["code"].strip().lower()
                     e_name = e_item["name"].strip().lower()
+                    e_digits = "".join(c for c in e_code if c.isdigit())
                     u_clean = username_cleaned.lower()
-                    if u_clean in [e_code, e_name, str(e_item["id"])] or (digits and digits == str(e_item["id"])):
+                    if u_clean in [e_code, e_name] or (digits and e_digits and int(digits) == int(e_digits)):
                         matched_roster_emp = e_item
                         matched_branch_code = b_data["code"]
-                        code_prefix_used = c_pref
                         break
                 if matched_roster_emp:
                     break
@@ -671,20 +699,19 @@ class AuthService:
             if matched_roster_emp:
                 try:
                     b_rec = self.db.query(Branch).filter(Branch.code == matched_branch_code.upper()).first()
-                    e_id = matched_roster_emp["id"]
-                    e_code = f"{code_prefix_used}{e_id:03d}"
+                    e_code = matched_roster_emp["code"].strip().upper()
+                    desig = matched_roster_emp.get("designation", "Sales Executive")
                     emp = Employee(
-                        id=e_id,
                         branch_id=b_rec.id if b_rec else 1,
                         employee_code=e_code,
                         full_name=matched_roster_emp["name"].strip(),
                         phone="",
                         email=None,
-                        designation=matched_roster_emp.get("designation", "Sales Executive"),
-                        department=matched_roster_emp.get("department", "Sales & Showroom Operations"),
+                        designation=desig,
+                        department=_department_for_designation(desig),
                         date_of_joining=date.today(),
                         status="active",
-                        is_outdoor_marketing_employee=False,
+                        is_outdoor_marketing_employee="MARKETING" in desig.upper(),
                         notes=f"Auto-provisioned verified employee {e_code}",
                     )
                     self.db.add(emp)
@@ -703,21 +730,26 @@ class AuthService:
                 detail=f"Employee '{username_cleaned}' not found in the selected branch.",
             )
 
-        # STRICT ISOLATION: Showroom Managers must NOT log in through the Employee portal
-        if "manager" in (emp.designation or "").lower():
+        # STRICT ISOLATION: Showroom Managers (with Manager User accounts) and HR must NOT log in via Employee portal
+        desig_low = (emp.designation or "").lower()
+        if "human resource" in desig_low or desig_low.strip() in ("hr", "hr manager"):
             record_failed_login(client_key)
             record_failed_login(user_key)
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Showroom Managers cannot log in via the Employee portal. Please use the Showroom Manager login tab.",
+                detail="HR accounts cannot log in via the Employee portal. Please use the HR Admin login tab.",
             )
 
         is_manager_user = self.db.query(User).filter(
             User.branch_id == emp.branch_id,
             User.role == "MANAGER",
-            func.lower(User.username) == username_cleaned.lower(),
+            User.is_active == True,
+            (
+                (func.lower(User.username) == username_cleaned.lower())
+                | (func.lower(User.full_name) == (emp.full_name or "").strip().lower())
+            ),
         ).first()
-        if is_manager_user:
+        if is_manager_user and ("manager" in desig_low or (is_manager_user.username or "").strip().lower() == username_cleaned.lower()):
             record_failed_login(client_key)
             record_failed_login(user_key)
             raise HTTPException(

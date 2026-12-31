@@ -6,6 +6,7 @@ import { Input } from '../../../components/shared/ui/Input';
 import { Select } from '../../../components/shared/ui/Select';
 import { useToast } from '../../../context/ToastContext';
 import { useAuth } from '../../../context/AuthContext';
+import { DesignationSelect } from '../../../components/shared/DesignationSelect';
 import api from '../../../api/client';
 
 export const EmployeeAddPage: React.FC = () => {
@@ -18,7 +19,7 @@ export const EmployeeAddPage: React.FC = () => {
     employee_code: '',
     phone: '',
     email: '',
-    designation: 'Sales Executive',
+    designation: 'SALES EXECUTIVE',
     department: 'Sales Department',
     date_of_joining: new Date().toISOString().split('T')[0],
     status: 'active',
@@ -54,6 +55,10 @@ export const EmployeeAddPage: React.FC = () => {
     e.preventDefault();
     if (!formData.full_name.trim()) {
       setErrorMessage('Please enter the employee full name.');
+      return;
+    }
+    if (!formData.employee_code.trim()) {
+      setErrorMessage('Please enter the employee ID code.');
       return;
     }
 
@@ -140,11 +145,12 @@ export const EmployeeAddPage: React.FC = () => {
             />
 
             <Input
-              label="Employee ID Code (Optional)"
+              label="Employee ID Code *"
               name="employee_code"
               value={formData.employee_code}
-              onChange={handleChange}
-              placeholder="Auto-generated if left blank"
+              onChange={(e) => setFormData((prev) => ({ ...prev, employee_code: e.target.value.toUpperCase() }))}
+              placeholder="e.g. SIRI-235"
+              required
             />
           </div>
 
@@ -162,12 +168,12 @@ export const EmployeeAddPage: React.FC = () => {
               ]}
             />
 
-            <Input
+            <DesignationSelect
               label="Designation"
-              name="designation"
               value={formData.designation}
-              onChange={handleChange}
-              placeholder="Enter designation / role"
+              onChange={(val) => setFormData((prev) => ({ ...prev, designation: val }))}
+              selectClassName="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E6E2D8] text-sm font-medium text-[#1C1C1A] focus:outline-none focus:border-[#536B8A]"
+              labelClassName="text-xs font-semibold text-[#5E5A52]"
             />
           </div>
 

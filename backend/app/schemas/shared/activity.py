@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from typing import Optional, Any, List, Dict
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # ----------------------------------------------------
@@ -268,8 +268,7 @@ class CustomerActivityResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ReportFollowupUpdate(BaseModel):
@@ -332,8 +331,7 @@ class SchemeRecordResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ----------------------------------------------------
@@ -358,8 +356,7 @@ class FormMediaResponse(BaseModel):
     upload_date: datetime
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ----------------------------------------------------
@@ -413,8 +410,7 @@ class GoogleReviewResponse(BaseModel):
     created_at: datetime
     updated_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ----------------------------------------------------
@@ -468,8 +464,7 @@ class VideoReviewResponse(BaseModel):
     created_at: datetime
     updated_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ReviewStatusUpdate(BaseModel):
@@ -523,8 +518,7 @@ class AttireRecordResponse(BaseModel):
     image_url: Optional[str] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class SendWhatsAppRequest(BaseModel):

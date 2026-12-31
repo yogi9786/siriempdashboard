@@ -5,6 +5,7 @@ import { Input } from '../../../components/shared/ui/Input';
 import { Select } from '../../../components/shared/ui/Select';
 import { useToast } from '../../../context/ToastContext';
 import { Compass, User, Briefcase, Phone, Sparkles, Eye, EyeOff } from 'lucide-react';
+import { DesignationSelect } from '../../../components/shared/DesignationSelect';
 import api from '../../../api/client';
 
 export interface EmployeeFormModalProps {
@@ -47,7 +48,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
         phone: employeeToEdit.phone || '',
         email: employeeToEdit.email || '',
         date_of_joining: employeeToEdit.date_of_joining || new Date().toISOString().split('T')[0],
-        designation: employeeToEdit.designation || 'Sales Executive',
+        designation: (employeeToEdit.designation || 'SALES EXECUTIVE').trim().toUpperCase(),
         department: employeeToEdit.department || (employeeToEdit.is_outdoor_marketing_employee ? 'Outdoor Marketing' : 'Sales Department'),
         status: employeeToEdit.status || 'active',
         is_outdoor_marketing_employee: employeeToEdit.is_outdoor_marketing_employee || false,
@@ -62,7 +63,7 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
         phone: '',
         email: '',
         date_of_joining: new Date().toISOString().split('T')[0],
-        designation: 'Sales Executive',
+        designation: 'SALES EXECUTIVE',
         department: 'Sales Department',
         status: 'active',
         is_outdoor_marketing_employee: false,
@@ -87,6 +88,10 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
     e.preventDefault();
     if (!formData.full_name.trim()) {
       toastError('Please enter the employee full name.');
+      return;
+    }
+    if (!employeeToEdit && !formData.employee_code.trim()) {
+      toastError('Please enter the employee ID code.');
       return;
     }
 
@@ -161,12 +166,13 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
               autoFocus
             />
             <Input
-              label="Badge Code (Optional)"
-              placeholder="Auto-generated if left blank"
+              label="Employee ID Code *"
+              placeholder="e.g. SIRI-235"
               value={formData.employee_code}
-              onChange={(e) => setFormData({ ...formData, employee_code: e.target.value })}
+              onChange={(e) => setFormData({ ...formData, employee_code: e.target.value.toUpperCase() })}
+              required={!employeeToEdit}
               disabled={!!employeeToEdit}
-              helperText={employeeToEdit ? 'Badge code is locked' : 'Auto-generated if left blank'}
+              helperText={employeeToEdit ? 'Employee ID code is locked' : 'Required (e.g. SIRI-235)'}
             />
           </div>
         </div>
@@ -189,11 +195,12 @@ export const EmployeeFormModal: React.FC<EmployeeFormModalProps> = ({
                 { value: 'Outdoor Marketing', label: 'Outdoor Marketing (Field Rep)' },
               ]}
             />
-            <Input
+            <DesignationSelect
               label="Designation"
-              placeholder="Enter designation / role"
               value={formData.designation}
-              onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
+              onChange={(val) => setFormData({ ...formData, designation: val })}
+              selectClassName="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#E6E2D8] text-sm font-medium text-[#1C1C1A] focus:outline-none focus:border-[#536B8A]"
+              labelClassName="text-xs font-semibold text-[#5E5A52]"
             />
           </div>
 

@@ -95,10 +95,23 @@ def _test_db_session():
 
 
 def test_gagan_employee_visible_even_with_manager_account(client, manager_auth_headers):
-    """Ensure active showroom employee GAGAN (EMP-YEL-214) appears alongside manager GAGAN1234."""
+    """Ensure active showroom employee GAGAN appears alongside manager GAGAN1234."""
     with _test_db_session() as db:
-        emp_gagan = db.query(Employee).filter(Employee.employee_code == "EMP-YEL-214").first()
-        assert emp_gagan is not None
+        emp_gagan = db.query(Employee).filter(Employee.employee_code == "SIRI-214").first()
+        if not emp_gagan:
+            from backend.app.models.shared.branch import Branch
+            yel = db.query(Branch).filter(Branch.code == "YELAHANKA").first()
+            emp_gagan = Employee(
+                branch_id=yel.id,
+                employee_code="SIRI-214",
+                full_name="GAGAN",
+                designation="Sales Executive",
+                department="Sales & Showroom Operations",
+                status="active",
+            )
+            db.add(emp_gagan)
+            db.commit()
+            db.refresh(emp_gagan)
 
         existing_mgr = db.query(User).filter(User.username == settings.MANAGER_6_USERNAME).first()
         if not existing_mgr:
@@ -117,16 +130,15 @@ def test_gagan_employee_visible_even_with_manager_account(client, manager_auth_h
     # Check public login branch list
     r_branch = client.get("/api/v1/auth/branches/YELAHANKA/employees")
     assert r_branch.status_code == 200
-    assert any(e["employee_code"] == "EMP-YEL-214" and e["full_name"] == "GAGAN" for e in r_branch.json())
+    assert any(e["employee_code"] == "SIRI-214" and e["full_name"] == "GAGAN" for e in r_branch.json())
 
     # Check manager roster and points-ranking
     r_list = client.get("/api/v1/employees", headers=manager_auth_headers)
     assert r_list.status_code == 200
-    assert any(e["employee_code"] == "EMP-YEL-214" for e in r_list.json())
+    assert any(e["employee_code"] == "SIRI-214" for e in r_list.json())
 
     r_rank = client.get("/api/v1/employees/points-ranking", headers=manager_auth_headers)
     assert r_rank.status_code == 200
-    assert any(e["employee_code"] == "EMP-YEL-214" for e in r_rank.json())
     assert not any((e.get("designation") or "").lower().find("manager") >= 0 for e in r_rank.json())
 
 

@@ -44,7 +44,7 @@ from backend.app.routers.manager_dashboard import (
     video_reviews,
     whatsapp,
 )
-from backend.app.routers.shared import auth, email_auth, feedback, feedback_forms, help_requests, products
+from backend.app.routers.shared import auth, designations, email_auth, feedback, feedback_forms, help_requests, products
 from backend.app.routers.shared.media import media_router
 from backend.app.routers.telecaller_dashboard import telecaller
 from backend.app.seed.seed_data import seed_database
@@ -214,3 +214,4 @@ app.include_router(products.router)
 app.include_router(feedback_forms.router)
 app.include_router(telecaller.router)
 app.include_router(developer.router)
+app.include_router(designations.router)

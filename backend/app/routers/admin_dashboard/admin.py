@@ -1108,11 +1108,12 @@ def create_admin_employee(
 
     first_mgr = db.query(User).filter(User.branch_id == branch.id, User.role == "MANAGER", User.is_active == True).first()
 
-    code = data.employee_code
+    code = (data.employee_code or "").strip().upper()
     if not code:
-        count = db.query(Employee).filter(Employee.branch_id == branch.id).count() + 1
-        prefix = f"EMP-{branch.code[:3]}-"
-        code = f"{prefix}{count:03d}"
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Employee code is required.",
+        )
 
     raw_pwd = (data.password or "").strip()
     if raw_pwd and len(raw_pwd) < 6:
@@ -1155,6 +1156,8 @@ def create_admin_employee(
     db.add(audit)
     commit_or_rollback(db, "Failed to create employee.")
     db.refresh(emp)
+    from backend.app.helpers.employee_sync import sync_employee_updates
+    sync_employee_updates(db, emp)
 
     return list_admin_employees(branch_id=branch.id, search=emp.employee_code, current_admin=current_admin, db=db)[0]
 
@@ -1215,6 +1218,8 @@ def update_admin_employee(
     db.add(audit)
     commit_or_rollback(db, "Failed to update employee.")
     db.refresh(emp)
+    from backend.app.helpers.employee_sync import sync_employee_updates
+    sync_employee_updates(db, emp)
 
     return list_admin_employees(branch_id=emp.branch_id, search=emp.employee_code, current_admin=current_admin, db=db)[0]
 

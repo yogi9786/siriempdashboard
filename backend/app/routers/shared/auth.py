@@ -74,13 +74,16 @@ def get_branch_employees(branch_code: str, db: Session = Depends(get_db)):
     if not branch:
         return []
 
-    # Gather manager usernames and manager codes to strictly filter them out
+    # Gather manager usernames, names, and codes to strictly filter out Showroom Managers & HR
     manager_codes = set()
-    for m in db.query(User).filter(User.branch_id == branch.id, User.role == "MANAGER").all():
+    manager_names = set()
+    for m in db.query(User).filter(User.branch_id == branch.id, User.role == "MANAGER", User.is_active == True).all():
         if m.username:
             manager_codes.add(m.username.strip().lower())
         if getattr(m, "manager_code", None):
             manager_codes.add(m.manager_code.strip().lower())
+        if m.full_name:
+            manager_names.add(m.full_name.strip().lower())
 
     all_branches = get_env_branches_and_managers(db)
     for b in all_branches:
@@ -90,6 +93,8 @@ def get_branch_employees(branch_code: str, db: Session = Depends(get_db)):
                     manager_codes.add(m.username.strip().lower())
                 if getattr(m, "manager_code", None):
                     manager_codes.add(m.manager_code.strip().lower())
+                if m.full_name:
+                    manager_names.add(m.full_name.strip().lower())
 
     employees = (
         db.query(Employee)
@@ -102,10 +107,18 @@ def get_branch_employees(branch_code: str, db: Session = Depends(get_db)):
     for e in employees:
         desig = (e.designation or "").lower()
         code = (e.employee_code or "").strip().lower()
-        # Strictly exclude anyone with Manager designation or matching manager codes
-        if "manager" in desig or code in manager_codes:
+        name_low = (e.full_name or "").strip().lower()
+        # Exclude actual Showroom Managers (with Manager User account) and HR; allow Accountants, Counter/Asst Managers, etc.
+        if code in manager_codes:
+            continue
+        if name_low in manager_names and "manager" in desig:
+            continue
+        if "human resource" in desig or desig.strip() in ("hr", "hr manager"):
             continue
         non_manager_employees.append(e)
+
+    from backend.app.helpers.employee_sort import employee_code_sort_key
+    non_manager_employees.sort(key=employee_code_sort_key)
 
     return [
         EmployeePublicOption(

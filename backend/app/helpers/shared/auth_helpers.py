@@ -59,6 +59,7 @@ def get_env_branches_and_managers(db: Optional[Session] = None) -> List[BranchPu
                 (settings.KOLAR_MANAGER_1_NAME, settings.KOLAR_MANAGER_1_USERNAME),
                 (settings.KOLAR_MANAGER_2_NAME, settings.KOLAR_MANAGER_2_USERNAME),
                 (settings.KOLAR_MANAGER_3_NAME, settings.KOLAR_MANAGER_3_USERNAME),
+                (settings.KOLAR_MANAGER_4_NAME, settings.KOLAR_MANAGER_4_USERNAME),
             ],
         },
         {
@@ -118,10 +119,34 @@ def get_env_branches_and_managers(db: Optional[Session] = None) -> List[BranchPu
                 )
             )
 
+        # Also include any active DB-registered Managers (e.g. added via HR Dashboard)
+        if db and real_branch:
+            seen_mgr_users = {m.username.strip().lower() for m in mgr_options if m.username}
+            for db_u in db_users.values():
+                if (
+                    db_u.branch_id == real_branch.id
+                    and (db_u.role or "").upper() == "MANAGER"
+                    and db_u.is_active
+                    and db_u.username.strip().lower() not in seen_mgr_users
+                ):
+                    seen_mgr_users.add(db_u.username.strip().lower())
+                    mgr_options.append(
+                        ManagerPublicOption(
+                            id=db_u.id,
+                            full_name=db_u.full_name,
+                            username=db_u.username,
+                            manager_code=getattr(db_u, "manager_code", None),
+                            email=db_u.email or f"{db_u.username.strip().lower()}@sirisamruddhigold.com",
+                            branch_id=branch_id,
+                            branch_code=b_code,
+                        )
+                    )
+
         emp_options = []
         if db and real_branch:
             try:
                 mgr_users = {m.username.strip().lower() for m in mgr_options if m.username}
+                mgr_names = {m.full_name.strip().lower() for m in mgr_options if m.full_name}
                 for m in mgr_options:
                     if getattr(m, "manager_code", None):
                         mgr_users.add(m.manager_code.strip().lower())
@@ -131,10 +156,17 @@ def get_env_branches_and_managers(db: Optional[Session] = None) -> List[BranchPu
                     .order_by(Employee.full_name.asc())
                     .all()
                 )
+                from backend.app.helpers.employee_sort import employee_code_sort_key
+                db_emps.sort(key=employee_code_sort_key)
                 for e in db_emps:
                     desig = (e.designation or "").lower()
                     code = (e.employee_code or "").strip().lower()
-                    if "manager" in desig or code in mgr_users:
+                    name_low = (e.full_name or "").strip().lower()
+                    if code in mgr_users:
+                        continue
+                    if name_low in mgr_names and "manager" in desig:
+                        continue
+                    if "human resource" in desig or desig.strip() in ("hr", "hr manager"):
                         continue
                     emp_options.append(
                         EmployeePublicOption(

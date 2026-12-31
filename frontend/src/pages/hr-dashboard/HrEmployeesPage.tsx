@@ -18,8 +18,8 @@ import {
   Eye,
   EyeOff,
   Edit2,
-  Trash2,
   X,
+  ShieldCheck,
   Sparkles,
   ShoppingBag,
   IndianRupee,
@@ -29,7 +29,8 @@ import {
 } from 'lucide-react';
 import api from '../../api/client';
 import { useToast } from '../../context/ToastContext';
-import { ConfirmDialog } from '../../components/shared/ui/ConfirmDialog';
+import { MANAGER_DESIGNATIONS } from '../../constants/designations';
+import { DesignationSelect } from '../../components/shared/DesignationSelect';
 
 export const HrEmployeesPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -52,11 +53,28 @@ export const HrEmployeesPage: React.FC = () => {
     employee_code: '',
     phone: '',
     email: '',
-    designation: 'Sales Executive',
+    designation: 'SALES EXECUTIVE',
     department: 'Sales & Showroom Operations',
     date_of_joining: new Date().toISOString().slice(0, 10),
     notes: '',
     password: '',
+  });
+
+  // Add Manager Modal State
+  const [showAddManagerModal, setShowAddManagerModal] = useState<boolean>(false);
+  const [showManagerPassword, setShowManagerPassword] = useState<boolean>(false);
+  const [isSubmittingManager, setIsSubmittingManager] = useState<boolean>(false);
+  const [managerForm, setManagerForm] = useState({
+    branch_code: 'YELAHANKA',
+    full_name: '',
+    employee_code: '',
+    username: '',
+    password: '',
+    designation: 'FLOOR MANAGER',
+    phone: '',
+    email: '',
+    date_of_joining: new Date().toISOString().slice(0, 10),
+    notes: '',
   });
 
   // Edit Employee Modal State
@@ -78,10 +96,6 @@ export const HrEmployeesPage: React.FC = () => {
   // Employee Overview Modal State
   const [overviewEmployee, setOverviewEmployee] = useState<any | null>(null);
   const [isLoadingOverview, setIsLoadingOverview] = useState<boolean>(false);
-
-  // Delete Confirm Dialog State
-  const [deleteTargetEmp, setDeleteTargetEmp] = useState<any | null>(null);
-  const [isDeletingEmp, setIsDeletingEmp] = useState<boolean>(false);
 
   const fetchEmployees = async () => {
     try {
@@ -128,6 +142,10 @@ export const HrEmployeesPage: React.FC = () => {
       toastError('Employee full name is required.');
       return;
     }
+    if (!addForm.employee_code.trim()) {
+      toastError('Employee code is required.');
+      return;
+    }
     try {
       setIsSubmitting(true);
       const res = await api.post('/api/v1/hr/employees', addForm);
@@ -139,7 +157,7 @@ export const HrEmployeesPage: React.FC = () => {
         employee_code: '',
         phone: '',
         email: '',
-        designation: 'Sales Executive',
+        designation: 'SALES EXECUTIVE',
         department: 'Sales & Showroom Operations',
         date_of_joining: new Date().toISOString().slice(0, 10),
         notes: '',
@@ -161,7 +179,7 @@ export const HrEmployeesPage: React.FC = () => {
       employee_code: emp.employee_code || '',
       phone: emp.phone || '',
       email: emp.email || '',
-      designation: emp.designation || 'Sales Executive',
+      designation: (emp.designation || 'SALES EXECUTIVE').trim().toUpperCase(),
       department: emp.department || 'Sales & Showroom Operations',
       branch_code: emp.branch_code || 'YELAHANKA',
       date_of_joining: emp.date_of_joining || '',
@@ -208,19 +226,45 @@ export const HrEmployeesPage: React.FC = () => {
     }
   };
 
-  const handleConfirmDelete = async () => {
-    if (!deleteTargetEmp) return;
+  const handleCreateManager = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!managerForm.full_name.trim() || !managerForm.employee_code.trim() || !managerForm.username.trim() || !managerForm.password.trim()) {
+      toastError('Manager full name, employee code, username, and password are required.');
+      return;
+    }
     try {
-      setIsDeletingEmp(true);
-      const res = await api.delete(`/api/v1/hr/employees/${deleteTargetEmp.id}`);
-      success(res.data?.message || `Employee ${deleteTargetEmp.full_name} deleted.`);
-      setDeleteTargetEmp(null);
+      setIsSubmittingManager(true);
+      const res = await api.post('/api/v1/hr/managers', managerForm);
+      success(res.data?.message || 'Manager added successfully.');
+      setShowAddManagerModal(false);
+      setManagerForm({
+        branch_code: 'YELAHANKA',
+        full_name: '',
+        employee_code: '',
+        username: '',
+        password: '',
+        designation: 'FLOOR MANAGER',
+        phone: '',
+        email: '',
+        date_of_joining: new Date().toISOString().slice(0, 10),
+        notes: '',
+      });
       fetchEmployees();
     } catch (err: any) {
-      const msg = err.response?.data?.detail || 'Failed to delete employee.';
+      const msg = err.response?.data?.detail || 'Failed to add manager.';
       toastError(msg);
     } finally {
-      setIsDeletingEmp(false);
+      setIsSubmittingManager(false);
+    }
+  };
+
+  const handleStatusChange = async (emp: any, newStatus: string) => {
+    try {
+      await api.put(`/api/v1/hr/employees/${emp.id}`, { status: newStatus });
+      success(`${emp.full_name} marked as ${newStatus}.`);
+      setEmployees((prev) => prev.map((item) => (item.id === emp.id ? { ...item, status: newStatus } : item)));
+    } catch (err: any) {
+      toastError(err.response?.data?.detail || 'Failed to update status.');
     }
   };
 
@@ -251,11 +295,18 @@ export const HrEmployeesPage: React.FC = () => {
             Employee Directory & Roster
           </h1>
           <p className="text-xs sm:text-sm text-[#5E5A52] font-medium mt-1">
-            Manage showroom staff across Yelahanka, Kolar, and Udupi branches with editing, deletion, and performance overview.
+            Manage showroom staff and managers across Yelahanka, Kolar, and Udupi branches with status control and performance overview.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full md:w-auto">
+          <button
+            onClick={() => setShowAddManagerModal(true)}
+            className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-extrabold text-xs shadow-sm flex items-center gap-2 cursor-pointer transition-all hover:scale-102 whitespace-nowrap shrink-0"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>+ Add Manager</span>
+          </button>
           <button
             onClick={() => setShowAddModal(true)}
             className="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[#21845F] hover:bg-[#1A6B4C] text-white font-extrabold text-xs shadow-sm flex items-center gap-2 cursor-pointer transition-all hover:scale-102 whitespace-nowrap shrink-0"
@@ -445,23 +496,21 @@ export const HrEmployeesPage: React.FC = () => {
 
                       {/* Status */}
                       <td className="px-5 py-3.5 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        <select
+                          value={emp.status || 'active'}
+                          onChange={(e) => handleStatusChange(emp, e.target.value)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer focus:outline-none ${
                             emp.status === 'active'
-                              ? 'bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]'
-                              : 'bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA]'
+                              ? 'bg-[#E8F4EE] text-[#21845F] border-[#C5E3D5]'
+                              : 'bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]'
                           }`}
                         >
-                          {emp.status === 'active' ? (
-                            <CheckCircle2 className="w-3 h-3 text-[#21845F]" />
-                          ) : (
-                            <XCircle className="w-3 h-3 text-[#DC2626]" />
-                          )}
-                          <span className="capitalize">{emp.status || 'Active'}</span>
-                        </span>
+                          <option value="active">Active</option>
+                          <option value="inactive">Inactive</option>
+                        </select>
                       </td>
 
-                      {/* Actions: Overview, Edit, Delete */}
+                      {/* Actions: Overview, Edit */}
                       <td className="px-5 py-3.5 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
                           {/* Overview Button */}
@@ -481,15 +530,6 @@ export const HrEmployeesPage: React.FC = () => {
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
-
-                          {/* Delete Button */}
-                          <button
-                            onClick={() => setDeleteTargetEmp(emp)}
-                            className="p-1.5 rounded-lg bg-[#FAF8F3] hover:bg-[#FEE2E2] text-[#8A8479] hover:text-[#DC2626] border border-[#E4DFD4] hover:border-[#FECACA] transition-colors cursor-pointer"
-                            title="Delete Employee Record"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
                         </div>
                       </td>
                     </tr>
@@ -505,98 +545,93 @@ export const HrEmployeesPage: React.FC = () => {
       {/* 1. Add Employee Modal */}
       {/* ------------------------------------------------------------- */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
-          <div className="bg-white border border-[#E4DFD4] rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="px-6 py-4 bg-[#FAF8F3] border-b border-[#EBE6DC] flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#21845F]/10 border border-[#A7F3D0] text-[#21845F] flex items-center justify-center">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white border border-[#E4DFD4] rounded-t-3xl sm:rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+            <div className="px-5 sm:px-6 py-4 bg-[#FAF8F3] border-b border-[#EBE6DC] flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#E8F4EE] border border-[#A7F3D0] text-[#21845F] flex items-center justify-center shrink-0">
                   <UserPlus className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-[#1D1D1B]">Add New Employee</h3>
-                  <p className="text-xs text-[#6B6559]">Assign to showroom branch roster</p>
+                  <h3 className="text-base sm:text-lg font-bold text-[#1D1D1B] tracking-tight">Add New Employee</h3>
+                  <p className="text-xs text-[#6B6559]">Register staff member to a showroom branch roster</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowAddModal(false)}
                 className="w-8 h-8 rounded-xl bg-white hover:bg-[#F2EDE4] text-[#6B6559] border border-[#E4DFD4] flex items-center justify-center font-bold text-sm cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateEmployee} className="p-6 overflow-y-auto space-y-4">
-              <div>
-                <label className="block text-[11px] font-bold text-[#6B6559] uppercase tracking-wider mb-1">
-                  Showroom Branch *
-                </label>
-                <select
-                  value={addForm.branch_code}
-                  onChange={(e) => setAddForm({ ...addForm, branch_code: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-bold text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:bg-white"
-                >
-                  <option value="YELAHANKA">Yelahanka Showroom (Main Branch)</option>
-                  <option value="KOLAR">Kolar Showroom</option>
-                  <option value="UDUPI">Udupi Showroom</option>
-                </select>
+            <form onSubmit={handleCreateEmployee} className="p-5 sm:p-6 overflow-y-auto space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
+                    Showroom Branch *
+                  </label>
+                  <select
+                    value={addForm.branch_code}
+                    onChange={(e) => setAddForm({ ...addForm, branch_code: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-medium text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:ring-2 focus:ring-[#21845F]/15 transition-all"
+                  >
+                    <option value="YELAHANKA">Yelahanka Showroom — Bangalore</option>
+                    <option value="KOLAR">Kolar Showroom — Kolar</option>
+                    <option value="UDUPI">Udupi Showroom — Udupi</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
+                    Employee Code *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={addForm.employee_code}
+                    onChange={(e) => setAddForm({ ...addForm, employee_code: e.target.value.toUpperCase() })}
+                    placeholder="e.g. SIRI-235"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:ring-2 focus:ring-[#21845F]/15 transition-all uppercase"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-[#6B6559] uppercase tracking-wider mb-1">
-                  Employee Full Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={addForm.full_name}
-                  onChange={(e) => setAddForm({ ...addForm, full_name: e.target.value })}
-                  placeholder="Enter employee name"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:bg-white"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
+                    Employee Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={addForm.full_name}
+                    onChange={(e) => setAddForm({ ...addForm, full_name: e.target.value })}
+                    placeholder="Enter employee full name"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-medium text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:ring-2 focus:ring-[#21845F]/15 transition-all"
+                  />
+                </div>
+                <DesignationSelect
+                  label="Designation"
+                  value={addForm.designation}
+                  onChange={(val) => setAddForm({ ...addForm, designation: val })}
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#6B6559] uppercase tracking-wider mb-1">
-                    Employee Code (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={addForm.employee_code}
-                    onChange={(e) => setAddForm({ ...addForm, employee_code: e.target.value })}
-                    placeholder="Enter employee code (auto-generated if empty)"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-mono font-bold text-[#536B8A] focus:outline-none focus:border-[#21845F] focus:bg-white uppercase"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-[#6B6559] uppercase tracking-wider mb-1">
-                    Designation
-                  </label>
-                  <input
-                    type="text"
-                    value={addForm.designation}
-                    onChange={(e) => setAddForm({ ...addForm, designation: e.target.value })}
-                    placeholder="Sales Executive"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-[#6B6559] uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
                     Phone Number
                   </label>
                   <input
                     type="tel"
                     value={addForm.phone}
                     onChange={(e) => setAddForm({ ...addForm, phone: e.target.value })}
-                    placeholder="10 digit mobile"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-mono text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:bg-white"
+                    placeholder="10 digit mobile number"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-medium text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:ring-2 focus:ring-[#21845F]/15 transition-all"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#6B6559] uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
                     Email Address
                   </label>
                   <input
@@ -604,67 +639,68 @@ export const HrEmployeesPage: React.FC = () => {
                     value={addForm.email}
                     onChange={(e) => setAddForm({ ...addForm, email: e.target.value })}
                     placeholder="staff@sirisamruddhigold.com"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:bg-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-medium text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:ring-2 focus:ring-[#21845F]/15 transition-all"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-[#6B6559] uppercase tracking-wider mb-1">
-                  Date of Joining
-                </label>
-                <input
-                  type="date"
-                  value={addForm.date_of_joining}
-                  onChange={(e) => setAddForm({ ...addForm, date_of_joining: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-mono text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:bg-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-[#6B6559] uppercase tracking-wider mb-1">
-                  Login Password (Optional — min 6 chars)
-                </label>
-                <div className="relative">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
+                    Date of Joining
+                  </label>
                   <input
-                    type={showAddPassword ? 'text' : 'password'}
-                    value={addForm.password}
-                    onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
-                    placeholder="Set initial login password for this employee"
-                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:bg-white"
+                    type="date"
+                    value={addForm.date_of_joining}
+                    onChange={(e) => setAddForm({ ...addForm, date_of_joining: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-medium text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:ring-2 focus:ring-[#21845F]/15 transition-all"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowAddPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A857A] hover:text-[#1D1D1B] cursor-pointer"
-                    aria-label={showAddPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showAddPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
+                    Login Password (Optional)
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showAddPassword ? 'text' : 'password'}
+                      value={addForm.password}
+                      onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
+                      placeholder="Min 6 characters"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white border border-[#DCD6CA] text-sm font-medium text-[#1D1D1B] focus:outline-none focus:border-[#21845F] focus:ring-2 focus:ring-[#21845F]/15 transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAddPassword((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A857A] hover:text-[#1D1D1B] cursor-pointer"
+                      aria-label={showAddPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showAddPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#F0ECE1]">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-4 border-t border-[#F0ECE1]">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2.5 rounded-xl bg-white border border-[#E4DFD4] text-xs font-bold text-[#5E5A52] hover:bg-[#FAF8F3] cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-semibold text-[#5E5A52] hover:bg-[#FAF8F3] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2.5 rounded-xl bg-[#21845F] hover:bg-[#1A6B4C] text-white text-xs font-extrabold shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-[#21845F] hover:bg-[#1A6B4C] text-white text-sm font-semibold shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <RefreshCw className="w-4 h-4 animate-spin" />
                       <span>Saving...</span>
                     </>
                   ) : (
                     <>
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-4 h-4" />
                       <span>Create Employee</span>
                     </>
                   )}
@@ -712,9 +748,9 @@ export const HrEmployeesPage: React.FC = () => {
                     onChange={(e) => setEditForm({ ...editForm, branch_code: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-bold text-[#1D1D1B] focus:outline-none focus:border-[#D97706] focus:bg-white"
                   >
-                    <option value="YELAHANKA">Yelahanka Showroom</option>
-                    <option value="KOLAR">Kolar Showroom</option>
-                    <option value="UDUPI">Udupi Showroom</option>
+                    <option value="YELAHANKA">Yelahanka Showroom — Bangalore</option>
+                    <option value="KOLAR">Kolar Showroom — Kolar</option>
+                    <option value="UDUPI">Udupi Showroom — Udupi</option>
                   </select>
                 </div>
                 <div>
@@ -758,17 +794,12 @@ export const HrEmployeesPage: React.FC = () => {
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-mono font-bold text-[#536B8A] focus:outline-none focus:border-[#D97706] focus:bg-white uppercase"
                   />
                 </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-[#6B6559] uppercase tracking-wider mb-1">
-                    Designation
-                  </label>
-                  <input
-                    type="text"
-                    value={editForm.designation}
-                    onChange={(e) => setEditForm({ ...editForm, designation: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#D97706] focus:bg-white"
-                  />
-                </div>
+                <DesignationSelect
+                  label="Designation"
+                  value={editForm.designation}
+                  onChange={(val) => setEditForm({ ...editForm, designation: val })}
+                  selectClassName="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F3] border border-[#E4DFD4] text-xs font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#D97706] focus:bg-white"
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1114,19 +1145,181 @@ export const HrEmployeesPage: React.FC = () => {
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* 4. Delete Confirmation Dialog (No native browser alerts) */}
+      {/* 4. Add Manager Modal (With Note & Designation) */}
       {/* ------------------------------------------------------------- */}
-      <ConfirmDialog
-        isOpen={!!deleteTargetEmp}
-        title="Delete Employee Record"
-        message={`Are you sure you want to permanently delete employee "${deleteTargetEmp?.full_name}" (${deleteTargetEmp?.employee_code}) from ${deleteTargetEmp?.branch_name || deleteTargetEmp?.branch_code}? This will remove their record from showroom rosters.`}
-        confirmText="Delete Employee"
-        variant="danger"
-        requiredInput="delete"
-        isLoading={isDeletingEmp}
-        onConfirm={handleConfirmDelete}
-        onClose={() => setDeleteTargetEmp(null)}
-      />
+      {showAddManagerModal && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white border border-[#E4DFD4] rounded-t-3xl sm:rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+            <div className="px-5 sm:px-6 py-4 bg-[#FAF8F3] border-b border-[#EBE6DC] flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-base sm:text-lg font-bold text-[#1D1D1B] tracking-tight">Add Showroom Manager</h2>
+                  <p className="text-xs text-[#6B6559]">Creates manager login access and showroom roster profile</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowAddManagerModal(false)}
+                className="w-8 h-8 rounded-xl bg-white hover:bg-[#EBE6DC] text-[#6B6559] border border-[#E4DFD4] flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateManager} className="p-5 sm:p-6 overflow-y-auto space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
+                    Showroom Branch *
+                  </label>
+                  <select
+                    value={managerForm.branch_code}
+                    onChange={(e) => setManagerForm({ ...managerForm, branch_code: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-medium text-[#1D1D1B] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-all"
+                  >
+                    <option value="YELAHANKA">Yelahanka Showroom — Bangalore</option>
+                    <option value="KOLAR">Kolar Showroom — Kolar</option>
+                    <option value="UDUPI">Udupi Showroom — Udupi</option>
+                  </select>
+                </div>
+                <DesignationSelect
+                  label="Designation *"
+                  value={managerForm.designation}
+                  onChange={(val) => setManagerForm({ ...managerForm, designation: val })}
+                  baseOptions={MANAGER_DESIGNATIONS}
+                  selectClassName="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-medium text-[#1D1D1B] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-all"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
+                    Manager Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={managerForm.full_name}
+                    onChange={(e) => setManagerForm({ ...managerForm, full_name: e.target.value })}
+                    placeholder="Enter manager full name"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-medium text-[#1D1D1B] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
+                    Employee Code *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={managerForm.employee_code}
+                    onChange={(e) => setManagerForm({ ...managerForm, employee_code: e.target.value.toUpperCase() })}
+                    placeholder="e.g. SIRI-079"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-semibold text-[#1D1D1B] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-all uppercase"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
+                    Login Username *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={managerForm.username}
+                    onChange={(e) => setManagerForm({ ...managerForm, username: e.target.value })}
+                    placeholder="e.g. ASLAM1234"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-medium text-[#1D1D1B] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
+                    Login Password *
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showManagerPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={managerForm.password}
+                      onChange={(e) => setManagerForm({ ...managerForm, password: e.target.value })}
+                      placeholder="Min 6 characters"
+                      className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-white border border-[#DCD6CA] text-sm font-medium text-[#1D1D1B] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowManagerPassword((prev) => !prev)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8A8479] hover:text-[#1D1D1B] cursor-pointer"
+                    >
+                      {showManagerPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
+                    Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    value={managerForm.phone}
+                    onChange={(e) => setManagerForm({ ...managerForm, phone: e.target.value })}
+                    placeholder="10 digit mobile number"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-medium text-[#1D1D1B] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-all"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
+                    Date of Joining
+                  </label>
+                  <input
+                    type="date"
+                    value={managerForm.date_of_joining}
+                    onChange={(e) => setManagerForm({ ...managerForm, date_of_joining: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-medium text-[#1D1D1B] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-all"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#4A463F] mb-1.5">
+                  Manager Note
+                </label>
+                <textarea
+                  rows={2}
+                  value={managerForm.notes}
+                  onChange={(e) => setManagerForm({ ...managerForm, notes: e.target.value })}
+                  placeholder="Optional note about floor or showroom responsibilities"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm text-[#1D1D1B] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-all"
+                />
+              </div>
+
+              <div className="pt-4 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 border-t border-[#EBE6DC]">
+                <button
+                  type="button"
+                  onClick={() => setShowAddManagerModal(false)}
+                  className="px-4 py-2.5 rounded-xl bg-white border border-[#DCD6CA] text-sm font-semibold text-[#5E5A52] hover:bg-[#FAF8F3] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingManager}
+                  className="px-5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-semibold shadow-sm cursor-pointer disabled:opacity-50"
+                >
+                  {isSubmittingManager ? 'Adding Manager...' : 'Create Manager'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

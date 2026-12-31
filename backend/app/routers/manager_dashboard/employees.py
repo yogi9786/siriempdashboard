@@ -20,6 +20,7 @@ from backend.app.schemas.shared.employee import (
     EmployeeCallLogResponse,
 )
 from backend.app.dependencies.auth import get_current_manager
+from backend.app.helpers.employee_sync import sync_employee_updates
 from backend.app.helpers.manager_dashboard.employees_helpers import (
     get_manager_exclusions,
     is_manager_staff,
@@ -83,18 +84,12 @@ def create_employee(
     current_user: User = Depends(get_current_manager),
     db: Session = Depends(get_db),
 ):
-    branch = db.query(Branch).filter(Branch.id == current_user.branch_id).first()
-    code_prefix = f"EMP-{branch.code[:3]}-" if branch else "EMP-"
-    
-    emp_code = (emp_data.employee_code or "").strip()
+    emp_code = (emp_data.employee_code or "").strip().upper()
     if not emp_code:
-        # Auto-generate next employee code for this branch
-        count = db.query(Employee).filter(Employee.branch_id == current_user.branch_id).count()
-        emp_code = f"{code_prefix}{count + 1:03d}"
-        # Ensure uniqueness
-        while db.query(Employee).filter(Employee.branch_id == current_user.branch_id, Employee.employee_code == emp_code).first():
-            count += 1
-            emp_code = f"{code_prefix}{count + 1:03d}"
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Employee code is required.",
+        )
     else:
         # Enforce unique employee_code within the showroom branch
         existing = db.query(Employee).filter(
@@ -140,6 +135,7 @@ def create_employee(
         db.add(employee)
         db.commit()
         db.refresh(employee)
+        sync_employee_updates(db, employee)
         return employee
     except Exception as e:
         db.rollback()
@@ -409,6 +405,7 @@ def update_employee(
     try:
         db.commit()
         db.refresh(employee)
+        sync_employee_updates(db, employee)
         return employee
     except Exception as e:
         db.rollback()

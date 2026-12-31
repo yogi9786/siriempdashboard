@@ -179,6 +179,10 @@ class Settings(BaseSettings):
     KOLAR_MANAGER_3_USERNAME: str = "SIVA1234"
     KOLAR_MANAGER_3_PASSWORD: str = "SIVA@siri1234"
 
+    KOLAR_MANAGER_4_NAME: str = "SANDEEP S"
+    KOLAR_MANAGER_4_USERNAME: str = "SANDEEP1234"
+    KOLAR_MANAGER_4_PASSWORD: str = "SANDEEP@siri1234"
+
     # Udupi Manager Accounts (Unique Names & Strong Passwords)
     UDUPI_MANAGER_1_NAME: str = "SANDEEPA"
     UDUPI_MANAGER_1_USERNAME: str = "SANDEEPA1234"

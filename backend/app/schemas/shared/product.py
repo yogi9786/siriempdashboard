@@ -1,5 +1,5 @@
 from typing import List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class ProductLookupItem(BaseModel):
@@ -18,8 +18,7 @@ class ProductLookupItem(BaseModel):
     billing_status: Optional[str] = None
     source: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ProductDetailResponse(BaseModel):
@@ -47,8 +46,7 @@ class ProductDetailResponse(BaseModel):
     sold_branch_code: Optional[str] = None
     sold_employee_name: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class PublicProductStatusResponse(BaseModel):

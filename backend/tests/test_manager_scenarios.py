@@ -440,9 +440,9 @@ def test_scenario_19_get_all_branches_with_managers(client):
     yel = next(b for b in branches if b["code"] == "YELAHANKA")
     assert len(yel["managers"]) >= 5
 
-    # Verify Kolar has 3 managers
+    # Verify Kolar has 4 managers
     kol = next(b for b in branches if b["code"] == "KOLAR")
-    assert len(kol["managers"]) == 3
+    assert len(kol["managers"]) == 4
 
     # Verify Udupi has 2 managers
     udu = next(b for b in branches if b["code"] == "UDUPI")

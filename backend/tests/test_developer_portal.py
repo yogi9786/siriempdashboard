@@ -4,12 +4,12 @@ from backend.app.core.config import settings
 
 
 def test_updated_employee_codes_for_thagellappa_and_suchithra(client, manager_auth_headers):
-    """Verify THAGGELLAPPA -> EMP-YEL-005 and SUCHITHRA -> EMP-YEL-021."""
+    """Verify THAGGELLAPPA -> SIRI-05 and SUCHITHRA -> SIRI-021."""
     emps = client.get("/api/v1/employees", headers=manager_auth_headers)
     assert emps.status_code == 200, emps.text
     by_name = {e["full_name"].strip().upper(): e["employee_code"] for e in emps.json()}
-    assert by_name.get("THAGGELLAPPA") == "EMP-YEL-005"
-    assert by_name.get("SUCHITHRA") == "EMP-YEL-021"
+    assert by_name.get("THAGGELLAPPA") == "SIRI-05"
+    assert by_name.get("SUCHITHRA") == "SIRI-021"
 
 
 def test_developer_login_full_stock_and_billing_apis(client):

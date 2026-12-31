@@ -129,6 +129,7 @@ def auto_migrate_db_schema():
     from backend.app.models.shared.product import StockProduct
     from backend.app.models.shared.feedback_form import CustomerFeedbackFormLink, CustomerFeedbackFormResponse
     from backend.app.models.telecaller_dashboard.telecaller import TelecallerCallRecord
+    from backend.app.models.shared.designation import CustomDesignation
 
     Base.metadata.create_all(bind=engine)
     inspector = inspect(engine)
@@ -199,95 +200,6 @@ def auto_migrate_db_schema():
                             conn.commit()
                         except Exception as e:
                             logger.warning(f"Column migration warning for {table_name}.{col.name}: {e}")
-
-        # Ensure employee 214 / EMP-YEL-214 (GAGAN) exists and is active Sales Executive in Yelahanka roster
-        # and deduplicate THAGGELLAPPA (keep EMP-YEL-005, remove 219/EMP-YEL-219) and SUCHITHRA (keep EMP-YEL-021, remove 215/EMP-YEL-215)
-        try:
-            from sqlalchemy import inspect as sa_inspect
-
-            conn.execute(text(
-                "UPDATE employees SET full_name = 'GAGAN', status = 'active' "
-                "WHERE id = 214 OR employee_code = 'EMP-YEL-214'"
-            ))
-
-            def _dedupe_employee_group(canonical_code: str, where_clause: str, dup_id_hint: int) -> None:
-                rows = conn.execute(
-                    text(
-                        f"SELECT id, employee_code FROM employees WHERE {where_clause} ORDER BY id ASC"
-                    )
-                ).fetchall()
-                if len(rows) >= 2:
-                    keep_row = next(
-                        (r for r in rows if (r[1] or "").upper() == canonical_code and r[0] != dup_id_hint),
-                        None,
-                    ) or next(
-                        (r for r in rows if (r[1] or "").upper() == canonical_code),
-                        None,
-                    ) or next(
-                        (r for r in rows if r[0] != dup_id_hint),
-                        rows[0],
-                    )
-                    keep_id = keep_row[0]
-                    dup_ids = [r[0] for r in rows if r[0] != keep_id]
-                    if dup_ids:
-                        insp = sa_inspect(conn)
-                        fk_updates = []
-                        for tbl in insp.get_table_names():
-                            if tbl == "employees":
-                                continue
-                            for fk in insp.get_foreign_keys(tbl):
-                                if fk.get("referred_table") == "employees":
-                                    for col in fk.get("constrained_columns", []):
-                                        fk_updates.append((tbl, col))
-                        for d_id in dup_ids:
-                            for tbl, col in fk_updates:
-                                conn.execute(
-                                    text(f'UPDATE "{tbl}" SET "{col}" = :keep_id WHERE "{col}" = :dup_id'),
-                                    {"keep_id": keep_id, "dup_id": d_id},
-                                )
-                            conn.execute(text("DELETE FROM employees WHERE id = :dup_id"), {"dup_id": d_id})
-                    conn.execute(
-                        text("UPDATE employees SET employee_code = :code WHERE id = :keep_id AND employee_code != :code"),
-                        {"code": canonical_code, "keep_id": keep_id},
-                    )
-                elif len(rows) == 1:
-                    only_id, only_code = rows[0][0], (rows[0][1] or "").upper()
-                    if only_code != canonical_code:
-                        conn.execute(
-                            text("UPDATE employees SET employee_code = :code WHERE id = :id"),
-                            {"code": canonical_code, "id": only_id},
-                        )
-
-            _dedupe_employee_group(
-                "EMP-YEL-005",
-                "UPPER(full_name) IN ('THAGGELLAPPA', 'THAGELLAPPA') OR employee_code = 'EMP-YEL-219' OR (id = 219 AND UPPER(full_name) LIKE '%THAG%')",
-                219,
-            )
-            _dedupe_employee_group(
-                "EMP-YEL-021",
-                "UPPER(full_name) = 'SUCHITHRA' OR employee_code = 'EMP-YEL-215' OR (id = 215 AND UPPER(full_name) LIKE '%SUCHITHRA%')",
-                215,
-            )
-            yel_row = conn.execute(text("SELECT id FROM branches WHERE UPPER(code) = 'YELAHANKA' LIMIT 1")).fetchone()
-            if yel_row:
-                yel_id = yel_row[0]
-                staff_cnt = conn.execute(text("SELECT COUNT(*) FROM employees WHERE branch_id = :bid"), {"bid": yel_id}).scalar() or 0
-                has_214 = conn.execute(text("SELECT 1 FROM employees WHERE employee_code = 'EMP-YEL-214' LIMIT 1")).fetchone()
-                if staff_cnt >= 10 and not has_214:
-                    mgr_row = conn.execute(
-                        text("SELECT id FROM users WHERE branch_id = :bid AND role = 'MANAGER' ORDER BY id ASC LIMIT 1"),
-                        {"bid": yel_id},
-                    ).fetchone()
-                    conn.execute(
-                        text(
-                            "INSERT INTO employees (branch_id, manager_id, employee_code, full_name, phone, designation, department, date_of_joining, status, notes, is_outdoor_marketing_employee, created_at, updated_at) "
-                            "VALUES (:bid, :mid, 'EMP-YEL-214', 'GAGAN', '', 'Sales Executive', 'Sales & Showroom Operations', CURRENT_DATE, 'active', 'Staff member [EMP-YEL-214] for Yelahanka showroom.', false, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
-                        ),
-                        {"bid": yel_id, "mid": mgr_row[0] if mgr_row else None},
-                    )
-            conn.commit()
-        except Exception as e:
-            logger.debug(f"Employee Gagan sync notice: {e}")
 
 
 def commit_or_rollback(db, detail: str = "Database transaction failed.") -> None:

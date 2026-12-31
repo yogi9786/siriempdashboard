@@ -93,6 +93,19 @@ export const AdminEmployeeListPage: React.FC = () => {
     fetchEmployees();
   }, [searchTerm, branchFilter, deptFilter, outdoorFilter, statusFilter]);
 
+  const handleStatusChange = async (emp: AdminEmployee, newStatus: string) => {
+    try {
+      await api.put(`/api/v1/admin/employees/${emp.id}`, { status: newStatus });
+      setEmployees((prev) =>
+        prev.map((item) =>
+          item.id === emp.id ? { ...item, status: newStatus as 'active' | 'inactive' } : item
+        )
+      );
+    } catch (err: any) {
+      toastError(err.response?.data?.detail || 'Failed to update employee status.');
+    }
+  };
+
   return (
     <div className="space-y-7 pb-16">
       {/* Header */}
@@ -293,16 +306,19 @@ export const AdminEmployeeListPage: React.FC = () => {
                         {emp.attire_compliance_pct}%
                       </span>
                     </td>
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
+                    <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
+                      <select
+                        value={emp.status || 'active'}
+                        onChange={(e) => handleStatusChange(emp, e.target.value)}
+                        className={`px-2 py-0.5 rounded-md font-bold text-[10px] border cursor-pointer focus:outline-none ${
                           emp.status === 'active'
-                            ? 'bg-[#E8F4EE] text-[#21845F] border border-[#C5E3D5]'
-                            : 'bg-[#FEE2E2] text-[#DC2626] border border-[#FECACA]'
+                            ? 'bg-[#E8F4EE] text-[#21845F] border-[#C5E3D5]'
+                            : 'bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]'
                         }`}
                       >
-                        {emp.status === 'active' ? 'Active' : 'Inactive'}
-                      </span>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                      </select>
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <button

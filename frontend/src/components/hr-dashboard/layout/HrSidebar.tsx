@@ -11,13 +11,13 @@ import {
   ChevronDown,
   ChevronRight,
   LogOut,
-  MapPin,
   Clock,
   Sparkles,
   TrendingUp,
   Trophy,
   KeyRound,
   HelpCircle,
+  UserCircle,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { SignOutConfirmModal } from '../../shared/auth/SignOutConfirmModal';
@@ -33,13 +33,11 @@ export const HrSidebar: React.FC<HrSidebarProps> = ({ onCloseMobile }) => {
   const { user, logout } = useAuth();
   const location = useLocation();
 
-  const [branchesOpen, setBranchesOpen] = useState<boolean>(true);
   const [employeesOpen, setEmployeesOpen] = useState<boolean>(
     location.pathname.startsWith('/hr/employees')
   );
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
-  const [branchCounts, setBranchCounts] = useState<Record<string, number>>({});
   const [pendingLeavesCount, setPendingLeavesCount] = useState<number>(0);
 
   useEffect(() => {
@@ -48,11 +46,6 @@ export const HrSidebar: React.FC<HrSidebarProps> = ({ onCloseMobile }) => {
       try {
         const res = await api.get('/api/v1/hr/stats');
         if (isMounted && res.data) {
-          const counts: Record<string, number> = {};
-          (res.data.branch_distribution || []).forEach((b: any) => {
-            counts[b.branch_code?.toUpperCase()] = b.employee_count || 0;
-          });
-          setBranchCounts(counts);
           setPendingLeavesCount(res.data.pending_leaves || 0);
         }
       } catch {
@@ -130,73 +123,7 @@ export const HrSidebar: React.FC<HrSidebarProps> = ({ onCloseMobile }) => {
           )}
         </NavLink>
 
-        {/* 2. Showroom Branches Links (Directly accessible without redundant title header) */}
-        <div className="px-1 py-1 space-y-1">
-          {/* Branch 1: Yelahanka (Main Showroom) */}
-          <NavLink
-            to="/hr/employees?branch=YELAHANKA"
-            onClick={onCloseMobile}
-            className={({ isActive }) =>
-              `flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
-                location.search.includes('YELAHANKA')
-                  ? 'bg-[#E5C378]/20 text-[#E5C378] font-bold border border-[#E5C378]/40'
-                  : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
-              }`
-            }
-          >
-            <div className="flex items-center gap-2.5 truncate">
-              <MapPin className="w-3.5 h-3.5 text-[#E5C378] shrink-0" />
-              <span className="truncate">Yelahanka Branch</span>
-            </div>
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#27272A] text-[#E5C378] border border-[#3F3F46] shrink-0">
-              {branchCounts['YELAHANKA'] ?? 23} Staff
-            </span>
-          </NavLink>
-
-          {/* Branch 2: Kolar */}
-          <NavLink
-            to="/hr/employees?branch=KOLAR"
-            onClick={onCloseMobile}
-            className={({ isActive }) =>
-              `flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
-                location.search.includes('KOLAR')
-                  ? 'bg-[#38BDF8]/20 text-[#38BDF8] font-bold border border-[#38BDF8]/40'
-                  : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
-              }`
-            }
-          >
-            <div className="flex items-center gap-2.5 truncate">
-              <MapPin className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
-              <span className="truncate">Kolar Branch</span>
-            </div>
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#27272A] text-[#38BDF8] border border-[#3F3F46] shrink-0">
-              {branchCounts['KOLAR'] ?? 12} Staff
-            </span>
-          </NavLink>
-
-          {/* Branch 3: Udupi */}
-          <NavLink
-            to="/hr/employees?branch=UDUPI"
-            onClick={onCloseMobile}
-            className={({ isActive }) =>
-              `flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
-                location.search.includes('UDUPI')
-                  ? 'bg-[#34D399]/20 text-[#34D399] font-bold border border-[#34D399]/40'
-                  : 'text-[#A1A1AA] hover:text-white hover:bg-white/5'
-              }`
-            }
-          >
-            <div className="flex items-center gap-2.5 truncate">
-              <MapPin className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
-              <span className="truncate">Udupi Branch</span>
-            </div>
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#27272A] text-[#34D399] border border-[#3F3F46] shrink-0">
-              {branchCounts['UDUPI'] ?? 20} Staff
-            </span>
-          </NavLink>
-        </div>
-
-        {/* 3. Employees Management */}
+        {/* Employees Management */}
         <div>
           <NavLink
             to="/hr/employees"
@@ -531,6 +458,34 @@ export const HrSidebar: React.FC<HrSidebarProps> = ({ onCloseMobile }) => {
                 <HelpCircle className="w-3.5 h-3.5" />
               </div>
               <span className="truncate flex-1">Help Center</span>
+              {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] ml-1 shrink-0" />}
+            </>
+          )}
+        </NavLink>
+
+        <NavLink
+          to="/hr/profile"
+          onClick={onCloseMobile}
+          className={({ isActive }) =>
+            `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 relative group ${
+              isActive
+                ? 'bg-[#78350F]/60 text-[#FEF3C7] font-bold border-l-[3px] border-l-[#F59E0B] border border-[#D97706]/40 shadow-xs pl-2.5'
+                : 'text-[#D4D4D8] hover:text-white hover:bg-white/5'
+            }`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <div
+                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                  isActive
+                    ? 'bg-[#92400E] text-[#FDE68A] border border-[#F59E0B]/50 shadow-2xs'
+                    : 'bg-[#27272A] text-[#F5C563] group-hover:bg-[#3F3F46]'
+                }`}
+              >
+                <UserCircle className="w-3.5 h-3.5" />
+              </div>
+              <span className="truncate flex-1">My Profile</span>
               {isActive && <div className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] ml-1 shrink-0" />}
             </>
           )}

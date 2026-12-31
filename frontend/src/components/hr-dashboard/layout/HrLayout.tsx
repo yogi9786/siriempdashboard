@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { HrSidebar } from './HrSidebar';
-import { Menu, X, Sparkles, Building2, User, LogOut, CalendarDays } from 'lucide-react';
+import { Menu, X, UserCircle, LogOut, CalendarDays } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { SignOutConfirmModal } from '../../shared/auth/SignOutConfirmModal';
 import logoImg from '../../../assets/siri samruddhi logo.png';
@@ -96,10 +96,17 @@ export const HrLayout: React.FC = () => {
               </button>
             )}
 
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10">
-              <User className="w-3.5 h-3.5 text-[#E5C378]" />
-              <span className="text-xs font-bold text-white">{user?.full_name || 'HR Manager'}</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/hr/profile')}
+              className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#E5C378]/50 transition-all cursor-pointer group"
+              title="View HR Profile"
+            >
+              <span className="w-6 h-6 rounded-lg bg-[#E5C378]/15 border border-[#E5C378]/40 flex items-center justify-center shrink-0 group-hover:bg-[#E5C378]/25 transition-colors">
+                <UserCircle className="w-4 h-4 text-[#E5C378]" />
+              </span>
+              <span className="hidden sm:inline text-xs font-bold text-white">{user?.full_name || 'HR Manager'}</span>
+            </button>
 
             <button
               onClick={() => setShowLogoutConfirm(true)}

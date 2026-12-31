@@ -1,1 +1,0 @@
-import{a as e,n as t}from"./createLucideIcon-BkODul31.js";import{t as n}from"./CustomerReportsView-C9vKL230.js";e();var r=t(),i=()=>(0,r.jsx)(n,{mode:`manager`});export{i as ManagerReportsPage};
